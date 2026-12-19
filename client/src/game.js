@@ -1,4 +1,4 @@
-import {good} from './closet.js'
+import { good } from './closet.js'
 export const categories = ['Calisthenics', 'Strength', 'Cardio', 'Mobility', 'Other']
 export const catalog = [
   ['Push-ups', 0, 'Chest', 'Arms', 'push ups?|press ups?'],
@@ -326,7 +326,7 @@ export function progression(user, clans = {}) {
     ...seasonTitles,
   ]
   let spent = user.purchased.reduce((n, id) => n + item(id).price, 0)
-  spent += (user.pal?.closet || []).reduce((n,id)=>n+good(id).price,0)
+  spent += (user.pal?.closet || []).reduce((n, id) => n + good(id).price, 0)
   const focus = ['Vanguard', 'Pathfinder', 'Winddancer'][attributes.indexOf(Math.max(...attributes))]
   return {
     level,

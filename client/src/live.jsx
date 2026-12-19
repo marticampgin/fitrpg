@@ -1,8 +1,8 @@
 import { useEffect, useState, useRef } from 'react'
 import { useApp, Sheet, Button, Icon, Bar, Row, Character, Motes } from './ui'
 import { Drake } from './drake'
-import {Toy,move} from './toy-view'
-import {lines,gates,tricks} from './closet'
+import { Toy, move } from './toy-view'
+import { lines, gates, tricks } from './closet'
 import {
   begin,
   elapsed,
@@ -34,13 +34,19 @@ function useTime(active) {
   return now
 }
 function Yard({ children, pose = 'idle', action }) {
-  const { u,classic } = useApp()
+  const { u, classic } = useApp()
   return (
     <div className="yard">
-      {classic&&<Motes n={12} />}
+      {classic && <Motes n={12} />}
       <div className="partners">
-        {!classic?<Toy pal={u.pal} passive interactive={false} action={action}/>:<><Character player={{ ...u, gear: { ...u.gear, pet: null } }} action={action} />
-        <Drake form={u.dragon.form} pose={pose} hue={u.dragon?.hue} /></>}
+        {!classic ? (
+          <Toy pal={u.pal} passive interactive={false} action={action} />
+        ) : (
+          <>
+            <Character player={{ ...u, gear: { ...u.gear, pet: null } }} action={action} />
+            <Drake form={u.dragon.form} pose={pose} hue={u.dragon?.hue} />
+          </>
+        )}
       </div>
       <div>{children}</div>
     </div>
@@ -51,13 +57,17 @@ function coverage(moves) {
   return { done: sets.filter((s) => s.done).length, total: sets.length }
 }
 export function LiveChip() {
-  const { session: s, open, u,classic } = useApp()
+  const { session: s, open, u, classic } = useApp()
   const now = useTime(s.since !== null)
   const time = elapsed(s, now)
   const resting = s.until > time
   return (
     <button className="liveChip pixel" aria-label="Return to live workout" onClick={() => open('live')}>
-      {classic?<Drake form={u.dragon.form} hue={u.dragon.hue} pose={resting ? 'sleep' : 'idle'} />:<Character player={u} portrait/>}
+      {classic ? (
+        <Drake form={u.dragon.form} hue={u.dragon.hue} pose={resting ? 'sleep' : 'idle'} />
+      ) : (
+        <Character player={u} portrait />
+      )}
       <span>{s.review ? 'Review' : s.since === null ? 'Paused' : resting ? 'Rest' : 'Live'}</span>
       <strong>{clock(resting ? Math.ceil((s.until - time) / 1000) * 1000 : time)}</strong>
       <img src="/art/arrow.webp" width="13" className="east" alt="" />
@@ -65,19 +75,19 @@ export function LiveChip() {
   )
 }
 function Setup({ start, choose }) {
-  const { u, modal, open,classic } = useApp()
+  const { u, modal, open, classic } = useApp()
   const track = modal.track
   if (track != null)
     return (
       <>
         <Yard>
-          <small>Training with {classic?u.name:u.pal.name}</small>
+          <small>Training with {classic ? u.name : u.pal.name}</small>
           <h3>{tracks[track]}</h3>
         </Yard>
         <div className="spread">
           <h3>Choose a workout</h3>
           <button className="link" onClick={() => open('growth', { track })}>
-            {classic?'Back to path':'My pal'}
+            {classic ? 'Back to path' : 'My pal'}
           </button>
         </div>
         <small>Tap to start the clock. Adjust each set before marking it complete.</small>
@@ -101,8 +111,8 @@ function Setup({ start, choose }) {
   return (
     <>
       <Yard>
-        <small>{classic?'Training grounds':'Live session'}</small>
-        <h3>Train with {classic?u.name:u.pal.name}</h3>
+        <small>{classic ? 'Training grounds' : 'Live session'}</small>
+        <h3>Train with {classic ? u.name : u.pal.name}</h3>
       </Yard>
       <Button onClick={choose}>
         <span aria-hidden>+</span>Choose an exercise
@@ -200,7 +210,7 @@ function SetLine({ set, i, exercise, lap, previous, onChange, toggle, startLap, 
   )
 }
 function Running({ pick }) {
-  const { session: s, updateSession, open, close, u,classic } = useApp()
+  const { session: s, updateSession, open, close, u, classic } = useApp()
   const [confirm, setConfirm] = useState(false),
     [action, animate] = useState(null)
   const paused = s.since === null
@@ -213,7 +223,9 @@ function Running({ pick }) {
   const trait = trackOf(item)
   const counted = trained(u.workouts, s.date, trait)
   const willEarn = s.moves.some((b) => trackOf(b.item) === trait && b.sets.some((r) => r.done))
-  const unlock = classic?prizes[trait][thresholds.indexOf(u.progress.attributes[trait] + 1)]:lines[trait][gates.indexOf(u.progress.attributes[trait]+1)]
+  const unlock = classic
+    ? prizes[trait][thresholds.indexOf(u.progress.attributes[trait] + 1)]
+    : lines[trait][gates.indexOf(u.progress.attributes[trait] + 1)]
   const prior = previousSets(u.workouts, item.name)
   const update = (parts) => updateSession({ ...s, ...parts })
   const changeSets = (rows) =>
@@ -224,11 +236,15 @@ function Running({ pick }) {
   function toggle(i) {
     const next = completeSet(s, i, Date.now())
     if (!sets[i].done)
-      animate(!classic?move(tricks[trait]):{
-        kind: next.moves[s.selected].sets.every((r) => r.done)
-          ? ['forge', 'scout', 'settle'][trait]
-          : 'greet',
-      })
+      animate(
+        !classic
+          ? move(tricks[trait])
+          : {
+              kind: next.moves[s.selected].sets.every((r) => r.done)
+                ? ['forge', 'scout', 'settle'][trait]
+                : 'greet',
+            },
+      )
     updateSession(next)
   }
   function timer(i) {

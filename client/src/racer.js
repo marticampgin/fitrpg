@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js'
-const cream = '#ffdfb6',
+const cream = '#fff4d6',
   black = '#21172c',
   tan = '#a07870',
   cap = '#ffcd12'
@@ -64,23 +64,23 @@ export function racer({ head, shape, ball, group, has }) {
     side.scale.x = s
     hull(side, black, [
       [0.507, 0.506, 0.139],
-      [0.848, 1.273, -0.041],
-      [1.116, 0.581, 0.208],
+      [0.98, 1.446, 0.131],
+      [1.173, 0.615, 0.31],
       [0.874, 0.256, 0.43],
       [0.724, 0.61, -0.424],
       [1.071, 0.396, -0.217],
     ])
     hull(side, cream, [
       [0.568, 0.548, 0.164],
-      [0.854, 1.185, -0.003],
-      [1.054, 0.579, 0.268],
+      [0.967, 1.369, 0.159],
+      [1.117, 0.642, 0.351],
       [0.843, 0.374, 0.39],
       [0.8, 0.65, 0.005],
     ])
     hull(side, '#6f404b', [
       [0.667, 0.478, 0.227],
-      [0.865, 1.028, 0.116],
-      [1.017, 0.537, 0.315],
+      [0.919, 1.214, 0.244],
+      [1.048, 0.589, 0.39],
       [0.843, 0.372, 0.43],
       [0.84, 0.46, 0.02],
     ])
@@ -125,7 +125,7 @@ export function racer({ head, shape, ball, group, has }) {
       [-0.283, 0.064, 0.033],
       [0.316, 0.099, 0.011],
       [0.183, -0.085, 0.024],
-      [-0.103, -0.129, 0.052],
+      [-0.103, -0.152, 0.052],
       [0, 0.018, -0.177],
     ])
     ball(eye, -0.085, 0.011, 0.036, 0.076, 0.094, 0.026, '#0e3542')
@@ -174,7 +174,7 @@ export function racer({ head, shape, ball, group, has }) {
       [0.196, -0.174, 1.264],
     ]),
   )
-  const mouth = group(head, 0, -0.532, 1.309)
+  const mouth = group(head, 0, -0.532, 1.331)
   for (let s of [-1, 1]) {
     const grin = group(mouth)
     grin.scale.x = s
@@ -198,8 +198,8 @@ export function racer({ head, shape, ball, group, has }) {
   }
   if (has('flip')) {
     const hat = group(head, 0, 0.599, -0.145)
-    hat.rotation.y = 0.131
-    hat.rotation.z = -0.131
+    hat.rotation.y = 0.263
+    hat.rotation.z = -0.058
     ball(hat, 0, 0.053, 0, 1.013, 0.652, 1.034, cap)
     ball(hat, 0, 0.706, 0, 0.094, 0.054, 0.084, black)
     hull(
@@ -235,8 +235,8 @@ export function racer({ head, shape, ball, group, has }) {
   return ({ blink, nap, hello, lift, bite }) => {
     for (const { eye, brow } of eyes) {
       eye.scale.y = blink || nap > 0.3 ? 0.079 : 1
-      brow.position.y = 0.106 + hello * 0.069 - lift * 0.034
+      brow.position.y = 0.143 + hello * 0.069 - lift * 0.034
     }
-    mouth.scale.y = 0.98 + hello * 0.39 - bite * 0.77
+    mouth.scale.y = 1.24 + hello * 0.39 - bite * 0.77
   }
 }

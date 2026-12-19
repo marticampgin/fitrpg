@@ -36,7 +36,7 @@ test('Compose multiple effects with clothes, one place and a sky', () => {
     'petals',
   ])
   assert.ok(compatible(full))
-  assert.ok(!full.includes('city') && !full.includes('skate'))
+  assert.ok(!full.includes('plaza') && !full.includes('skate'))
   assert.deepEqual(
     toggle(full, 'stars'),
     full.filter((id) => id !== 'stars'),
@@ -48,7 +48,13 @@ test('Compose multiple effects with clothes, one place and a sky', () => {
 test('Charge only for new items, persist looks and reject stale, invalid and unearned outfits atomically', (t) => {
   const { style, state, log } = setup(t)
   const free = state()
-  assert.deepEqual(free.pal, { name: 'Riff', kind: 'raccoon', gear: starter, finish: 'lowpoly' })
+  assert.deepEqual(free.pal, {
+    name: 'Riff',
+    kind: 'raccoon',
+    gear: starter,
+    finish: 'pixel',
+    body: { form: 'balanced', amount: 1 },
+  })
   assert.throws(() => style(['city', 'beach'], 40))
   assert.throws(() => style(['city', 'wings']))
   assert.throws(() => style(['city', 'hearts'], 15))
@@ -95,7 +101,13 @@ test('Friends see their pal without private inventory and edited training recalc
   for (let i = 0; i < 7; i++) log(i)
   const gear = ['beach', 'wings', 'hearts', 'stars', 'phones']
   style(gear, 95, { save: 0 })
-  assert.deepEqual(state(friend).contacts[0].pal, { kind: 'shark', finish: 'ink', name: 'Fin', gear })
+  assert.deepEqual(state(friend).contacts[0].pal, {
+    kind: 'shark',
+    finish: 'ink',
+    name: 'Fin',
+    gear,
+    body: { form: 'power', amount: 1 },
+  })
   assert.equal(state(friend).contacts[0].closet, undefined)
   act({ action: 'delete', id: 'workout-0' })
   assert.ok(!state().pal.gear.includes('wings'))
@@ -103,4 +115,30 @@ test('Friends see their pal without private inventory and edited training recalc
   assert.throws(() => style(gear))
   log(8, 0)
   assert.deepEqual(state().pal.gear, gear)
+})
+
+test('Build follows recent distinct training days, supports a manual choice and ignores forged progress', (t) => {
+  const { style, state, log, act } = setup(t)
+  assert.throws(() => style(starter, 0, { build: 'invented' }))
+  const first = log(0, 10)
+  assert.equal(first.pal.body.form, 'power')
+  for (let n = 1; n < 7; n++) log(n, 10 + n)
+  assert.ok(first.pal.body.amount < state().pal.body.amount)
+  assert.equal(state().pal.body.amount, 1)
+  for (let n = 0; n < 8; n++)
+    act({
+      action: 'log',
+      name: 'Morning run',
+      items: [entry('Run')],
+      id: 'morning-' + n,
+      date: shift(day(), -n),
+    })
+  assert.equal(state().pal.body.form, 'slim')
+  assert.equal(
+    style(starter, 0, { build: 'balanced', body: { form: 'agile' } }).pal.body.form,
+    'balanced',
+  )
+  log(9, 8)
+  assert.equal(state().pal.body.form, 'balanced')
+  assert.equal(style(starter, 0, { build: 'auto' }).pal.body.form, 'slim')
 })

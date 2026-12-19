@@ -1,3 +1,91 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/pals/raccoon.webp"><title>Pepstep motion tests</title>
-<style>body{background:#eee9dc;color:#201c45;display:flex;gap:12px;flex-wrap:wrap;font:20px system-ui;justify-content:center}section{width:min(97vw,380px);border-radius:34px;background:#fffcf4;overflow:hidden;text-align:center;padding:20px 0}canvas{width:100%;aspect-ratio:1;display:block;margin:20px 0;touch-action:none}button{border:none;background:#191737;color:white;padding:13px;border-radius:20px;margin:6px;cursor:pointer;font:bold 16px system-ui}p{margin:8px}#toy{background:linear-gradient(#73cfff,#d5f3ff 57%,#c2df81 72%,#fcac92 72%)}#retro{image-rendering:pixelated;background:linear-gradient(#a91166,#f3a295 65%,#610d48 65%,#cf2778)}#cafe{background:linear-gradient(#fff0cc,#ffdeac 76%,#ffbace 76%)} </style>
-<script type=module src="/src/lab.js"></script>
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width,initial-scale=1"
+/><link rel="icon" href="/pals/raccoon.webp" /><title>Pepstep motion tests</title>
+<style>
+  body {
+    background: #211529;
+    color: #fff3da;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font: 20px system-ui;
+    justify-content: center;
+  }
+  section {
+    width: min(97vw, 380px);
+    border-radius: 34px;
+    background: #38233e;
+    overflow: hidden;
+    text-align: center;
+    padding: 20px 0;
+  }
+  canvas {
+    width: 100%;
+    aspect-ratio: 1;
+    display: block;
+    margin: 20px 0;
+    touch-action: none;
+  }
+  button {
+    border: none;
+    background: #191737;
+    color: white;
+    padding: 13px;
+    border-radius: 20px;
+    margin: 6px;
+    cursor: pointer;
+    font: bold 16px system-ui;
+  }
+  p {
+    margin: 8px;
+  }
+  #toy {
+    background: linear-gradient(#73cfff, #d5f3ff 57%, #c2df81 72%, #fcac92 72%);
+  }
+  #retro {
+    image-rendering: pixelated;
+    background: linear-gradient(#a91166, #f3a295 65%, #610d48 65%, #cf2778);
+  }
+  #cafe {
+    background: linear-gradient(#fff0cc, #ffdeac 76%, #ffbace 76%);
+  }
+  header,
+  footer {
+    width: 100%;
+    text-align: center;
+  }
+  h1 {
+    font-size: clamp(26px, 4vw, 36px);
+    margin: 16px 0 0;
+  }
+  header p {
+    font-size: 16px;
+    color: #edc4da;
+  }
+  button {
+    color: #fff3da;
+    background: #4d2c4a;
+    text-transform: capitalize;
+  }
+  button:hover,
+  button[aria-pressed='true'] {
+    color: #15091d;
+    background: #b6ff59;
+  }
+  #pixel {
+    background: url('/plaza.webp') center bottom/100% 115%;
+    image-rendering: pixelated;
+  }
+  #ink,
+  #lowpoly {
+    background: url('/city.webp') center bottom/100% 115%;
+  }
+  :is(#pixel, #ink, #lowpoly) {
+    margin-bottom: 0;
+  }
+  section:has(:is(#pixel, #ink, #lowpoly)) {
+    padding-bottom: 0;
+  }
+</style>
+<script type="module" src="/src/lab.js"></script>

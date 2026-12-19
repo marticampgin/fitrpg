@@ -627,7 +627,9 @@ export function Profile() {
     default:
       return (
         <Sheet title={u.name}>
-          <Button plain onClick={switchTheme}>Switch to Pepstep</Button>
+          <Button plain onClick={switchTheme}>
+            Switch to Pepstep
+          </Button>
           <div className="line">
             <Character player={u} portrait />
             <div>

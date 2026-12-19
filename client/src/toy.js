@@ -1,360 +1,736 @@
-import {racer} from './racer.js'
-import {inkPass} from './ink.js'
-import {streetKit} from './street.js'
+import { skaterLeg, skaterArm } from './stance.js'
+import { racer } from './racer.js'
+import { inkPass } from './ink.js'
+import { streetKit } from './street.js'
 import * as T from 'three'
-const pi=Math.PI,sin=Math.sin,cos=Math.cos
-const cocoa='#522a2a',milk='#fff2d6',gold='#ffbc14'
-const profiles={
- raccoon:['#ac8c7c','#2e1b31','#ebb78f'],
- bones:['#d699ff','#662b97','#c48bff'],frog:['#80da4a','#488e2c','#fabc91'],shark:['#4297dc','#2558a3','#96ecfd'],
- panda:['#f77722','#813818','#ffae74'],
- bunny:['#fff1e0','#de946e','#fa8cad'],
- pup:['#e8ac62','#814326','#fbab83'],
- ghost:['#b591ff','#513c86','#ffb9cf']
+const pi = Math.PI,
+  sin = Math.sin,
+  cos = Math.cos
+const cocoa = '#522a2a',
+  milk = '#fff2d6',
+  gold = '#ffbc14'
+const profiles = {
+  raccoon: ['#ac8c7c', '#2e1b31', '#ebb78f'],
+  bones: ['#d699ff', '#662b97', '#c48bff'],
+  frog: ['#80da4a', '#488e2c', '#fabc91'],
+  shark: ['#4297dc', '#2558a3', '#96ecfd'],
+  panda: ['#f77722', '#813818', '#ffae74'],
+  bunny: ['#fff1e0', '#de946e', '#fa8cad'],
+  pup: ['#e8ac62', '#814326', '#fbab83'],
+  ghost: ['#b591ff', '#513c86', '#ffb9cf'],
 }
-export function makeToy(canvas,look,shared){
- const {kind='panda',gear=[]}=look
- const has=(id)=>gear.includes(id)
- const racerMode=kind==='raccoon'
- const street=['raccoon','bones','frog','shark'].includes(kind),bones=kind==='bones',ride=has('deck')
- const [fur,tip,pink]=profiles[kind]
- const scene=new T.Scene()
- const renderer=shared??new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'})
- const ink=['pixel','ink'].includes(look.finish)?inkPass(renderer,look.finish):null
- const camera=new T.OrthographicCamera(-2.04,2.04,2.04,-2.04,.1,60)
- camera.position.set(0,2.54,9)
- camera.lookAt(0,1.78,0)
- const group=(parent,x=0,y=0,z=0)=>{
-   const node=new T.Group();node.position.set(x,y,z);parent.add(node);return node
- }
- const light=(color,power,x,y,z)=>{
-  const l=new T.DirectionalLight(color,power);l.position.set(x,y,z);scene.add(l)
- }
- scene.add(new T.HemisphereLight('#ffe3f2','#f685a5',1.05))
- light('#fff0d6',2.42,5,7,4.4)
- light('#ffb655',6,-4,4,-6)
- light('#ff6866',3,5,1.3,-4)
- light('#cec6ff',.83,-5,2,3)
- const materials=new Map()
- function mat(color){
-   if(typeof color==='object')return color
-   if(!materials.has(color)) materials.set(color,new T.MeshStandardMaterial({color,roughness:.9,flatShading:true}))
-   return materials.get(color)
- }
- const sphere=new T.SphereGeometry(1,10,7)
- function shape(parent,geo,x,y,z,w,h,d,color){
-   const o=new T.Mesh(geo,mat(color));o.position.set(x,y,z);o.scale.set(w,h,d); parent.add(o);return o
- }
- const ball=(p,...args)=>shape(p,sphere,...args)
- const hoop=(p,x,y,z,r,thick,c)=>{
-   let m=shape(p,new T.TorusGeometry(r,thick,6,16),x,y,z,1,1,1,c)
-   m.rotation.x=pi/2;return m
- }
- function line(p,pts,r,c){
-   const path=new T.CatmullRomCurve3(pts.map(pt=>new T.Vector3(...pt)))
-   shape(p,new T.TubeGeometry(path,7,r,6,false),0,0,0,1,1,1,c)
-   for(let pt of [pts[0],pts.at(-1)])ball(p,...pt,r,r,r,c)
- }
- function texture(w,h,draw){
-   const image=document.createElement('canvas');image.width=w;image.height=h
-   draw(image.getContext('2d'))
-   const tex=new T.CanvasTexture(image);tex.colorSpace=T.SRGBColorSpace
-   return tex
- }
- const shade=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:texture(128,128,c=>{
-   const g=c.createRadialGradient(64,64,0,64,64,64)
-   g.addColorStop(0,'#44162bd1');g.addColorStop(.52,'#481c3275');g.addColorStop(1,'#481c3200')
-   c.fillStyle=g;c.fillRect(0,0,128,128)
- })})
- const ground=shape(scene,new T.PlaneGeometry(1,1),0,.04,-.04,3.54,.65,1,shade)
- const root=group(scene);root.position.y=ride?.184:0
- root.scale.setScalar(racerMode?(has('halo')?.819:.887):has('halo')?.738:has('flip')||has('west')||kind==='shark'?.794:ride?.836:.916)
- const pivot=group(root)
- const hips=group(pivot,0,.99)
- const torso=group(hips)
- const head=group(torso,0,1.23,.035)
- const tail=group(hips,0,-.01,-.4)
- if(kind==='panda'||racerMode){
-   const path=new T.CatmullRomCurve3([[0,0,0],[-.65,-.3,-.54],[-1.28,-.16,-.37],[-1.34,.22,-.17]].map(a=>new T.Vector3(...a)))
-   const geo=new T.TubeGeometry(path,18,.305,9,false)
-   const colors=[]
-   for(let i=0;i<geo.attributes.uv.count;i++){
-    const u=geo.attributes.uv.getX(i)
-    const v=new T.Color(u<.19||u>.84?tip:Math.floor(u*6)%2===0?racerMode?'#deb993':'#ffc273':racerMode?tip:fur)
-    colors.push(v.r,v.g,v.b)
-   }
-   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-   shape(tail,geo,0,0,0,1,1,1,new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))
-   ball(tail,-1.34,.22,-.17,.305,.305,.305,tip)
- }else if(!street)ball(tail,0,-.11,-.22,.29,.26,.29,milk)
- const animateFace=racerMode?racer({head,shape,ball,group,line,has}):null
- if(racerMode){
-   head.scale.set(.743,.663,.744);torso.scale.set(.727,.87,.738);tail.scale.set(.876,.88,.938)
- }
- const shirt=has('lime')?'#078d61':has('turq')?'#08a19c':has('berry')?'#c73c72':has('track')?'#4246b0':has('lilac')?'#9059e3':null
- ball(torso,0,.016,0,racerMode?.57:.686,racerMode?.418:.61,racerMode?.461:.576,bones||racerMode?'#24192e':fur)
- const kit=streetKit({ball,line,shape,group,hoop,head,torso,gear,root:pivot,kind})
- if(shirt){
-  if(!has('lime')){ball(torso,0,.112,0,.795,.83,.68,shirt)
-  const hem=hoop(torso,0,-.265,0,.708,.04,shirt);hem.scale.y=.856}
-  const badge=group(torso,0,.1,.695)
-  if(has('lime')){badge.position.set(-.363,.294,.571);badge.rotation.y=-.53;badge.scale.setScalar(.724)}
-  const bolt=new T.Shape()
-  ;[[.07,.2],[-.13,-.018],[0,-.018],[-.07,-.19],[.138,.05],[.023,.05]].forEach(([x,y],i)=>i?bolt.lineTo(x,y):bolt.moveTo(x,y))
-  shape(badge,new T.ShapeGeometry(bolt),0,0,0,1,1,1,milk)
-  if(has('track'))for(const x of [-.21,.21])line(torso,[[x,-.21,.599],[x,.13,.664],[x,.39,.624]],.026,gold)
- }else ball(torso,0,-.08,.41,.5,.5,.23,milk)
- const limbs=[]
- const white=new T.MeshBasicMaterial({color:'#fffdf4'})
- const glass=new T.MeshPhysicalMaterial({color:'#28121b',roughness:.2,clearcoat:1})
- // Paint the face onto the curved surface so markings stay flush at every angle.
- if(!racerMode){
- const faceMap=texture(1536,768,c=>{
-   c.fillStyle=fur;c.fillRect(0,0,1536,768)
-   c.translate(384,384)
-   function dot(x,y,w,h,ang,color){c.beginPath();c.ellipse(x,y,w,h,ang,0,pi*2);c.fillStyle=color;c.fill()}
-   for(const s of [-1,1]){
-    if(kind==='panda'||kind==='pup'){
-     dot(203*s,78,87,62,-s*.59,milk)
-     dot(99*s,-64,31,20,-s*.22,milk)
+export function makeToy(canvas, look, shared) {
+  const { kind = 'panda', gear = [] } = look
+  const has = (id) => gear.includes(id)
+  const racerMode = kind === 'raccoon'
+  const muscle = (form) => (look.body?.form === form ? look.body.amount : 0)
+  const power = muscle('power'),
+    lean = muscle('slim'),
+    agile = muscle('agile')
+  const street = ['raccoon', 'bones', 'frog', 'shark'].includes(kind),
+    bones = kind === 'bones',
+    ride = has('deck')
+  const [fur, tip, pink] = profiles[kind]
+  const scene = new T.Scene()
+  const renderer =
+    shared ??
+    new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
+  const ink = ['pixel', 'ink'].includes(look.finish) ? inkPass(renderer, look.finish) : null
+  const camera = new T.OrthographicCamera(-2.04, 2.04, 2.04, -2.04, 0.1, 60)
+  camera.position.set(0, 2.54, 9)
+  camera.lookAt(0, 1.78, 0)
+  const group = (parent, x = 0, y = 0, z = 0) => {
+    const node = new T.Group()
+    node.position.set(x, y, z)
+    parent.add(node)
+    return node
+  }
+  const light = (color, power, x, y, z) => {
+    const l = new T.DirectionalLight(color, power)
+    l.position.set(x, y, z)
+    scene.add(l)
+  }
+  scene.add(new T.HemisphereLight('#ffe3f2', '#f685a5', 1.05))
+  light('#fff0d6', 2.42, 5, 7, 4.4)
+  light('#ffb655', 6, -4, 4, -6)
+  light('#ff6866', 3, 5, 1.3, -4)
+  light('#cec6ff', 0.83, -5, 2, 3)
+  const materials = new Map()
+  function mat(color) {
+    if (typeof color === 'object') return color
+    if (!materials.has(color))
+      materials.set(color, new T.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true }))
+    return materials.get(color)
+  }
+  const sphere = new T.SphereGeometry(1, 10, 7)
+  function shape(parent, geo, x, y, z, w, h, d, color) {
+    const o = new T.Mesh(geo, mat(color))
+    o.position.set(x, y, z)
+    o.scale.set(w, h, d)
+    parent.add(o)
+    return o
+  }
+  const ball = (p, ...args) => shape(p, sphere, ...args)
+  const hoop = (p, x, y, z, r, thick, c) => {
+    let m = shape(p, new T.TorusGeometry(r, thick, 6, 16), x, y, z, 1, 1, 1, c)
+    m.rotation.x = pi / 2
+    return m
+  }
+  function line(p, pts, r, c) {
+    const path = new T.CatmullRomCurve3(pts.map((pt) => new T.Vector3(...pt)))
+    shape(p, new T.TubeGeometry(path, 7, r, 6, false), 0, 0, 0, 1, 1, 1, c)
+    for (let pt of [pts[0], pts.at(-1)]) ball(p, ...pt, r, r, r, c)
+  }
+  function texture(w, h, draw) {
+    const image = document.createElement('canvas')
+    image.width = w
+    image.height = h
+    draw(image.getContext('2d'))
+    const tex = new T.CanvasTexture(image)
+    tex.colorSpace = T.SRGBColorSpace
+    return tex
+  }
+  const shade = new T.MeshBasicMaterial({
+    transparent: true,
+    depthWrite: false,
+    map: texture(128, 128, (c) => {
+      const g = c.createRadialGradient(64, 64, 0, 64, 64, 64)
+      g.addColorStop(0, '#44162bd1')
+      g.addColorStop(0.52, '#481c3275')
+      g.addColorStop(1, '#481c3200')
+      c.fillStyle = g
+      c.fillRect(0, 0, 128, 128)
+    }),
+  })
+  const ground = shape(scene, new T.PlaneGeometry(1, 1), 0, 0.04, -0.04, 3.54, 0.65, 1, shade)
+  const root = group(scene)
+  root.position.y = ride ? 0.184 : 0
+  root.scale.setScalar(
+    racerMode
+      ? has('halo')
+        ? 0.784
+        : ride
+          ? 0.835
+          : 0.887
+      : has('halo')
+        ? 0.738
+        : has('flip') || has('west') || kind === 'shark'
+          ? 0.794
+          : ride
+            ? 0.836
+            : 0.916,
+  )
+  const pivot = group(root)
+  const hips = group(pivot, 0, 0.99)
+  const torso = group(hips)
+  torso.name = 'torso'
+  const head = group(torso, 0, 1.23, 0.035)
+  const tail = group(hips, 0, -0.01, -0.4)
+  if (kind === 'panda' || racerMode) {
+    const curve = racerMode
+      ? [
+          [0, 0, 0],
+          [-0.721, -0.261, -0.51],
+          [-1.489, -0.49, -0.29],
+          [-1.74, -1.318, -0.079],
+        ]
+      : [
+          [0, 0, 0],
+          [-0.65, -0.3, -0.54],
+          [-1.28, -0.16, -0.37],
+          [-1.34, 0.22, -0.17],
+        ]
+    const path = new T.CatmullRomCurve3(curve.map((a) => new T.Vector3(...a)))
+    const geo = new T.TubeGeometry(path, 18, 0.305, 9, false)
+    const colors = []
+    for (let i = 0; i < geo.attributes.uv.count; i++) {
+      const u = geo.attributes.uv.getX(i)
+      if (racerMode) {
+        const center = path.getPointAt(u)
+        const pos = geo.attributes.position
+        const pt = new T.Vector3().fromBufferAttribute(pos, i)
+        const width = u > 0.655 ? (1.26 * (1 - u)) / 0.345 : 0.735 + 0.525 * sin(u * 2.39)
+        pt.sub(center).multiplyScalar(width).add(center)
+        pos.setXYZ(i, pt.x, pt.y, pt.z)
+      }
+      const v = new T.Color(
+        u < 0.19 || u > 0.84
+          ? tip
+          : Math.floor(u * 6) % 2 === 0
+            ? racerMode
+              ? '#deb993'
+              : '#ffc273'
+            : racerMode
+              ? tip
+              : fur,
+      )
+      colors.push(v.r, v.g, v.b)
     }
-    if(!street||kind==='frog')dot(135*s,48,31,21,0,kind==='panda'?'#ff8b67':'#ffb0ac')
-   }
-   if(kind==='ghost'){
-     dot(0,-6,248,184,0,'#f8f2ff')
-     for(let s of [-1,1]) dot(s*108,0,66,79,0,'#654583')
-   }
-   if(kind==='shark'||kind==='frog')dot(0,224,403,203,0,milk)
-   if(!street)dot(0,68,93,91,0,kind==='ghost'?'#eedcff':milk)
-   const data=c.getImageData(0,0,1536,768)
-   let seed=13
-   for(let i=0;i<data.data.length;i+=4){
-     seed=(seed*16807)%2147483647
-     const n=(seed/2147483647-.5)*18
-     for(let j=0;j<3;j++)data.data[i+j]+=n
-   }
-   c.putImageData(data,0,0)
- })
- const skull=new T.SphereGeometry(1,16,12)
- const pos=skull.attributes.position
- for(let i=0;i<pos.count;i++){
-   let y=pos.getY(i)
-   const q=bones?1+.159*y:1-.126*y
-   pos.setX(i,pos.getX(i)*q);pos.setZ(i,pos.getZ(i)*(1-.05*y))
- }
- skull.computeVertexNormals()
- shape(head,skull,0,0,0,1.22,1.002,.947,new T.MeshStandardMaterial({map:faceMap,roughness:.95,flatShading:true}))
- }
- const nose=ball(head,0,.001,.953,.108,.069,.056,cocoa)
- nose.visible=!street
- ball(nose,-.31,.38,.84,.21,.115,.08,white)
- const mouth=group(head,0,-.204,.939)
- mouth.visible=!street
- ball(mouth,0,-.01,0,.172,.158,.03,'#731931')
- ball(mouth,0,-.07,.016,.133,.079,.023,'#ff7381')
- for(let s of [-1,1]){
-   const ear=group(head,s*.82,.69,-.075)
-   const long=kind==='bunny',flop=kind==='pup'
-   let size=long?.54:flop?.56:.436
-   ear.scale.set(long?.84:1,1,1)
-   ball(ear,0,0,0,.358,size,.212,flop?tip:fur)
-   if(!flop){
-    ball(ear,0,.056,.073,.297,size*.83,.164,milk)
-    ball(ear,0,.08,.105,.23,size*.65,.148,pink)
-   }
-   if(kind==='ghost'||street||has('west'))ear.visible=false
-   const eye=group(head,s*.426,-.025,.895)
-   eye.rotation.y=s*.29
-   ball(eye,0,0,0,.138,.166,.074,glass)
-   ball(eye,-.04,.063,.071,.044,.044,.017,white)
-   ball(eye,.045,-.045,.075,.016,.014,.006,white)
-   const happy=group(head,s*.426,-.025,.913)
-   happy.rotation.y=s*.29
-   line(happy,[[-.112,-.018,.006],[0,.049,.006],[.112,-.018,.006]],.028,cocoa)
-   if(!street)line(head,[[0,-.059,.96],[s*.084,-.093,.965],[s*.181,-.067,.942]],.019,cocoa)
-   const arm=group(torso,s*(racerMode?.683:.62),racerMode?.504:.31,.05)
-   arm.rotation.order='ZXY'
-   ball(arm,0,-.273,0,.22,.405,.216,fur)
-   if(shirt&&!has('lime')){ball(arm,0,-.09,0,.245,.27,.25,shirt);hoop(arm,0,-.22,0,.214,.025,milk)}
-   ball(arm,0,-.557,.012,.209,.217,.207,tip)
-   const leg=group(hips,s*(racerMode?.246:ride?.49:.384),racerMode?-.154:-.386,.018)
-   if(racerMode){
-    const pants='#132c38'
-    ball(leg,0,-.266,.016,.232,.428,.258,pants)
-    ball(leg,0,-.564,.031,.216,.352,.214,pants)
-    hoop(leg,0,-.698,.018,.193,.026,milk)
-    line(leg,[[s*.21,-.13,.031],[s*.227,-.357,.049],[s*.169,-.713,.034]],.03,milk)
-    arm.scale.set(1.19,1.38,1.165)
-   }else ball(leg,0,-.09,0,.287,.334,.282,bones?'#391b46':fur)
-   const shoe=group(leg,0,racerMode?-.782:-.364,.086)
-   const sneakers=has('sneaks')||has('jam')
-   kit.dress(arm,shoe,s)
-   if(!has('skate'))ball(shoe,0,0,.04,.3,.22,.383,sneakers?milk:tip)
-   if(sneakers){
-    const accent=has('jam')?'#ff4767':shirt||'#24aabb'
-    ball(shoe,0,-.11,.04,.316,.145,.405,'#fff6e8')
-    ball(shoe,0,-.155,.044,.314,.11,.402,'#dea875')
-    for(let i=0;i<2;i++){
-      line(shoe,[[s*.298,-.055,i*.087+.04],[s*.268,.085,i*.085+.122]],.021,accent)
-      line(shoe,[[-.12,.166-i*.031,.226+i*.057],[0,.19-i*.03,.24+i*.057],[.12,.166-i*.031,.226+i*.057]],.021,white)
+    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+    shape(
+      tail,
+      geo,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      new T.MeshStandardMaterial({ vertexColors: true, flatShading: true }),
+    )
+    if (!racerMode) ball(tail, ...curve.at(-1), 0.305, 0.305, 0.305, tip)
+  } else if (!street) ball(tail, 0, -0.11, -0.22, 0.29, 0.26, 0.29, milk)
+  const animateFace = racerMode ? racer({ head, shape, ball, group, line, has }) : null
+  if (racerMode) {
+    torso.scale.set(0.672, 1.016, 0.674)
+    tail.scale.set(0.875, 0.89, 0.83)
+    ball(torso, 0, 0.849, 0, 0.381, 0.36, 0.359, '#533439')
+  }
+  // Keep head and shoe dimensions independent of jacket / upper body size.
+  torso.scale.x *= 1 + 0.24 * power - 0.144 * lean
+  torso.scale.z *= 1 + 0.134 * power - 0.089 * lean
+  head.scale.set(
+    (racerMode ? 0.616 : 1) / torso.scale.x,
+    (racerMode ? 0.577 : 1) / torso.scale.y,
+    (racerMode ? 0.612 : 1) / torso.scale.z,
+  )
+  const shirt = has('lime')
+    ? '#078d61'
+    : has('turq')
+      ? '#08a19c'
+      : has('berry')
+        ? '#c73c72'
+        : has('track')
+          ? '#4246b0'
+          : has('lilac')
+            ? '#9059e3'
+            : null
+  ball(
+    torso,
+    0,
+    0.016,
+    0,
+    racerMode ? 0.538 : 0.686,
+    racerMode ? 0.293 : 0.61,
+    racerMode ? 0.432 : 0.576,
+    bones || racerMode ? '#24192e' : fur,
+  )
+  const kit = streetKit({ ball, line, shape, group, hoop, head, torso, gear, root: pivot, kind })
+  if (shirt) {
+    if (!has('lime')) {
+      ball(torso, 0, 0.112, 0, 0.795, 0.83, 0.68, shirt)
+      const hem = hoop(torso, 0, -0.265, 0, 0.708, 0.04, shirt)
+      hem.scale.y = 0.856
     }
-   }
-   limbs.push({s,ear,eye,happy,arm,leg,shoe})
- }
-
-
- if(has('band')){
-   for(let i=0;i<3;i++){
-    const ring=hoop(head,0,(kind==='frog'?.256:.423)+i*.084,0,(kind==='frog'?1.158:1.08)-i*.066,.078,i===1?milk:gold)
-    ring.scale.y=.804
-   }
- }
-
- const hat=group(head,0,kind==='frog'?.88:.62,kind==='frog'?-.25:0)
- if(has('cap')){
-   ball(hat,0,.062,0,1.046,.525,.861,'#253a9a')
-   ball(hat,0,.57,0,.11,.08,.105,gold)
-   ball(hat,0,-.045,.72,.87,.07,.61,'#345ee0')
-   ball(hat,0,.207,.825,.13,.116,.039,milk)
- }else if(has('west')){
-   const brim=ball(hat,0,-.052,0,1.49,.082,1.129,'#aa5631')
-   brim.geometry=sphere.clone()
-   const p=brim.geometry.attributes.position
-   for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+Math.pow(p.getX(i),4)*3.95)
-   brim.geometry.computeVertexNormals()
-   ball(hat,0,.19,0,.938,.5,.801,'#bc6d34')
-   ball(hat,0,.096,0,.968,.235,.844,cocoa)
-   ball(hat,0,.119,.844,.104,.104,.036,gold)
- }else if(has('flower')){
-   for(let i=-2;i<=2;i++){
-    const floral=group(hat,.956*sin(i*.46),.065+.055*cos(i),.786*cos(i*.46))
-    floral.rotation.y=i*.46
-    for(let n=0;n<6;n++)ball(floral,.141*sin(n*pi/3),.141*cos(n*pi/3),0,.085,.11,.081,i%2?'#ff8baf':milk)
-    ball(floral,0,0,.056,.105,.1,.082,gold)
-   }
- }
- const halo=hoop(head,0,1.19,0,.64,.04,'#ffd353')
- halo.visible=has('halo')
- if(has('phones')){
-   for(let s of [-1,1]){
-    ball(head,s*1.196,-.05,-.03,.185,.375,.327,'#312249')
-    ball(head,s*1.304,-.05,-.03,.159,.324,.303,'#6a58dc')
-    ball(head,s*1.429,-.05,-.03,.062,.186,.182,'#fece52')
-   }
-   line(head,Array.from({length:15},(_,i)=>[1.316*cos(pi*i/14),1.102*sin(pi*i/14),-.25]),.063,'#4836ac')
- }
- if(has('shades')){
-   const frame=group(head,0,kind==='frog'?.624:0,kind==='frog'?-.12:0)
-   line(frame,[[-.38,.026,1.052],[0,.06,1.044],[.38,.026,1.052]],.044,'#2d2046')
-   for(const s of [-1,1]){
-    const lens=group(head,s*(kind==='frog'?.645:.48),kind==='frog'?.63:0,bones?1.063:kind==='frog'?.872:1.002)
-    lens.rotation.y=s*.28
-    ball(lens,0,0,0,.414,.337,.075,'#271b43')
-    ball(lens,0,0,.021,.372,.307,.069,'#3d3363')
-    for(let i=0;i<2;i++)line(lens,[[s*.108+i*.103-.115,.074,.09],[s*.108+i*.103-.045,.174,.075]],.015,'#aeccff')
-    line(frame,[[s*.769,.061,.9],[s*1.156,.027,.536],[s*1.187,.044,.024]],.034,'#302141')
-   }
- }
- // The wing roots live inside the garment on the upper back.
- const wings=[]
- if(has('wings')){
-   for(const s of [-1,1]){
-    const w=group(torso,s*.41,.24,-.402)
-    for(let j=0;j<4;j++){
-     let f=ball(w,s*(.694-.054*j),.375-j*.18,-.08,.88-.076*j,.199,.134,j%2?'#bedfff':'#fff7ec')
-     f.rotation.z=s*(.465-.225*j)
+    const badge = group(torso, 0, 0.1, 0.695)
+    if (has('lime')) {
+      badge.position.set(-0.363, 0.294, 0.571)
+      badge.rotation.y = -0.53
+      badge.scale.setScalar(0.724)
     }
-    ball(w,s*.5,.14,-.021,.384,.238,.166,gold).rotation.z=s*.37
-    wings.push({w,s})
-   }
- }
- const food=group(hips,0,.042,1)
- ball(food,0,0,0,.211,.202,.193,'#ff314c')
- ball(food,.086,.211,0,.12,.063,.065,'#68bd42').rotation.z=.5
- line(food,[[0,.13,0],[.012,.189,0],[.047,.269,0]],.02,cocoa)
- const weights=[]
- for(const {arm} of limbs){
-   const bar=group(arm,0,-.57,.156)
-   ball(bar,0,0,0,.356,.049,.049,'#343174')
-   for(let s of [-1,1])ball(bar,s*.253,0,0,.096,.16,.154,'#6a56d7')
-   weights.push(bar)
- }
-
- function pose(t,mode='idle',sec=0,yaw=0,duration=3){
-   // Ease into/out of each action. All joints use this one sampled phase.
-   const wave=Math.max(0,Math.min(1,sec*5,(duration-sec)*5))
-   const ease=wave*wave*(3-2*wave)
-   const action=name=>mode===name?ease:0
-   const run=action('run'),jump=action('jump'),nap=action('rest')
-   const flex=action('flex'),stretch=action('stretch'),hello=action('hello'),eat=action('eat')
-   const speed=sec*10,swing=run*sin(speed),bend=stretch*sin(sec*3.1)
-   const phase=sec*5.25
-   const push=jump*Math.max(0,-cos(phase))
-   const rise=jump*Math.max(0,cos(phase))*(racerMode?.395:.328)
-   const air=rise+Math.abs(swing)*.056
-   const lift=flex*(.48-.48*cos(sec*5.5))
-   const bite=eat*(.5-.5*cos(sec*6))
-   const breath=sin(t*3.2)
-   pivot.rotation.y=yaw
-   pivot.rotation.z=ride?rise*.48:0
-   hips.position.y=(racerMode?1.119:.987)+air+(ride?.139:0)+.008*breath-nap*.24-push*.099
-   hips.rotation.y=(ride?(racerMode?-.46:-.18):0)+.09*sin(t*2)*(1-ease)
-   hips.position.x=(ride?.016: .023)*sin(t*3.2)*(1-ease)
-   hips.position.z=0
-   torso.rotation.x=.1*run+.19*nap+.024*breath+.07*push-.067*lift
-   torso.rotation.z=.043*sin(2.9*t)+swing*.09+bend*.36
-   head.rotation.z=.097*sin(t*2.7+.3)-swing*.05+bend*.06+hello*.08
-   head.rotation.y=(ride?(racerMode?.692:.245):racerMode?.25:0)+.118*sin(t*1.6)+hello*.158
-   head.rotation.x=nap*.28-.046+.045*cos(3.2*t)+bite*.12-.094*rise
-   head.position.y=(racerMode?1.382:1.28)+.022*cos(t*3.2)
-   mouth.scale.y=.74+.135*sin(4*t)+.18*Math.abs(swing)-nap*.54+.24*jump-bite*.52
-   tail.rotation.y=.44*sin(t*3.4)
-   tail.rotation.z=.14*sin(t*4+.3)
-   halo.position.y=(has('flip')||has('cap')||has('west')||kind==='shark'?1.61:1.28)+.045*sin(t*3)
-   const blink=(t%3.73)<.134
-   animateFace?.({blink,nap,hello,lift,bite})
-   for(const {s,ear,eye,happy,arm,leg,shoe} of limbs){
-     ear.rotation.z=-s*(kind==='pup'?2.9:.62)+.082*sin(t*3.2+s)+swing*.11+s*rise*.3
-     if(kind==='pup')ear.position.set(s*1.045,.111,has('phones')?-.31:0)
-     else if(kind==='bunny')ear.position.set(s*.615,.83,-.06)
-     happy.visible=!street&&(jump>.25||nap>.3||hello>.5||bite>.5);eye.visible=!street&&!happy.visible
-     eye.scale.y=blink?.1:1
-     arm.rotation.z=s*(.38+.09*breath+rise*3.36+stretch*1.1+flex*(.4+lift*.62)+(s===1?hello*(1.56+.31*sin(11*sec)):0))
-     arm.rotation.x=-.19-run*(.58+s*sin(speed)*.89)-eat*1.01-flex*.5
-     leg.rotation.x=s*swing*.98-nap*1.18+(ride?0:rise*s*.73)
-     leg.position.y=(racerMode?-.154:-.386)+push*.098
-     if(racerMode){
-       const spread=.337+.03*breath
-       leg.rotation.z=s*(spread-.074*swing)
-       shoe.rotation.z=-leg.rotation.z
-       arm.rotation.x-=.34*(1-ease)
-       arm.rotation.z+=s*(.136+.16*sin(t*3.2))*(1-ease)
+    const bolt = new T.Shape()
+    ;[
+      [0.07, 0.2],
+      [-0.13, -0.018],
+      [0, -0.018],
+      [-0.07, -0.19],
+      [0.138, 0.05],
+      [0.023, 0.05],
+    ].forEach(([x, y], i) => (i ? bolt.lineTo(x, y) : bolt.moveTo(x, y)))
+    shape(badge, new T.ShapeGeometry(bolt), 0, 0, 0, 1, 1, 1, milk)
+    if (has('track'))
+      for (const x of [-0.21, 0.21])
+        line(
+          torso,
+          [
+            [x, -0.21, 0.599],
+            [x, 0.13, 0.664],
+            [x, 0.39, 0.624],
+          ],
+          0.026,
+          gold,
+        )
+  } else if (racerMode) {
+    // The base body still needs shoulders and a back when the jacket is removed.
+    ball(torso, 0, 0.333, 0, 0.711, 0.556, 0.589, fur)
+    ball(torso, 0, 0.341, 0.395, 0.443, 0.443, 0.216, milk)
+  } else ball(torso, 0, -0.08, 0.41, 0.5, 0.5, 0.23, milk)
+  const limbs = []
+  const white = new T.MeshBasicMaterial({ color: '#fffdf4' })
+  const glass = new T.MeshPhysicalMaterial({ color: '#28121b', roughness: 0.2, clearcoat: 1 })
+  // Paint the face onto the curved surface so markings stay flush at every angle.
+  if (!racerMode) {
+    const faceMap = texture(1536, 768, (c) => {
+      c.fillStyle = fur
+      c.fillRect(0, 0, 1536, 768)
+      c.translate(384, 384)
+      function dot(x, y, w, h, ang, color) {
+        c.beginPath()
+        c.ellipse(x, y, w, h, ang, 0, pi * 2)
+        c.fillStyle = color
+        c.fill()
+      }
+      for (const s of [-1, 1]) {
+        if (kind === 'panda' || kind === 'pup') {
+          dot(203 * s, 78, 87, 62, -s * 0.59, milk)
+          dot(99 * s, -64, 31, 20, -s * 0.22, milk)
+        }
+        if (!street || kind === 'frog')
+          dot(135 * s, 48, 31, 21, 0, kind === 'panda' ? '#ff8b67' : '#ffb0ac')
+      }
+      if (kind === 'ghost') {
+        dot(0, -6, 248, 184, 0, '#f8f2ff')
+        for (let s of [-1, 1]) dot(s * 108, 0, 66, 79, 0, '#654583')
+      }
+      if (kind === 'shark' || kind === 'frog') dot(0, 224, 403, 203, 0, milk)
+      if (!street) dot(0, 68, 93, 91, 0, kind === 'ghost' ? '#eedcff' : milk)
+      const data = c.getImageData(0, 0, 1536, 768)
+      let seed = 13
+      for (let i = 0; i < data.data.length; i += 4) {
+        seed = (seed * 16807) % 2147483647
+        const n = (seed / 2147483647 - 0.5) * 18
+        for (let j = 0; j < 3; j++) data.data[i + j] += n
+      }
+      c.putImageData(data, 0, 0)
+    })
+    const skull = new T.SphereGeometry(1, 16, 12)
+    const pos = skull.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      let y = pos.getY(i)
+      const q = bones ? 1 + 0.159 * y : 1 - 0.126 * y
+      pos.setX(i, pos.getX(i) * q)
+      pos.setZ(i, pos.getZ(i) * (1 - 0.05 * y))
     }
-    shoe.rotation.x=.1*s*swing;shoe.rotation.y=s*(ride?.46:.23)
-   }
-   for(const {w,s} of wings){
-     w.rotation.z=s*(.024*breath-.32*nap-.15*push+.28*jump-1.11*rise+.16*swing*s)
-     w.rotation.y=s*(.32+.094*breath+.63*nap+.18*run-.24*jump)
-   }
-   food.visible=eat>.01
-   if(food.visible){
-     const mouthPoint=hips.worldToLocal(head.localToWorld(new T.Vector3(0,racerMode?-.514:-.235,racerMode?1.544:1.127)))
-     food.position.set(.085*sin(sec*6),.105,.928).lerp(mouthPoint,bite)
-   }
-   food.scale.setScalar(eat*(1-.64*sec/duration))
-   for(const bar of weights){bar.visible=flex>.01;bar.scale.setScalar(flex)}
-   kit.pose({t,blink,nap,hello,jump,bite,air})
-   ground.position.y=ride?-.04:.04
-   ground.scale.x=3.45-air
-   shade.opacity=.87-air
-   if(ink)ink.render(scene,camera);else renderer.render(scene,camera)
- }
- function dispose(){
-   const geos=new Set(),mats=new Set()
-   scene.traverse(m=>{if(m.isMesh){geos.add(m.geometry);mats.add(m.material)}})
-   for(const g of geos)g.dispose()
-   for(const m of mats){m.map?.dispose();m.dispose()}
-   ink?.dispose();if(!shared)renderer.dispose()
- }
- return {pose,dispose}
+    skull.computeVertexNormals()
+    shape(
+      head,
+      skull,
+      0,
+      0,
+      0,
+      1.22,
+      1.002,
+      0.947,
+      new T.MeshStandardMaterial({ map: faceMap, roughness: 0.95, flatShading: true }),
+    )
+  }
+  const nose = ball(head, 0, 0.001, 0.953, 0.108, 0.069, 0.056, cocoa)
+  nose.visible = !street
+  ball(nose, -0.31, 0.38, 0.84, 0.21, 0.115, 0.08, white)
+  const mouth = group(head, 0, -0.204, 0.939)
+  mouth.visible = !street
+  ball(mouth, 0, -0.01, 0, 0.172, 0.158, 0.03, '#731931')
+  ball(mouth, 0, -0.07, 0.016, 0.133, 0.079, 0.023, '#ff7381')
+  for (let s of [-1, 1]) {
+    const ear = group(head, s * 0.82, 0.69, -0.075)
+    const long = kind === 'bunny',
+      flop = kind === 'pup'
+    let size = long ? 0.54 : flop ? 0.56 : 0.436
+    ear.scale.set(long ? 0.84 : 1, 1, 1)
+    ball(ear, 0, 0, 0, 0.358, size, 0.212, flop ? tip : fur)
+    if (!flop) {
+      ball(ear, 0, 0.056, 0.073, 0.297, size * 0.83, 0.164, milk)
+      ball(ear, 0, 0.08, 0.105, 0.23, size * 0.65, 0.148, pink)
+    }
+    if (kind === 'ghost' || street || has('west')) ear.visible = false
+    const eye = group(head, s * 0.426, -0.025, 0.895)
+    eye.rotation.y = s * 0.29
+    ball(eye, 0, 0, 0, 0.138, 0.166, 0.074, glass)
+    ball(eye, -0.04, 0.063, 0.071, 0.044, 0.044, 0.017, white)
+    ball(eye, 0.045, -0.045, 0.075, 0.016, 0.014, 0.006, white)
+    const happy = group(head, s * 0.426, -0.025, 0.913)
+    happy.rotation.y = s * 0.29
+    line(
+      happy,
+      [
+        [-0.112, -0.018, 0.006],
+        [0, 0.049, 0.006],
+        [0.112, -0.018, 0.006],
+      ],
+      0.028,
+      cocoa,
+    )
+    if (!street)
+      line(
+        head,
+        [
+          [0, -0.059, 0.96],
+          [s * 0.084, -0.093, 0.965],
+          [s * 0.181, -0.067, 0.942],
+        ],
+        0.019,
+        cocoa,
+      )
+    const arm = group(torso, s * (racerMode ? 0.683 : 0.62), racerMode ? 0.554 : 0.31, 0.05)
+    arm.rotation.order = 'ZXY'
+    if (!racerMode) {
+      ball(arm, 0, -0.273, 0, 0.22, 0.405, 0.216, fur)
+      if (shirt && !has('lime')) {
+        ball(arm, 0, -0.09, 0, 0.245, 0.27, 0.25, shirt)
+        hoop(arm, 0, -0.22, 0, 0.214, 0.025, milk)
+      }
+      ball(arm, 0, -0.557, 0.012, 0.209, 0.217, 0.207, tip)
+    }
+    const leg = group(hips, s * (ride ? 0.49 : 0.384), -0.386, 0.018)
+    const armRig = racerMode
+      ? skaterArm({ pivot, torso, arm, group, ball, line, hoop, has, shirt, fur, tip, s, power, lean })
+      : null
+    if (!racerMode) ball(leg, 0, -0.09, 0, 0.287, 0.334, 0.282, bones ? '#391b46' : fur)
+    arm.scale.x *= 1 + power * 0.22 - lean * 0.088
+    arm.scale.z *= 1 + power * 0.182 - lean * 0.09
+    const shoe = racerMode ? group(pivot) : group(leg, 0, -0.364, 0.086)
+    const solve = racerMode ? skaterLeg({ pivot, shoe, ball, group, line, hoop, s, power, lean }) : null
+    const sneakers = has('sneaks') || has('jam')
+    kit.dress(arm, shoe, s)
+    if (!has('skate')) ball(shoe, 0, 0, 0.04, 0.3, 0.22, 0.383, sneakers ? milk : tip)
+    if (sneakers) {
+      const accent = has('jam') ? '#ff4767' : shirt || '#24aabb'
+      ball(shoe, 0, -0.11, 0.04, 0.316, 0.145, 0.405, '#fff6e8')
+      ball(shoe, 0, -0.155, 0.044, 0.314, 0.11, 0.402, '#dea875')
+      for (let i = 0; i < 2; i++) {
+        line(
+          shoe,
+          [
+            [s * 0.298, -0.055, i * 0.087 + 0.04],
+            [s * 0.268, 0.085, i * 0.085 + 0.122],
+          ],
+          0.021,
+          accent,
+        )
+        line(
+          shoe,
+          [
+            [-0.12, 0.166 - i * 0.031, 0.226 + i * 0.057],
+            [0, 0.19 - i * 0.03, 0.24 + i * 0.057],
+            [0.12, 0.166 - i * 0.031, 0.226 + i * 0.057],
+          ],
+          0.021,
+          white,
+        )
+      }
+    }
+    limbs.push({ s, ear, eye, happy, arm, leg, shoe, solve, armRig })
+  }
+
+  if (has('band')) {
+    for (let i = 0; i < 3; i++) {
+      const ring = hoop(
+        head,
+        0,
+        (kind === 'frog' ? 0.256 : 0.423) + i * 0.084,
+        0,
+        (kind === 'frog' ? 1.158 : 1.08) - i * 0.066,
+        0.078,
+        i === 1 ? milk : gold,
+      )
+      ring.scale.y = 0.804
+    }
+  }
+
+  const hat = group(head, 0, kind === 'frog' ? 0.88 : 0.62, kind === 'frog' ? -0.25 : 0)
+  if (has('cap')) {
+    ball(hat, 0, 0.062, 0, 1.046, 0.525, 0.861, '#253a9a')
+    ball(hat, 0, 0.57, 0, 0.11, 0.08, 0.105, gold)
+    ball(hat, 0, -0.045, 0.72, 0.87, 0.07, 0.61, '#345ee0')
+    ball(hat, 0, 0.207, 0.825, 0.13, 0.116, 0.039, milk)
+  } else if (has('west')) {
+    const brim = ball(hat, 0, -0.052, 0, 1.49, 0.082, 1.129, '#aa5631')
+    brim.geometry = sphere.clone()
+    const p = brim.geometry.attributes.position
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + Math.pow(p.getX(i), 4) * 3.95)
+    brim.geometry.computeVertexNormals()
+    ball(hat, 0, 0.19, 0, 0.938, 0.5, 0.801, '#bc6d34')
+    ball(hat, 0, 0.096, 0, 0.968, 0.235, 0.844, cocoa)
+    ball(hat, 0, 0.119, 0.844, 0.104, 0.104, 0.036, gold)
+  } else if (has('flower')) {
+    for (let i = -2; i <= 2; i++) {
+      const floral = group(hat, 0.956 * sin(i * 0.46), 0.065 + 0.055 * cos(i), 0.786 * cos(i * 0.46))
+      floral.rotation.y = i * 0.46
+      for (let n = 0; n < 6; n++)
+        ball(
+          floral,
+          0.141 * sin((n * pi) / 3),
+          0.141 * cos((n * pi) / 3),
+          0,
+          0.085,
+          0.11,
+          0.081,
+          i % 2 ? '#ff8baf' : milk,
+        )
+      ball(floral, 0, 0, 0.056, 0.105, 0.1, 0.082, gold)
+    }
+  }
+  const halo = hoop(head, 0, 1.19, 0, 0.64, 0.04, '#ffd353')
+  halo.visible = has('halo')
+  if (has('phones')) {
+    for (let s of [-1, 1]) {
+      ball(head, s * 1.196, -0.05, -0.03, 0.185, 0.375, 0.327, '#312249')
+      ball(head, s * 1.304, -0.05, -0.03, 0.159, 0.324, 0.303, '#6a58dc')
+      ball(head, s * 1.429, -0.05, -0.03, 0.062, 0.186, 0.182, '#fece52')
+    }
+    line(
+      head,
+      Array.from({ length: 15 }, (_, i) => [
+        1.316 * cos((pi * i) / 14),
+        1.102 * sin((pi * i) / 14),
+        -0.25,
+      ]),
+      0.063,
+      '#4836ac',
+    )
+  }
+  if (has('shades')) {
+    const frame = group(
+      head,
+      0,
+      kind === 'frog' ? 0.54 : 0,
+      kind === 'frog' ? 0.137 : racerMode ? 0.166 : 0,
+    )
+    line(
+      frame,
+      [
+        [-0.38, 0.026, 1.052],
+        [0, 0.06, 1.044],
+        [0.38, 0.026, 1.052],
+      ],
+      0.044,
+      '#2d2046',
+    )
+    for (const s of [-1, 1]) {
+      const lens = group(
+        head,
+        s * (kind === 'frog' ? 0.645 : 0.48),
+        kind === 'frog' ? 0.54 : 0.023,
+        bones ? 1.082 : racerMode ? 1.179 : kind === 'frog' ? 1.1 : 1.024,
+      )
+      lens.rotation.y = s * 0.28
+      ball(lens, 0, 0, 0, 0.414, 0.337, 0.075, '#271b43')
+      ball(lens, 0, 0, 0.021, 0.372, 0.307, 0.069, '#3d3363')
+      for (let i = 0; i < 2; i++)
+        line(
+          lens,
+          [
+            [s * 0.108 + i * 0.103 - 0.115, 0.074, 0.09],
+            [s * 0.108 + i * 0.103 - 0.045, 0.174, 0.075],
+          ],
+          0.015,
+          '#aeccff',
+        )
+      line(
+        frame,
+        [
+          [s * 0.769, 0.061, 0.9],
+          [s * 1.156, 0.027, 0.536],
+          [s * 1.187, 0.044, 0.024],
+        ],
+        0.034,
+        '#302141',
+      )
+    }
+  }
+  // The wing roots live inside the garment on the upper back.
+  const wings = []
+  if (has('wings')) {
+    for (const s of [-1, 1]) {
+      const w = group(torso, s * 0.41, 0.24, -0.402)
+      w.name = s < 0 ? 'wing-left' : 'wing-right'
+      for (let j = 0; j < 4; j++) {
+        let f = ball(
+          w,
+          s * (0.694 - 0.054 * j),
+          0.375 - j * 0.18,
+          -0.08,
+          0.88 - 0.076 * j,
+          0.199,
+          0.134,
+          j % 2 ? '#bedfff' : '#fff7ec',
+        )
+        f.rotation.z = s * (0.465 - 0.225 * j)
+      }
+      ball(w, s * 0.5, 0.14, -0.021, 0.384, 0.238, 0.166, gold).rotation.z = s * 0.37
+      wings.push({ w, s })
+    }
+  }
+  const food = group(hips, 0, 0.042, 1)
+  ball(food, 0, 0, 0, 0.211, 0.202, 0.193, '#ff314c')
+  ball(food, 0.086, 0.211, 0, 0.12, 0.063, 0.065, '#68bd42').rotation.z = 0.5
+  line(
+    food,
+    [
+      [0, 0.13, 0],
+      [0.012, 0.189, 0],
+      [0.047, 0.269, 0],
+    ],
+    0.02,
+    cocoa,
+  )
+  const weights = []
+  for (const { arm, armRig } of limbs) {
+    const bar = armRig ? group(armRig.wrist, 0, 0, 0.056) : group(arm, 0, -0.57, 0.156)
+    ball(bar, 0, 0, 0, 0.356, 0.049, 0.049, '#343174')
+    for (let s of [-1, 1]) ball(bar, s * 0.253, 0, 0, 0.096, 0.16, 0.154, '#6a56d7')
+    weights.push(bar)
+  }
+
+  function pose(t, mode = 'idle', sec = 0, yaw = 0, duration = 3) {
+    // Ease into/out of each action. All joints use this one sampled phase.
+    const wave = Math.max(0, Math.min(1, sec * 3.1, (duration - sec) * 3.1))
+    const ease = wave * wave * (3 - 2 * wave)
+    const action = (name) => (mode === name ? ease : 0)
+    const spin = action('spin')
+    const run = action('run'),
+      jump = action('jump') + spin,
+      nap = action('rest')
+    const flex = action('flex'),
+      stretch = action('stretch'),
+      hello = action('hello'),
+      eat = action('eat')
+    const speed = sec * 10,
+      swing = run * sin(speed),
+      bend = stretch * sin(sec * 3.1)
+    const phase = sec * 5.25
+    const push = jump * Math.max(0, spin ? cos(((sec - 0.65) * pi) / 0.56) : -cos(phase))
+    const rise =
+      jump *
+      Math.max(0, spin ? -cos(((sec - 0.65) * pi) / 0.56) : cos(phase)) *
+      (racerMode ? 0.245 : 0.301)
+    const air = rise + Math.abs(swing) * 0.056
+    const lift = flex * (0.48 - 0.48 * cos(sec * 5.5))
+    const bite = eat * (0.5 - 0.5 * cos(sec * 6))
+    const breath = sin(t * 3.2)
+    const stand = ride && racerMode ? 1 - Math.max(jump, run, nap, stretch) : 0
+    kit.pose({ t, blink: t % 3.73 < 0.134, nap, hello, jump, bite, air })
+    if (racerMode && ride) {
+      const deck = kit.deck
+      deck.position.x = 0.653 * stand
+      deck.position.z = 0.026 - 0.639 * stand
+      deck.position.y = 0.092 + air + 0.175 * stand
+      deck.rotation.order = 'YXZ'
+      deck.rotation.y = -1.071 * stand
+      deck.rotation.z = 0.43 * stand
+      deck.scale.setScalar(0.927 - 0.324 * stand)
+    }
+    const turn = T.MathUtils.smoothstep(sec, 0.67, 1.763)
+    pivot.rotation.y = yaw + (spin ? 2 * pi * turn : 0)
+    pivot.rotation.z = ride ? rise * 0.48 : 0
+    hips.position.y =
+      (racerMode ? 1.535 - 0.224 * stand - 0.09 * agile : 0.987) +
+      air +
+      (ride ? 0.139 : 0) +
+      0.015 * breath -
+      nap * (racerMode ? 0.719 : 0.24) -
+      push * 0.099
+    hips.rotation.y = (ride ? (racerMode ? -0.061 : -0.18) : 0) + 0.09 * sin(t * 2) * (1 - ease)
+    hips.position.x = (ride ? 0.048 : 0.023) * sin(t * 3.2) * (1 - ease) - stand * 0.175
+    hips.position.z = 0
+    torso.rotation.x =
+      0.108 * stand +
+      0.053 * agile +
+      0.1 * run +
+      0.19 * nap +
+      0.024 * breath +
+      0.07 * push -
+      0.067 * lift
+    torso.rotation.z = -0.087 * stand + 0.043 * sin(2.9 * t) + swing * 0.09 + bend * 0.36
+    head.rotation.z =
+      0.042 * sin(t * 2.7 + 0.3) + 0.061 * stand - swing * 0.05 + bend * 0.06 + hello * 0.08
+    head.rotation.y =
+      (ride ? (racerMode ? 0.494 : 0.245) : racerMode ? 0.25 : 0) + 0.118 * sin(t * 1.6) + hello * 0.158
+    head.rotation.x =
+      nap * 0.28 - 0.046 - 0.145 * stand + 0.045 * cos(3.2 * t) + bite * 0.12 - 0.094 * rise
+    head.position.y = (racerMode ? 1.32 : 1.28) + 0.022 * cos(t * 3.2)
+    mouth.scale.y =
+      0.74 + 0.135 * sin(4 * t) + 0.18 * Math.abs(swing) - nap * 0.54 + 0.24 * jump - bite * 0.52
+    tail.rotation.y = (racerMode ? 0.225 : 0.44) * sin(t * 3.4)
+    tail.rotation.z = 0.089 * sin(t * 4 + 0.3) + 0.059 * stand - nap * 0.53
+    halo.position.y =
+      (has('flip') || has('cap') || has('west') || kind === 'shark' ? 1.61 : 1.28) + 0.045 * sin(t * 3)
+    const blink = t % 3.73 < 0.134
+    animateFace?.({ blink, nap, hello, lift, bite })
+    for (const { s, ear, eye, happy, arm, leg, shoe, solve, armRig } of limbs) {
+      ear.rotation.z =
+        -s * (kind === 'pup' ? 2.9 : 0.62) + 0.082 * sin(t * 3.2 + s) + swing * 0.11 + s * rise * 0.3
+      if (kind === 'pup') ear.position.set(s * 1.045, 0.111, has('phones') ? -0.31 : 0)
+      else if (kind === 'bunny') ear.position.set(s * 0.615, 0.83, -0.06)
+      happy.visible = !street && (jump > 0.25 || nap > 0.3 || hello > 0.5 || bite > 0.5)
+      eye.visible = !street && !happy.visible
+      eye.scale.y = blink ? 0.1 : 1
+      arm.rotation.z =
+        s *
+        (0.38 +
+          0.09 * breath +
+          rise * 3.36 +
+          stretch * 1.1 +
+          flex * (0.4 + lift * 0.62) +
+          (s === 1 ? hello * (1.56 + 0.31 * sin(11 * sec)) : 0))
+      arm.rotation.x = -0.19 - run * (0.58 + s * sin(speed) * 0.89) - eat * 1.01 - flex * 0.5
+      leg.rotation.x = s * swing * 0.98 - nap * 1.18 + (ride ? 0 : rise * s * 0.73)
+      leg.position.y = (racerMode ? -0.154 : -0.386) + push * 0.098
+      if (solve) {
+        armRig.solve({
+          stand,
+          ease,
+          breath,
+          run,
+          swing,
+          hello,
+          sec,
+          bite,
+          eat,
+          flex,
+          lift,
+          jump,
+          rise,
+          stretch,
+          nap,
+        })
+        solve({ hips, stand, ride, deck: kit.deck, air, swing, run, nap, agile })
+      } else {
+        shoe.rotation.x = 0.1 * s * swing
+        shoe.rotation.y = s * (ride ? 0.46 : 0.23)
+        leg.rotation.z = s * 0.178 * agile
+        shoe.rotation.z = -leg.rotation.z
+      }
+    }
+    for (const { w, s } of wings) {
+      w.rotation.z =
+        s * (0.024 * breath - 0.32 * nap - 0.15 * push + 0.28 * jump - 1.11 * rise + 0.16 * swing * s)
+      w.rotation.y = s * (0.32 + 0.094 * breath + 0.63 * nap + 0.18 * run - 0.24 * jump)
+    }
+    food.visible = eat > 0.01
+    if (food.visible) {
+      const mouthPoint = hips.worldToLocal(
+        head.localToWorld(new T.Vector3(0, racerMode ? -0.514 : -0.235, racerMode ? 1.544 : 1.127)),
+      )
+      food.position.set(0.085 * sin(sec * 6), racerMode ? 0.463 : 0.105, 0.928).lerp(mouthPoint, bite)
+    }
+    food.scale.setScalar(eat * (1 - (0.64 * sec) / duration))
+    for (const bar of weights) {
+      bar.visible = flex > 0.01
+      bar.scale.setScalar(flex)
+    }
+    ground.position.y = ride ? -0.04 : 0.04
+    ground.scale.x = 3.45 - air
+    shade.opacity = 0.87 - air
+    if (ink) ink.render(scene, camera)
+    else renderer.render(scene, camera)
+  }
+  function dispose() {
+    const geos = new Set(),
+      mats = new Set()
+    scene.traverse((m) => {
+      if (m.isMesh) {
+        geos.add(m.geometry)
+        mats.add(m.material)
+      }
+    })
+    for (const g of geos) g.dispose()
+    for (const m of mats) {
+      m.map?.dispose()
+      m.dispose()
+    }
+    ink?.dispose()
+    if (!shared) renderer.dispose()
+  }
+  return { pose, dispose }
 }

@@ -1,6 +1,8 @@
-# Waybound
+# Pepstep
 
-A mobile-first training journal with a cooperative fantasy world. Log activity in your own words, inspect the sets and distances, then save. The first training day unlocks a wearable reward. In a private clan, one training day counts as one contribution regardless of volume.
+A mobile-first training journal with an interactive workout companion. Log workouts, explore your training history, teach your pal new moves and combine outfits, places and effects. The default is Riff, a pixel-art raccoon on a skateboard.
+
+[Design, research and progression](docs/pepstep.md) · [Character preview](docs/riff.png)
 
 ## Local development
 
@@ -11,15 +13,20 @@ npm ci
 npm run dev
 ```
 
-Open [the camp](http://127.0.0.1:5173). The server binds to loopback by default. Change `PORT` or `HOST` in the server environment as needed. Run `npm run build` then `npm start` to serve the compiled client and API together. A static file server alone cannot run the game.
+Open [Pepstep](http://127.0.0.1:5173). The server binds to loopback by default. Change `PORT` or `HOST` in the server environment as needed. Run `npm run build` then `npm start` to serve the compiled client and API together. A static file server alone cannot run the game.
 
-- **Explore** with Kael, the seeded demo character. Each new browser session without a cookie gets an isolated world. The guide characters use sample activity. Purchases, logs and changes in this demo do not carry over to an account.
-- **Start fresh** from the portrait at the upper right. Choose Create account or sign in, register a username and password, and customize a Knight or Ranger. The introduction and Field Notes remain available in the portrait menu.
+- **Explore** with Riff in a seeded demo. The profile button opens account creation and sign-in. Demo training and purchases stay in the demo.
+- **Meet your pal** by tapping or dragging the character. Tap the name for Growth or Play to feed, rest and practice moves. The shirt button opens Customize. Under Pal you can pick a character, the Pixel arcade, Comic ink or Low-poly 3D finish, and a fixed or training-driven build. The wardrobe supports three saved gear combinations.
+- **Compare movement** in the [development motion studio](http://127.0.0.1:5173/lab.html). Drag a model to turn all three, toggle wings and try different moves.
 - **Try logging** with “Four sets of pull-ups: 20, 15, 12 and 10 repetitions. Three sets of dips with 20 repetitions each, followed by a three-kilometer easy run.” Verify the proposed entries. Add total minutes when time is unknown. Use Manual to add a custom movement. Save a named routine to reuse its entries. Select a history row to repeat, change or remove a workout.
-- **Try a group** in two separate browser profiles with two registered accounts. Use Clan → Friends, send a request by username and accept it under the bell. Create a clan and invite a friend from their profile, or share the private code. Activity is private unless you enable sharing for a workout. Clan totals still count private training days.
-- **Try equipment** in Shop and Backpack. Equip a cosmetic or companion, then open the camp to see the result. Dye previews do not spend currency.
+- **Try a group** in two separate browser profiles with two registered accounts. Use Friends → Add friend, send a request by username and accept it under the bell. Create a club and invite a friend from their profile, or share the private code. Activity is private unless you enable sharing for a workout. Club totals still count private training days.
+- **Try equipment** in Shop. Preview sets or combine individual items. Select a place and an optional sky, then layer multiple effects. Check the coin total before buying.
 
-## Meet your character
+## Waybound Classic
+
+Profile → Switch to Waybound Classic opens the earlier mode. The modes share workouts, coins, friends and clubs. Each has a separate wardrobe. The following camp, adventure and companion instructions describe Classic.
+
+### Meet your character
 
 Drag across the adventurer, use the gold arrows or focus the character and press the left and right arrow keys. The Knight and Ranger each use a 16-frame sprite atlas. Five illustrated directions plus mirrored views give eight angles. Tap to interact, or open Character for Wave, Rest and Cheer. Reduced motion keeps voluntary poses and turns while stopping idle loops and ambient animation.
 
@@ -98,7 +105,7 @@ Set `CHROME=1` in the shell to use an installed Google Chrome instead of downloa
 
 ## Architecture and data
 
-React and Vite serve a single touch-first UI. Capacitor keeps the artwork, motion, controls and interaction logic shared with iOS. A separate SwiftUI implementation would duplicate the visual system. A web-only app would leave less room for native health and wearable adapters. The [art direction and Imagegen prompts](docs/art-direction.md) document how the artwork was made. Runtime illustrations are local WebP assets in [client/public](client/public). Sprites use aligned masks for hair, skin, armor and cape. The campfire runs a six-frame loop. The app respects reduced motion.
+React and Vite serve a single touch-first UI. Capacitor keeps the artwork, motion, controls and interaction logic shared with iOS. A separate SwiftUI implementation would duplicate the visual system. A web-only app would leave less room for native health and wearable adapters. The [Classic art direction and Imagegen prompts](docs/art-direction.md) document how the artwork was made. Runtime illustrations are local WebP assets in [client/public](client/public). Sprites use aligned masks for hair, skin, armor and cape. The campfire runs a six-frame loop. The app respects reduced motion.
 
 Express exposes one JSON endpoint, `POST /api/game`. [The store](store.mjs) owns authorization, validation and SQLite transactions. The server stores salted scrypt password hashes and hashes of random session tokens. HTTP-only cookies expire after 30 days. The local database defaults to `data/waybound.sqlite` and can be changed with `DATABASE`. Keep it and its WAL files private. The database and generated builds are ignored by Git. Protect backups as sensitive data.
 

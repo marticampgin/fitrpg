@@ -212,7 +212,13 @@ function Records() {
           <button className="inspect" onClick={() => open('log', { edit: focus.w })}>
             <span>{yearDate(focus.date)}</span>
             <strong>{metric.format(focus.value)}</strong>
-            {classic?<img alt="" className="east" width="12" src="/art/arrow.webp" />:<span className="east"><Icon id="art/arrow" size={17}/></span>}
+            {classic ? (
+              <img alt="" className="east" width="12" src="/art/arrow.webp" />
+            ) : (
+              <span className="east">
+                <Icon id="art/arrow" size={17} />
+              </span>
+            )}
           </button>
           {metric.points.length > 1 && (
             <p>
@@ -480,7 +486,13 @@ export function TrainingView({ History }) {
           >
             <Icon id="art/journal" size={24} />
             Training report<span>Bests & comparisons</span>
-            {classic?<img src="/art/arrow.webp" width="12" className="east" alt="" />:<span className="east"><Icon id="art/arrow" size={17}/></span>}
+            {classic ? (
+              <img src="/art/arrow.webp" width="12" className="east" alt="" />
+            ) : (
+              <span className="east">
+                <Icon id="art/arrow" size={17} />
+              </span>
+            )}
           </button>
           <Volume {...{ data, period, index, select: setIndex, metric, choose, History }} />
           <Mix

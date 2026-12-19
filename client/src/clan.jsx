@@ -1,5 +1,5 @@
-import {Scape,Toy} from './toy-view'
-import {Bar} from './ui'
+import { Scape, Toy } from './toy-view'
+import { Bar } from './ui'
 import { Stage } from './actor'
 import { useState } from 'react'
 import { detail } from './game'
@@ -7,14 +7,20 @@ import { Send, Copy } from 'lucide-react'
 import { Character, Icon, Link, Button, Sheet, Row, Field, Quest, quests, useApp, Motes } from './ui'
 
 function Person({ v }) {
-  const { u, open, send, notify,classic } = useApp()
+  const { u, open, send, notify, classic } = useApp()
   return (
     <div className="item">
       <button className="line" onClick={() => open('person', { v })}>
         <Character player={v} portrait />
         <div>
           <strong>{v.name}</strong>
-          <small>{classic?(v.status === 'Hidden' ? v.title : v.status):[v.pal.name,v.status!=='Hidden'&&v.status].filter(Boolean).join(' · ')}</small>
+          <small>
+            {classic
+              ? v.status === 'Hidden'
+                ? v.title
+                : v.status
+              : [v.pal.name, v.status !== 'Hidden' && v.status].filter(Boolean).join(' · ')}
+          </small>
         </div>
       </button>
       {u.demo ? (
@@ -32,7 +38,7 @@ function Person({ v }) {
   )
 }
 export function Clan() {
-  const { u, send, open,classic,modal } = useApp(),
+  const { u, send, open, classic, modal } = useApp(),
     c = u.clan
   const [message, setMessage] = useState('')
   const isOwner = c?.owner === u.id
@@ -40,40 +46,63 @@ export function Clan() {
     <div className="wrap page">
       <div className="two clan">
         <section className="stack">
-          {classic?<div className="lodge">
-            <Motes />
-            {c?.total >= 5 && (
-              <div className="keeper">
-                <Icon id={c.wins ? 'owl' : 'fox'} size={62} />
-              </div>
-            )}
-            {c?.total >= 25 && (
-              <div className="spirit">
-                <Icon id="wisp" size={53} />
-              </div>
-            )}
-          </div>:<Scape className="tryOn" gear={u.pal.gear}><Toy pal={u.pal} paused={!!modal}/></Scape>}
+          {classic ? (
+            <div className="lodge">
+              <Motes />
+              {c?.total >= 5 && (
+                <div className="keeper">
+                  <Icon id={c.wins ? 'owl' : 'fox'} size={62} />
+                </div>
+              )}
+              {c?.total >= 25 && (
+                <div className="spirit">
+                  <Icon id="wisp" size={53} />
+                </div>
+              )}
+            </div>
+          ) : (
+            <Scape className="tryOn" gear={u.pal.gear}>
+              <Toy pal={u.pal} paused={!!modal} />
+            </Scape>
+          )}
           <div className="spread">
-            <h2>{c?.name || (classic?'Clan hall':'Your club')}</h2>
+            <h2>{c?.name || (classic ? 'Clan hall' : 'Your club')}</h2>
             {isOwner && !u.demo && (
-              <button aria-label={classic?'Manage clan':'Manage club'} onClick={() => open('join')}>
+              <button aria-label={classic ? 'Manage clan' : 'Manage club'} onClick={() => open('join')}>
                 <Icon id="art/pencil" size={22} />
               </button>
             )}
           </div>
           {c ? (
             <>
-              {classic?<><Quest q={quests(u)[1]} />
-              <p>
-                Hall level {1 + Math.floor(c.total / 5)} · {c.total} contributions · {c.wins} victories
-              </p></>:<>
-               <div className="spread"><h3>Weekly team goal</h3><b>{c.current} / 10</b></div>
-               <Bar val={c.current} max={10}/>
-               <p>Every member can add one day to the total each day. Reach ten together for 50 coins per contributor.</p>
-               <small>{c.total} active days together · {c.wins} weeks won</small>
-              </>}
+              {classic ? (
+                <>
+                  <Quest q={quests(u)[1]} />
+                  <p>
+                    Hall level {1 + Math.floor(c.total / 5)} · {c.total} contributions · {c.wins}{' '}
+                    victories
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="spread">
+                    <h3>Weekly team goal</h3>
+                    <b>{c.current} / 10</b>
+                  </div>
+                  <Bar val={c.current} max={10} />
+                  <p>
+                    Every member can add one day to the total each day. Reach ten together for 50 coins
+                    per contributor.
+                  </p>
+                  <small>
+                    {c.total} active days together · {c.wins} weeks won
+                  </small>
+                </>
+              )}
               {u.demo ? (
-                <Button onClick={() => open('auth')}>Create an account to join a {classic?'clan':'club'}</Button>
+                <Button onClick={() => open('auth')}>
+                  Create an account to join a {classic ? 'clan' : 'club'}
+                </Button>
               ) : isOwner ? (
                 <Row onClick={() => open('join')}>
                   <Copy size={18} />
@@ -86,9 +115,11 @@ export function Clan() {
           ) : (
             <>
               <p>
-                {classic?'Build a lodge with friends. Each training day brings the clan one step closer to defeating the Stonewarden.':'Invite friends to a private club. Combine ten training days in a week, share routines and celebrate together.'}
+                {classic
+                  ? 'Build a lodge with friends. Each training day brings the clan one step closer to defeating the Stonewarden.'
+                  : 'Invite friends to a private club. Combine ten training days in a week, share routines and celebrate together.'}
               </p>
-              <Button onClick={() => open('join')}>Create or join a {classic?'clan':'club'}</Button>
+              <Button onClick={() => open('join')}>Create or join a {classic ? 'clan' : 'club'}</Button>
             </>
           )}
         </section>
@@ -111,14 +142,14 @@ export function Clan() {
                 <Character player={u} portrait />
                 <div>
                   <strong>{u.name} · You</strong>
-                  <small>{isOwner ? 'Founder' : classic?u.title:u.pal.name}</small>
+                  <small>{isOwner ? 'Founder' : classic ? u.title : u.pal.name}</small>
                 </div>
               </div>
             )}
           </div>
           {c && !u.demo && (
             <>
-              <h3>{classic?'Clan':'Club'} chat</h3>
+              <h3>{classic ? 'Clan' : 'Club'} chat</h3>
               <form
                 className="line"
                 onSubmit={(e) => {
@@ -130,7 +161,7 @@ export function Clan() {
                   aria-label="Message"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder={classic?'Write to the clan':'Write to the club'}
+                  placeholder={classic ? 'Write to the clan' : 'Write to the club'}
                   required
                   maxLength={500}
                 />
@@ -155,22 +186,37 @@ export function Clan() {
   )
 }
 export function Social() {
-  const { modal, u, open, send, close, notify,classic } = useApp(),
+  const { modal, u, open, send, close, notify, classic } = useApp(),
     c = u.clan
   const [name, setName] = useState(c?.name || ''),
     [code, setCode] = useState(''),
     [handle, setHandle] = useState('')
-  const v = modal.v,club=classic?'clan':'club'
+  const v = modal.v,
+    club = classic ? 'clan' : 'club'
   if (v)
     return (
       <Sheet title={v.name}>
-        {classic?<><div className="showcase">
-          <Stage player={v} />
-        </div>
-        <h3>
-          {v.title} · Level {v.level}
-        </h3>
-        <p>{v.titles.join(' · ')}</p></>:<><Scape gear={v.pal.gear} className="tryOn"><Toy pal={v.pal}/></Scape><h3>{v.pal.name} · Level {v.level}</h3>{!v.shared.length&&<p>No workouts shared yet.</p>}</>}
+        {classic ? (
+          <>
+            <div className="showcase">
+              <Stage player={v} />
+            </div>
+            <h3>
+              {v.title} · Level {v.level}
+            </h3>
+            <p>{v.titles.join(' · ')}</p>
+          </>
+        ) : (
+          <>
+            <Scape gear={v.pal.gear} className="tryOn">
+              <Toy pal={v.pal} />
+            </Scape>
+            <h3>
+              {v.pal.name} · Level {v.level}
+            </h3>
+            {!v.shared.length && <p>No workouts shared yet.</p>}
+          </>
+        )}
         {v.shared.map((w) => (
           <div key={w.id}>
             <b>
@@ -200,7 +246,7 @@ export function Social() {
     )
   if (modal.type === 'join')
     return (
-      <Sheet title={c ? 'Membership' : classic?'Clan hall':'Your club'}>
+      <Sheet title={c ? 'Membership' : classic ? 'Clan hall' : 'Your club'}>
         {c ? (
           <>
             {c.owner === u.id && (
@@ -220,14 +266,14 @@ export function Social() {
                   {c.code}
                 </Button>
                 <Row onClick={() => open('friends')}>Invite friends</Row>
-                <Field label={classic?'Clan name':'Club name'} value={name} set={setName} />
+                <Field label={classic ? 'Clan name' : 'Club name'} value={name} set={setName} />
                 <Button onClick={() => send('rename', { name })}>Rename</Button>
               </>
             )}
             <Button
               plain
               onClick={() => {
-                if (confirm('Leave the '+club+' and remove your contributions?')) send('leave')
+                if (confirm('Leave the ' + club + ' and remove your contributions?')) send('leave')
               }}
             >
               Leave {club}
@@ -238,7 +284,7 @@ export function Social() {
             <Field label="Invitation code" value={code} set={setCode} />
             <Button onClick={() => send('join', { code })}>Join {club}</Button>
             <hr />
-            <Field label={'New '+club+' name'} value={name} set={setName} />
+            <Field label={'New ' + club + ' name'} value={name} set={setName} />
             <Button plain onClick={() => send('createClan', { name })}>
               Create {club}
             </Button>

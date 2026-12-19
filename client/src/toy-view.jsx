@@ -1,115 +1,250 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WebGLRenderer } from 'three'
 import { makeToy } from './toy'
 import { good, starter } from './closet'
-import { Heart,Star,Snowflake,Sparkle,Flower } from 'lucide-react'
+import { Heart, Star, Snowflake, Sparkle, Flower } from 'lucide-react'
 
-const particles={hearts:Heart,stars:Star,petals:Flower,flurry:Snowflake,glitter:Sparkle}
-export function Scape({gear=starter,children,className=''}){
- const place=gear.find(id=>good(id)?.slot==='place')||'park'
- const fx=gear.filter(id=>good(id)?.slot==='fx')
- return <div className={'scape '+place+' '+className} data-place={place}>
- <div className={'weather '+(gear.includes('dusk')?'dusk':gear.includes('sunrays')?'sunrays':'')}/>
- {fx.map((id,k)=>{
- const Icon=particles[id]
- return <div key={id} className={'floaties '+id} aria-hidden>{Array.from({length:Math.max(4,10-fx.length)},(_,i)=>{
- const offset=i*887+k*47
- return <i key={i} style={{left:(offset%2?70:2)+offset%28+'%',animationDelay:-(offset%123)/10+'s',animationDuration:6+i%4+'s',width:10+offset%10+'px'}}>{Icon&&<Icon strokeWidth={2} fill="currentColor" size="100%"/>}</i>
- })}</div>
- })}
- {children}
- </div>
+const particles = { hearts: Heart, stars: Star, petals: Flower, flurry: Snowflake, glitter: Sparkle }
+export function Scape({ gear = starter, children, className = '' }) {
+  const place = gear.find((id) => good(id)?.slot === 'place') || 'park'
+  const fx = gear.filter((id) => good(id)?.slot === 'fx')
+  return (
+    <div className={'scape ' + place + ' ' + className} data-place={place}>
+      <div
+        className={
+          'weather ' + (gear.includes('dusk') ? 'dusk' : gear.includes('sunrays') ? 'sunrays' : '')
+        }
+      />
+      {fx.map((id, k) => {
+        const Icon = particles[id]
+        return (
+          <div key={id} className={'floaties ' + id} aria-hidden>
+            {Array.from({ length: Math.max(4, 10 - fx.length) }, (_, i) => {
+              const offset = i * 887 + k * 47
+              return (
+                <i
+                  key={i}
+                  style={{
+                    left: (offset % 2 ? 70 : 2) + (offset % 28) + '%',
+                    animationDelay: -(offset % 123) / 10 + 's',
+                    animationDuration: 6 + (i % 4) + 's',
+                    width: 10 + (offset % 10) + 'px',
+                  }}
+                >
+                  {Icon && <Icon strokeWidth={2} fill="currentColor" size="100%" />}
+                </i>
+              )
+            })}
+          </div>
+        )
+      })}
+      {children}
+    </div>
+  )
 }
-const timed={run:3.75,flex:3.7,stretch:4.15,rest:5,jump:2.55,hello:2.08,eat:2.38}
-export const move=kind=>({kind,at:performance.now()})
-export function Toy({pal,action,habit='hello',passive=false,paused=false,interactive=true}){
- const ref=useRef(),model=useRef(),renderer=useRef(),angle=useRef({value:.24,target:.24}),pan=useRef(null)
- const anim=useRef(null),touch=useRef(0)
- const [fallback,fail]=useState(false)
- const look=pal||{kind:'raccoon',name:'Riff',gear:starter}
- const key=look.kind+'/'+look.finish+'/'+look.gear.join('.')
- useLayoutEffect(()=>{
-   const c=ref.current
-   const context=c.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'})
-   if(!context){fail(true);return}
-   const r=new WebGLRenderer({canvas:c,context,alpha:true,antialias:true})
-   renderer.current=r
-   const resize=()=>{const size=Math.min(860,Math.max(180,Math.round(c.clientWidth*Math.max(1.65,devicePixelRatio))));r.setSize(size,size,false)}
-   const ro=new ResizeObserver(resize);ro.observe(c);resize()
-   return ()=>{ro.disconnect();r.dispose();r.forceContextLoss();renderer.current=null}
- },[])
- useLayoutEffect(()=>{
-   if(!renderer.current)return
-   const toy=makeToy(ref.current,look,renderer.current)
-   model.current=toy
-   return ()=>{toy.dispose();model.current=null}
- },[key])
- useLayoutEffect(()=>{
-  if(!action)return
-  anim.current=action
-  angle.current.target=Math.round(angle.current.target/(2*Math.PI))*Math.PI*2
- },[action])
- useEffect(()=>{
-  if(!model.current)return
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
-  let id,last=0,hidden=false,next=performance.now()+8500,count=0
-  const view=new IntersectionObserver(entries=>{hidden=!entries[0].isIntersecting;if(!hidden)wake()})
-  view.observe(ref.current)
-  function tick(now){
-   if(document.hidden||hidden||!model.current)return
-   const a=angle.current
-   const still=reduce.matches
-   const ms=now-last
-   const wait=pan.current||anim.current||Math.abs(a.target-a.value)>.002?15:32
-   if(ms>=wait||last===0||still){
-    last=now
-    if(now>next&&!pan.current&&!passive&&!paused&&!still){
-      if(!anim.current&&Math.abs(Math.sin(a.target/2))<.24)anim.current=move([habit,'hello','rest'][count++%3])
-      next=now+13900
+const timed = {
+  spin: 2.48,
+  run: 3.75,
+  flex: 3.7,
+  stretch: 4.15,
+  rest: 5,
+  jump: 2.55,
+  hello: 2.08,
+  eat: 2.38,
+}
+export const move = (kind) => ({ kind, at: performance.now() })
+export function Toy({
+  pal,
+  action,
+  habit = 'hello',
+  passive = false,
+  paused = false,
+  interactive = true,
+}) {
+  const ref = useRef(),
+    model = useRef(),
+    renderer = useRef(),
+    angle = useRef({ value: 0.166, target: 0.166 }),
+    pan = useRef(null)
+  const anim = useRef(null),
+    touch = useRef(0)
+  const [fallback, fail] = useState(false)
+  const look = pal || { kind: 'raccoon', name: 'Riff', gear: starter }
+  const key =
+    look.body?.form +
+    ':' +
+    look.body?.amount +
+    '/' +
+    look.kind +
+    '/' +
+    look.finish +
+    '/' +
+    look.gear.join('.')
+  useLayoutEffect(() => {
+    const c = ref.current
+    const context = c.getContext('webgl2', {
+      alpha: true,
+      antialias: true,
+      powerPreference: 'low-power',
+    })
+    if (!context) {
+      fail(true)
+      return
     }
-    const ac=anim.current
-    const elapsed=ac?(now-ac.at)/1000:0
-    const duration=timed[ac?.kind]||2
-    if(elapsed>duration)anim.current=null
-    a.value+= (a.target-a.value)*(still?1:1-Math.exp(-ms*.024))
-    const kind=anim.current?.kind||'idle'
-    ref.current.dataset.pose=kind
-    model.current.pose(still?1:now/1000,kind,still?.65:Math.max(0,elapsed),a.value,duration)
-   }
-   if(!paused&&!still)id=requestAnimationFrame(tick)
-   else if(still&&anim.current)last=0
+    const r = new WebGLRenderer({ canvas: c, context, alpha: true, antialias: true })
+    renderer.current = r
+    const resize = () => {
+      const size = Math.min(
+        860,
+        Math.max(180, Math.round(c.clientWidth * Math.max(1.65, devicePixelRatio))),
+      )
+      if (c.width !== size || c.height !== size) {
+        r.setSize(size, size, false)
+        c.dispatchEvent(new Event('redraw'))
+      }
+    }
+    const ro = new ResizeObserver(resize)
+    ro.observe(c)
+    resize()
+    return () => {
+      ro.disconnect()
+      r.dispose()
+      r.forceContextLoss()
+      renderer.current = null
+    }
+  }, [])
+  useLayoutEffect(() => {
+    if (!renderer.current) return
+    const toy = makeToy(ref.current, look, renderer.current)
+    model.current = toy
+    return () => {
+      toy.dispose()
+      model.current = null
+    }
+  }, [key])
+  useLayoutEffect(() => {
+    if (!action) return
+    anim.current = action
+    angle.current.target = Math.round(angle.current.target / (2 * Math.PI)) * Math.PI * 2
+  }, [action])
+  useEffect(() => {
+    if (!model.current) return
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+    let id,
+      last = 0,
+      hidden = false,
+      next = performance.now() + 8500,
+      count = 0
+    const view = new IntersectionObserver((entries) => {
+      hidden = !entries[0].isIntersecting
+      if (!hidden) wake()
+    })
+    view.observe(ref.current)
+    function tick(now) {
+      if (document.hidden || hidden || !model.current) return
+      const a = angle.current
+      const still = reduce.matches
+      const ms = now - last
+      const wait = pan.current || anim.current || Math.abs(a.target - a.value) > 0.002 ? 15 : 32
+      if (ms >= wait || last === 0 || still) {
+        last = now
+        if (now > next && !pan.current && !passive && !paused && !still) {
+          if (!anim.current && Math.abs(Math.sin(a.target / 2)) < 0.24)
+            anim.current = move([habit, 'hello', 'rest'][count++ % 3])
+          next = now + 13900
+        }
+        const ac = anim.current
+        const elapsed = ac ? (now - ac.at) / 1000 : 0
+        const duration = timed[ac?.kind] || 2
+        if (elapsed > duration) anim.current = null
+        a.value += (a.target - a.value) * (still ? 1 : 1 - Math.exp(-Math.min(ms, 60) * 0.024))
+        const kind = anim.current?.kind || 'idle'
+        ref.current.dataset.pose = kind
+        model.current.pose(
+          still ? 1 : now / 1000,
+          kind,
+          still ? (kind === 'jump' ? 1.18 : 0.65) : Math.max(0, elapsed),
+          a.value,
+          duration,
+        )
+      }
+      if (!paused && !still) id = requestAnimationFrame(tick)
+    }
+    function wake() {
+      cancelAnimationFrame(id)
+      last = 0
+      id = requestAnimationFrame(tick)
+    }
+    const canvas = ref.current
+    canvas.addEventListener('redraw', wake)
+    document.addEventListener('visibilitychange', wake)
+    reduce.addEventListener('change', wake)
+    wake()
+    return () => {
+      cancelAnimationFrame(id)
+      view.disconnect()
+      canvas.removeEventListener('redraw', wake)
+      document.removeEventListener('visibilitychange', wake)
+      reduce.removeEventListener('change', wake)
+    }
+  }, [key, paused, passive, habit, action])
+  const redraw = () => ref.current.dispatchEvent(new Event('redraw'))
+  function greet() {
+    const cycle = habit === 'hello' ? ['hello', 'jump', 'rest'] : ['hello', habit, 'jump', 'rest']
+    anim.current = move(cycle[touch.current++ % cycle.length])
+    angle.current.target = Math.round(angle.current.target / (2 * Math.PI)) * Math.PI * 2
+    redraw()
   }
-  function wake(){cancelAnimationFrame(id);last=0;id=requestAnimationFrame(tick)}
-  const canvas=ref.current
-  canvas.addEventListener('redraw',wake)
-  document.addEventListener('visibilitychange',wake);reduce.addEventListener('change',wake);wake()
-  return ()=>{cancelAnimationFrame(id);view.disconnect();canvas.removeEventListener('redraw',wake);document.removeEventListener('visibilitychange',wake);reduce.removeEventListener('change',wake)}
- },[key,paused,passive,habit,action])
- const redraw=()=>ref.current.dispatchEvent(new Event('redraw'))
- function greet(){
-   anim.current=move(['hello',habit,'jump','rest'][touch.current++%4])
-   angle.current.target=Math.round(angle.current.target/(2*Math.PI))*Math.PI*2
-   redraw()
- }
- const props=interactive&&!fallback?{
-   tabIndex:0,role:'button','aria-label':'Play with '+look.name+'. Drag to rotate.',
-   onPointerDown:e=>{pan.current={x:e.clientX,from:angle.current.target,moved:false};e.currentTarget.setPointerCapture(e.pointerId)},
-   onPointerMove:e=>{const drag=pan.current;if(!drag)return
-    if(Math.abs(e.clientX-drag.x)>5||drag.moved){
-      drag.moved=true
-      angle.current.target=drag.from+(e.clientX-drag.x)*Math.PI*2/e.currentTarget.clientWidth
-      redraw()
-    }},
-   onPointerUp:()=>{if(pan.current&&!pan.current.moved)greet();pan.current=null},
-   onPointerCancel:()=>{pan.current=null},
-   onKeyDown:e=>{if(['ArrowLeft','ArrowRight',' ','Enter'].includes(e.key)){e.preventDefault()
-    if(e.key.startsWith('Arrow')){angle.current.target+=e.key==='ArrowRight'?.635:-.635;redraw()}
-    else greet()
-   }},
-   onClick:e=>{if(!e.detail)greet()}
- }:{'aria-hidden':true}
- return <div className="petModel" data-kind={look.kind}>
- <canvas ref={ref} {...props} hidden={fallback}/>
- {fallback&&<img src={'/pals/'+look.kind+'.webp'} alt={look.name}/>}
- </div>
+  const props =
+    interactive && !fallback
+      ? {
+          tabIndex: 0,
+          role: 'button',
+          'aria-label': 'Play with ' + look.name + '. Drag to rotate.',
+          onPointerDown: (e) => {
+            pan.current = { x: e.clientX, from: angle.current.target, moved: false }
+            e.currentTarget.setPointerCapture(e.pointerId)
+          },
+          onPointerMove: (e) => {
+            const drag = pan.current
+            if (!drag) return
+            if (Math.abs(e.clientX - drag.x) > 5 || drag.moved) {
+              drag.moved = true
+              angle.current.target =
+                drag.from + ((e.clientX - drag.x) * Math.PI * 2) / e.currentTarget.clientWidth
+              redraw()
+            }
+          },
+          onPointerUp: () => {
+            if (pan.current && !pan.current.moved) greet()
+            pan.current = null
+          },
+          onPointerCancel: () => {
+            pan.current = null
+          },
+          onKeyDown: (e) => {
+            if (['ArrowLeft', 'ArrowRight', ' ', 'Enter'].includes(e.key)) {
+              e.preventDefault()
+              if (e.key.startsWith('Arrow')) {
+                angle.current.target += e.key === 'ArrowRight' ? 0.635 : -0.635
+                redraw()
+              } else greet()
+            }
+          },
+          onClick: (e) => {
+            if (!e.detail) greet()
+          },
+        }
+      : { 'aria-hidden': true }
+  return (
+    <div
+      className="petModel"
+      data-kind={look.kind}
+      data-build={look.body?.form}
+      data-finish={look.finish}
+    >
+      <canvas ref={ref} {...props} hidden={fallback} />
+      {fallback && <img src={'/pals/' + look.kind + '.webp'} alt={look.name} />}
+    </div>
+  )
 }

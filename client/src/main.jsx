@@ -24,12 +24,21 @@ import './adventure.css'
 import './pep.css'
 
 const requested = new URLSearchParams(location.search).get('theme')
-const classic = (requested || localStorage.getItem('fitness-theme')) === 'classic'
-document.documentElement.classList.toggle('pep',!classic)
-document.title=classic?'Waybound · Fitness RPG':'Pepstep · Fitness pals'
-function switchTheme(){
-  localStorage.setItem('fitness-theme',classic?'pep':'classic')
-  location.replace(location.pathname)
+let savedTheme
+try {
+  savedTheme = localStorage.getItem('fitness-theme')
+} catch {}
+const classic = (requested || savedTheme) === 'classic'
+document.documentElement.classList.toggle('pep', !classic)
+document.title = classic ? 'Waybound · Fitness RPG' : 'Pepstep · Fitness pals'
+function switchTheme() {
+  const next = classic ? 'pep' : 'classic'
+  try {
+    localStorage.setItem('fitness-theme', next)
+    location.replace(location.pathname)
+  } catch {
+    location.replace('?theme=' + next)
+  }
 }
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -224,11 +233,17 @@ function App() {
             <Button onClick={() => send('state')}>Try again</Button>
           </>
         ) : (
-            <h2>{classic?'Waybound':'pepstep'}</h2>
+          <h2>{classic ? 'Waybound' : 'pepstep'}</h2>
         )}
       </div>
     )
-  const View = { Camp:classic?Camp:ClubHome, Training, Quests: Challenges, Clan, Shop: classic?Collection:PepShop }[page]
+  const View = {
+    Camp: classic ? Camp : ClubHome,
+    Training,
+    Quests: Challenges,
+    Clan,
+    Shop: classic ? Collection : PepShop,
+  }[page]
   let Panel =
     {
       growth: Growth,
@@ -246,7 +261,11 @@ function App() {
       friends: Social,
       join: Social,
     }[modal?.type] || Profile
-  if(!classic && ['intro','profile','reward','pal','studio','goal','growth','care','member'].includes(modal?.type)) Panel=PepPanel
+  if (
+    !classic &&
+    ['intro', 'profile', 'reward', 'studio', 'goal', 'growth', 'care'].includes(modal?.type)
+  )
+    Panel = PepPanel
   return (
     <Context.Provider
       value={{
@@ -268,7 +287,7 @@ function App() {
         notify,
       }}
     >
-      {classic?<Header/>:<PepBar/>}
+      {classic ? <Header /> : <PepBar />}
       <main key={page}>
         <View />
       </main>
