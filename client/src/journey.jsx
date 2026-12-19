@@ -1,3 +1,4 @@
+import {Stage,Aura} from './actor'
 import { useState } from 'react'
 import { BookOpen, UserRound, Shield, Users, LogIn, Lock, Sparkles, Backpack } from 'lucide-react'
 import {
@@ -16,7 +17,7 @@ import {
   useApp,
   Motes,
 } from './ui'
-import { item, inventory, season } from './game'
+import { item, inventory, season,perks } from './game'
 export function Challenges() {
   const { u, open, modal, go } = useApp()
   const q = modal?.q
@@ -150,7 +151,7 @@ export function Collection() {
   const art = (
     <div className="showcase">
       <Motes />
-      <Character player={preview} />
+      <Aura perk={preview.perk}/><Stage player={preview} />
     </div>
   )
   const list = (
@@ -357,7 +358,7 @@ export function Profile() {
       return (
         <Sheet title="Character">
           <div className="showcase">
-            <Character player={player} />
+            <Stage player={player} />
             <Motes />
           </div>
           <Field label="Name" value={player.name} set={set('name')} maxLength={16} />
@@ -476,7 +477,7 @@ export function Profile() {
         <Sheet title={modal.level ? 'Level ' + p.level + ' reached' : 'Workout saved'}>
           <div className="celebrate center">
             <Motes />
-            <Icon id={modal.unlocks.length ? 'chest' : 'fire'} size={130} />
+            <div className="showcase victory"><Stage player={u} celebrate/></div>{modal.perks?.map(k=><strong key={k}>{perks.find(x=>x.key===k)?.name} unlocked</strong>)}
             <h2 className="goldText">{modal.xp > 0 ? '+' + modal.xp + ' XP' : 'Training recorded'}</h2>
             <p>
               {modal.coins > 0 ? '+' + modal.coins + ' coins' : 'Each training day earns rewards once.'}
@@ -521,7 +522,7 @@ export function Profile() {
             <UserRound />
             Edit character and availability
           </Row>
-          <Row onClick={() => open('stats')}>
+          <Row onClick={() => open('growth')}>
             <Shield />
             Attributes
           </Row>

@@ -1,3 +1,4 @@
+import {Stage} from './actor'
 import { useState } from 'react'
 import { detail } from './game'
 import { Dumbbell, Pencil, Users, Send, Copy } from 'lucide-react'
@@ -158,7 +159,7 @@ export function Social() {
     return (
       <Sheet title={v.name}>
         <div className="showcase">
-          <Character player={v} />
+          <Stage player={v} />
         </div>
         <h3>
           {v.title} · Level {v.level}

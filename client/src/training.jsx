@@ -583,6 +583,7 @@ export function Log() {
           level: p.level > u.progress.level,
           xp: p.totalXP - u.progress.totalXP,
           coins: p.coins - u.progress.coins,
+          perks:p.perks.filter(k=>!u.progress.perks.includes(k)),
           unlocks: p.owned.filter((x) => !u.progress.owned.includes(x)),
         })
       },

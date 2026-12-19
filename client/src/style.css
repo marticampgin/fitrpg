@@ -235,18 +235,6 @@ nav button.active,
 main {
   animation: appear 0.32s ease-out;
 }
-.hero {
-  font-size: clamp(17px, 1.37vw, 24px);
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  height: clamp(424px, 35.35vw, 655px);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding-left: max(6.5vw, calc((100vw - 1480px) / 2));
-  gap: 1.55em;
-}
 .world,
 .world:after,
 .motes,
@@ -258,7 +246,7 @@ main {
   pointer-events: none;
 }
 .world {
-  background: url(/world.webp) center/100% 100% no-repeat;
+  background: url(/art/glade.webp) center/100% 100% no-repeat;
   z-index: -3;
 }
 .world:after {
@@ -271,7 +259,7 @@ main {
   position: absolute;
   width: 11.2%;
   height: 17.2%;
-  left: 82.75%;
+  left: 66.6%;
   top: 55.5%;
   background: url(/flames.webp) 0 0/300% 200%;
   animation: flicker 0.74s steps(1, end) infinite;
@@ -299,13 +287,13 @@ main {
   }
 }
 .firelight {
-  background: radial-gradient(ellipse 6% 25% at 88.4% 71%, #ffb1098f, transparent);
+  background: radial-gradient(ellipse 6% 25% at 72.2% 68%, #ffb1098f, transparent);
   mix-blend-mode: screen;
   animation: glow 1.32s steps(6) infinite;
 }
 .water {
-  left: 61.5%;
-  top: 50%;
+  left: 69.8%;
+  top: 42%;
   width: 2.1%;
   height: 13%;
   background: repeating-linear-gradient(175deg, transparent 0 5px, #dff7ff77 6px, transparent 9px 16px);
@@ -313,7 +301,7 @@ main {
   mask-image: linear-gradient(95deg, transparent 12%, #000 50%, transparent 80%);
 }
 .embers {
-  left: 86%;
+  left: 70%;
   width: 5%;
   top: 51%;
   height: 23%;
@@ -338,65 +326,6 @@ main {
 .motes {
   overflow: hidden;
 }
-.actor {
-  position: absolute;
-  height: min(73%, 27.5vw);
-  bottom: 18%;
-  left: 66.3%;
-  aspect-ratio: 1;
-  cursor: pointer;
-  isolation: isolate;
-}
-.actor:after {
-  content: '';
-  position: absolute;
-  left: 8%;
-  bottom: -1%;
-  width: 53%;
-  height: 4%;
-  background: #160e1ac9;
-  border-radius: 50%;
-  filter: blur(3px);
-  z-index: -1;
-}
-.character,
-.figure {
-  position: relative;
-  height: 100%;
-  aspect-ratio: 1;
-}
-.portrait .figure img {
-  image-rendering: auto;
-}
-.figure img {
-  image-rendering: pixelated;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.character .figure {
-  animation: breathe 4.4s ease-in-out infinite;
-  transform-origin: 36% 99%;
-  filter: drop-shadow(0 2px 2px #1a102351);
-}
-.figure .cape {
-  clip-path: polygon(
-    33% 16%,
-    39% 14%,
-    46% 12%,
-    59% 10%,
-    100% 10%,
-    100% 63%,
-    65% 59%,
-    57% 47%,
-    54% 37%,
-    51% 32%,
-    51% 28%,
-    40% 19%
-  );
-}
 .crest {
   position: absolute;
   width: 8%;
@@ -407,51 +336,6 @@ main {
 }
 .crest i {
   background: #ffdf88;
-}
-.capeMark {
-  left: 66%;
-  top: 31%;
-  transform: rotate(12deg);
-}
-.armorMark {
-  left: 26.8%;
-  top: 19%;
-  width: 5.7%;
-  transform: rotate(-8deg);
-}
-.scout .armorMark {
-  top: 21%;
-  left: 28%;
-}
-.figure .armor {
-  clip-path: polygon(
-    23% 24%,
-    27% 17%,
-    33% 16%,
-    50% 25%,
-    52% 32%,
-    43% 32%,
-    44% 37%,
-    31% 39%,
-    30% 31%,
-    24% 29%
-  );
-}
-.figure .hair {
-  clip-path: polygon(23% 0, 50% 0, 49% 14%, 37% 15%, 37% 10%, 34% 10%, 32% 8%, 25% 11%);
-}
-.scout .hair {
-  clip-path: polygon(22% 0, 80% 0, 76% 21%, 60% 19%, 48% 17%, 37% 16%, 33% 10%, 28% 9%, 25% 14%);
-}
-.face {
-  clip-path: polygon(26% 12%, 32% 8%, 34% 10%, 37% 10%, 37% 15%, 30% 17%);
-}
-.crown {
-  width: 15%;
-  aspect-ratio: 1;
-  left: 26%;
-  top: -6%;
-  transform: rotate(-13deg);
 }
 .pet {
   animation: appear 0.38s ease-out;
@@ -465,27 +349,6 @@ main {
   left: -11%;
   width: 21%;
   animation: float 3s ease-in-out infinite;
-}
-.identity,
-.attributes {
-  width: 21.5em;
-}
-.name {
-  justify-content: flex-start;
-  gap: 0.9em;
-  max-width: 100%;
-  text-align: left;
-}
-.name svg {
-  margin-top: 0.65em;
-}
-.level {
-  margin: 0.46em 0;
-  align-items: baseline;
-}
-.level strong {
-  font-size: 1.4em;
-  color: var(--gold);
 }
 .bar {
   height: 0.46em;
@@ -528,10 +391,6 @@ main {
 .attributes strong {
   font-size: 1.52em;
   margin: 0.07em 0;
-}
-.heroActions {
-  width: 25em;
-  gap: 1em;
 }
 .btn {
   padding: 0.75em 1.1em;
@@ -885,81 +744,6 @@ main {
   }
   h2 {
     font-size: 1.65rem;
-  }
-  .hero > .motes {
-    height: 51vw;
-  }
-  .hero {
-    height: auto;
-    display: block;
-    padding: 0 4.4%;
-    font-size: clamp(14px, 3.8vw, 18px);
-  }
-  .world {
-    left: auto;
-    width: 185%;
-    height: 55vw;
-    right: -7%;
-    background-size: 100% 100%;
-    mask-image: linear-gradient(#000 84%, transparent 100%);
-  }
-  .world:after {
-    background: linear-gradient(85deg, #080d21f2 45%, #080d21ad 53%, transparent 68%);
-  }
-  .actor {
-    height: 40vw;
-    left: 58%;
-    top: 5vw;
-  }
-  .identity {
-    height: 49vw;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding: 0 0 4vw 1.5%;
-    width: 54%;
-  }
-  .identity .bar {
-    flex: none;
-  }
-  .name {
-    gap: 0.6em;
-  }
-  .name h1 {
-    font-size: 2.72em;
-  }
-  .level {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 0.25em;
-    margin: 0.38em 0;
-  }
-  .attributes {
-    width: 100%;
-    margin: 0.5vw 0 4vw;
-  }
-  .attributes button {
-    font-size: 0.96em;
-  }
-  .attributes img {
-    width: 2.8em;
-    height: 2.8em;
-  }
-  .attributes strong {
-    font-size: 1.41em;
-  }
-  .heroActions {
-    width: 100%;
-    gap: 3vw;
-  }
-  .heroActions .btn:first-child {
-    flex: 1.4;
-    font-size: 1.1em;
-    min-height: 2.9em;
-  }
-  .heroActions .btn {
-    font-size: 1.06em;
-    min-height: 3em;
   }
   .wrap {
     width: 89%;

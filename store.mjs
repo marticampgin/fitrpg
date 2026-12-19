@@ -120,13 +120,13 @@ function makeUser(handle, zone, demo = false) {
       if (a.type === 'distance') a.km = +(3 + (54 - i) / 15).toFixed(1)
       if (a.type === 'weight') a.kg = 60 - i / 2
       if (a.reps.length) a.reps = [12, 10, 8].map((n) => n + Math.floor((54 - i) / 10))
-      else a.minutes = 45
+      else a.minutes = [36,56,43,38,27,48,34,25,61,30,44][i%11]
       return {
         id: randomUUID(),
         date,
         name,
         items: [a],
-        minutes: 45,
+        minutes: a.minutes || [36,50,45,38,42,48,34,25,61,30,44][i%11],
         clan: u.clan,
         shared: false,
         owner: u.id,
@@ -212,6 +212,7 @@ export function createStore(path) {
         handle,
         dyes,
         crests,
+        perk:p.perks.includes(member.perk)?member.perk:null,
         title: p.titles.includes(title) ? title : 'Wanderer',
         gear: Object.fromEntries(Object.entries(gear).filter(([, id]) => p.owned.includes(id))),
         level: p.level,
@@ -360,6 +361,9 @@ export function createStore(path) {
         u.purchased.push(it.id)
         break
       }
+      case 'perk':
+        u.perk=choose(b.key,[null,...s.progress.perks])
+        break
       case 'equip': {
         assert(s.progress.owned.includes(b.key), 'Unlock this item first.', 403)
         const slot = item(b.key).slot

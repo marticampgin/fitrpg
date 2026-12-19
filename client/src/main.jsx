@@ -1,13 +1,14 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
-import { Tent, Dumbbell, ScrollText, Users, Store, Bell } from 'lucide-react'
+import {Growth} from './growth'
 import { Context, Camp, Character, Icon, Button, useApp } from './ui'
 import { Training, Log, WorkoutDay } from './training'
 import { Clan, Social } from './clan'
 import { Collection, Profile, Challenges } from './journey'
 import './style.css'
 import './panels.css'
+import './pixel.css'
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 export async function request(action, data = {}) {
@@ -52,11 +53,7 @@ function Header() {
       </button>
       <nav>
         {Object.entries({
-          Camp: Tent,
-          Training: Dumbbell,
-          Quests: ScrollText,
-          Clan: Users,
-          Shop: Store,
+          Camp:'tent',Training:'dumbbell',Quests:'scroll',Clan:'shield',Shop:'shop'
         }).map(([name, I]) => (
           <button
             key={name}
@@ -64,7 +61,7 @@ function Header() {
             className={page === name ? 'active' : ''}
             aria-current={page === name ? 'page' : undefined}
           >
-            <I />
+            <Icon id={"art/"+I} size="1.8em"/>
             {name}
           </button>
         ))}
@@ -79,7 +76,7 @@ function Header() {
           {u.progress.coins.toLocaleString('en-US')}
         </button>
         <button aria-label="Notifications" className="bell" onClick={() => open('inbox')}>
-          <Bell size="1.48em" />
+          <Icon id="art/bell" size="1.46em"/>
           {u.inbox.length > 0 && <i />}
         </button>
         <button onClick={() => open('profile')} aria-label="Profile and account">
@@ -182,7 +179,7 @@ function App() {
   const View = { Camp, Training, Quests: Challenges, Clan, Shop: Collection }[page]
   let Panel =
     {
-      log: Log,
+      growth: Growth,log: Log,
       day: WorkoutDay,
       backpack: Collection,
       quest: Challenges,
