@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Mantle } from './regalia'
-import { fireside, temperament } from './evolution'
+import { fireside, temperament, thresholds } from './evolution'
 import { techniques } from './techniques'
 import { Drake } from './drake'
 import { item } from './game'
@@ -242,7 +242,7 @@ function sayings(u) {
   return [
     pin ? 'Remember ' + pin.name.slice(0, 20) + '?' : v.greeting,
     u.dragon.name + ' saved a spot.',
-    v.memory || 'Our story begins!',
+    v.memory?.length > 26 ? 'Another page in our story!' : v.memory || 'Our story begins!',
   ]
 }
 export function Stage({
@@ -260,6 +260,8 @@ export function Stage({
   )
   const [line, setLine] = useState('')
   const [cast, setCast] = useState(null)
+  const school = techniques.findIndex((t) => t.id === cast?.kind)
+  const days = player.progress?.attributes[school] ?? 0
   const [pose, setPose] = useState(celebrate && player.dragon?.tier ? 'soar' : 'idle')
   useEffect(() => {
     if (!action || (!onCompanion && !celebrate)) return
@@ -379,7 +381,13 @@ export function Stage({
             const i = presses.current++ % 4
             react(
               ['greet', vibe.pose, 'rest', 'cheer'][i],
-              i === 1 ? vibe.line : sayings(player)[[0, 0, 1, 2][i]],
+              i === 1
+                ? vibe.days
+                  ? ['Watch my guard!', 'Up to the clouds!', 'Time to be still.', 'How’s this?'][
+                      vibe.index
+                    ]
+                  : vibe.line
+                : sayings(player)[[0, 0, 1, 2][i]],
             )
           }}
         >
@@ -389,6 +397,16 @@ export function Stage({
           <div aria-hidden key={cast.id} className={'casting ' + cast.kind}>
             <div className="ripple" />
             <div className="slash" />
+            {days >= thresholds[1] && (
+              <span className="apparition">
+                <span className="spriteFx" />
+              </span>
+            )}
+            {days >= thresholds[3] && (
+              <span className="nova">
+                <span className="spriteFx" />
+              </span>
+            )}
             {Array.from({ length: 28 }, (_, i) => (
               <i
                 key={i}
@@ -398,6 +416,11 @@ export function Stage({
           </div>
         )}
         {!celebrate && turn(-1)}
+        {celebrate && (
+          <span className="rewardFx" aria-hidden>
+            <span className="spriteFx" />
+          </span>
+        )}
         {celebrate && !player.gear.pet && (
           <div className="campDrake">
             <Drake hue={player.dragon.hue} form={player.dragon.form} pose={pose} />

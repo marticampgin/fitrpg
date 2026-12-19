@@ -492,6 +492,9 @@ export function Log() {
               : 'Log workout'
       }
     >
+      {u.demo && stage === 'describe' && (
+        <small>Demo workout · Progress stays with this demo character.</small>
+      )}
       {stage === 'describe' && (
         <>
           <button className="startLive" onClick={() => open('live')}>

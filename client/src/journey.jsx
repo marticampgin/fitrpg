@@ -488,10 +488,28 @@ export function Profile() {
               <Stage player={u} celebrate />
             </div>
             {modal.looks?.map((i) => (
-              <Link key={i} onClick={() => open('growth', { track: i })}>
+              <Link
+                key={i}
+                onClick={() =>
+                  open('growth', {
+                    track: i,
+                    preview:
+                      u.look.track === i && u.look.rank === rankFor(p.attributes[i])
+                        ? null
+                        : rankFor(p.attributes[i]),
+                  })
+                }
+              >
                 {prizes[i][rankFor(p.attributes[i]) - 1]} earned
               </Link>
             ))}
+            {modal.looks
+              ?.filter((i) => rankFor(p.attributes[i]) === 2)
+              .map((i) => (
+                <Link key={'move' + i} onClick={() => open('scenery', { track: i, play: true })}>
+                  {techniques[i].spirit} joined {techniques[i].name}
+                </Link>
+              ))}
             {modal.grew && (
               <Link onClick={() => open('companion')}>
                 {u.dragon.name} · {forms[formFor(p.days)].name} unlocked

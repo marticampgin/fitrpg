@@ -5,11 +5,24 @@ export const techniques = [
   {
     id: 'flare',
     name: 'Sunblade',
+    spirit: 'Phoenix',
     icon: 'sword',
     description: 'Raise your blade in a burst of golden sparks.',
   },
-  { id: 'gale', name: 'Sky leap', icon: 'boot', description: 'Ride a gust above the treetops.' },
-  { id: 'veil', name: 'Lotus veil', icon: 'lotus', description: 'Rest in a swirl of luminous petals.' },
+  {
+    id: 'gale',
+    name: 'Sky leap',
+    spirit: 'Frost falcon',
+    icon: 'boot',
+    description: 'Ride a gust above the treetops.',
+  },
+  {
+    id: 'veil',
+    name: 'Lotus veil',
+    spirit: 'Lotus bloom',
+    icon: 'lotus',
+    description: 'Rest in a swirl of luminous petals.',
+  },
 ]
 export function signature(u, p) {
   if (u.signature != null && p.attributes[u.signature]) return u.signature

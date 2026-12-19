@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useApp, Sheet, Motes, Icon, Button, Tabs } from './ui'
 import { Stage, Aura } from './actor'
 import { scenes, lightAt, techniques } from './techniques'
+import { thresholds } from './evolution'
 import { tracks } from './game'
 
 export function useLight(setting = 'auto') {
@@ -19,19 +20,20 @@ export function useLight(setting = 'auto') {
   return lightAt(setting, hour)
 }
 export function Scenery() {
-  const { u, send, modal, busy } = useApp()
+  const { u, send, modal, busy, open } = useApp()
   const [time, set] = useState(u.scene || 'auto')
   const [selected, choose] = useState(modal.track ?? u.signature ?? 0)
-  const [demo, play] = useState(null)
+  const [demo, play] = useState(() => (modal.play ? { kind: techniques[selected].id } : null))
   const light = useLight(time)
   const move = techniques[selected]
-  const has = u.progress.attributes[selected] > 0
+  const days = u.progress.attributes[selected]
+  const has = days > 0
   return (
     <Sheet title="Campfire">
       <div className={'showcase trial ' + light}>
         <Motes />
         <Aura perk={u.perk} />
-        <Stage player={u} preview={demo} />
+        <Stage player={u} preview={demo} onCompanion={() => open('companion')} />
       </div>
       <div className="spread">
         <h3>Camp light</h3>
@@ -59,12 +61,28 @@ export function Scenery() {
             <Icon id={m.icon} size={36} />
             <strong>{m.name}</strong>
             <small>{tracks[i]}</small>
+            <small className="goldText">
+              {u.progress.attributes[i] >= thresholds[1]
+                ? m.spirit
+                : u.progress.attributes[i]
+                  ? 'Learned'
+                  : 'Locked'}
+            </small>
           </button>
         ))}
       </div>
       <small>
         {has
-          ? move.description + ' Tap the heart in camp to play it.'
+          ? days >= thresholds[1]
+            ? move.spirit + ' joins your move. Tap the heart in camp to play it.'
+            : move.description +
+              ' Unlock ' +
+              move.spirit +
+              ' at ' +
+              thresholds[1] +
+              ' ' +
+              tracks[selected] +
+              ' days.'
           : 'Preview only. Earn one ' + tracks[selected].toLowerCase() + ' point to equip this move.'}
       </small>
       <div className="pair">

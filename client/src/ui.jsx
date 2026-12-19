@@ -368,6 +368,13 @@ export function Camp() {
             Training report<span>Weekly recap</span>
             <img src="/art/arrow.webp" width="12" className="east" alt="" />
           </button>
+          {u.demo && (
+            <button className="demoStart" onClick={() => open('auth')}>
+              <span>Demo profile</span>
+              <strong>Start your own character</strong>
+              <img className="east" width="12" src="/art/arrow.webp" alt="" />
+            </button>
+          )}
         </section>
         <section>
           <div className="spread">

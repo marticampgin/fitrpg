@@ -12,7 +12,8 @@ import {
   validSet,
   collect,
 } from './session'
-import { day } from './game'
+import { day, trackOf, tracks, detail } from './game'
+import { suggestions, trained, prizes, thresholds } from './evolution'
 import { stamp, shortTime } from './analytics'
 
 function useTime(active) {
@@ -62,7 +63,39 @@ export function LiveChip() {
   )
 }
 function Setup({ start, choose }) {
-  const { u } = useApp()
+  const { u, modal, open } = useApp()
+  const track = modal.track
+  if (track != null)
+    return (
+      <>
+        <Yard>
+          <small>Training with {u.name}</small>
+          <h3>{tracks[track]}</h3>
+        </Yard>
+        <div className="spread">
+          <h3>Choose a workout</h3>
+          <button className="link" onClick={() => open('growth', { track })}>
+            Back to path
+          </button>
+        </div>
+        <small>Tap to start the clock. Adjust each set before marking it complete.</small>
+        {suggestions(u.workouts, track).map((plan) => (
+          <Row key={plan.name} onClick={() => start(plan)}>
+            <Icon id={['sword', 'boot', 'lotus'][track]} size={29} />
+            <span className="planName">
+              {plan.name}
+              <small>
+                {plan.date ? 'Last · ' + stamp(plan.date) : 'Starter'} ·{' '}
+                {plan.items.map(detail).join(' + ')}
+              </small>
+            </span>
+          </Row>
+        ))}
+        <Button plain onClick={choose}>
+          Choose another exercise
+        </Button>
+      </>
+    )
   return (
     <>
       <Yard>
@@ -175,6 +208,10 @@ function Running({ pick }) {
   const current = s.moves[s.selected],
     { item, sets, timed } = current
   const { done, total } = coverage(s.moves)
+  const trait = trackOf(item)
+  const counted = trained(u.workouts, s.date, trait)
+  const willEarn = s.moves.some((b) => trackOf(b.item) === trait && b.sets.some((r) => r.done))
+  const unlock = prizes[trait][thresholds.indexOf(u.progress.attributes[trait] + 1)]
   const prior = previousSets(u.workouts, item.name)
   const update = (parts) => updateSession({ ...s, ...parts })
   const changeSets = (rows) =>
@@ -185,7 +222,11 @@ function Running({ pick }) {
   function toggle(i) {
     const next = completeSet(s, i, Date.now())
     if (!sets[i].done)
-      animate({ kind: next.moves[s.selected].sets.every((r) => r.done) ? 'cheer' : 'greet' })
+      animate({
+        kind: next.moves[s.selected].sets.every((r) => r.done)
+          ? ['forge', 'scout', 'settle'][trait]
+          : 'greet',
+      })
     updateSession(next)
   }
   function timer(i) {
@@ -294,6 +335,14 @@ function Running({ pick }) {
           Swap
         </button>
       </div>
+      <small className="liveGain">
+        <Icon id={['sword', 'boot', 'lotus'][trait]} size={20} />
+        {counted
+          ? tracks[trait] + ' already earned for this day'
+          : willEarn
+            ? '+1 ' + tracks[trait] + ' on save' + (unlock ? ' · ' + unlock : '')
+            : tracks[trait] + ' · Complete a set to earn a point'}
+      </small>
       <div className={'setLine labels' + (timed && item.type !== 'distance' ? ' timed' : '')}>
         <span>Set</span>
         <span>{prior ? 'Last · ' + stamp(prior.date) : 'Last'}</span>

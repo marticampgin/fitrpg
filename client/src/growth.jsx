@@ -1,4 +1,4 @@
-import { paths, prizes, thresholds, forms, rankFor, fireside } from './evolution'
+import { paths, prizes, thresholds, forms, rankFor, fireside, trained, stories } from './evolution'
 import { Drake } from './drake'
 import { RegaliaIcon } from './regalia'
 import { techniques } from './techniques'
@@ -32,6 +32,8 @@ function milestones(u) {
       if (moves.some((a) => trackOf(a) === i)) {
         days[i].add(date)
         const evolution = thresholds.indexOf(days[i].size)
+        if (days[i].size === thresholds[1])
+          entries.push(techniques[i].spirit + ' joined ' + techniques[i].name)
         if (evolution >= 0) entries.push(prizes[i][evolution] + ' earned')
         const unlocked = perks.find((p) => p.track === i && p.need === days[i].size)
         if (unlocked) entries.push(unlocked.name + ' unlocked')
@@ -178,7 +180,7 @@ function Attributes({ u, track, setTrack, setTab }) {
   )
 }
 function Path({ u, track, choose, preview, tryOn, wear, showTraits }) {
-  const { open, busy } = useApp()
+  const { open, busy, session } = useApp()
   const v = fireside(u),
     days = u.progress.attributes[track],
     rank = rankFor(days)
@@ -187,6 +189,9 @@ function Path({ u, track, choose, preview, tryOn, wear, showTraits }) {
   const showing = preview !== null
   const same = u.look.rank === next && u.look.track === track
   const label = prizes[track][next - 1]
+  const [page, turn] = useState(0)
+  const tales = stories(u, v)
+  const tale = tales[page % tales.length]
   return (
     <section className="lineage">
       <div className="spread">
@@ -260,19 +265,39 @@ function Path({ u, track, choose, preview, tryOn, wear, showTraits }) {
         )}
         {(!days || showing) && <small>{disciplines[track]} count once per day.</small>}
       </div>
+      <div className="trainPath">
+        {trained(u.workouts, u.today, track) && (
+          <small>Today’s {tracks[track]} point is yours. The next one counts on a new day.</small>
+        )}
+        <Button plain small onClick={() => open('live', { track })}>
+          <Icon id="art/dumbbell" size={23} />
+          {session ? 'Resume live workout' : 'Train ' + tracks[track]}
+        </Button>
+      </div>
       <section className="hearth">
         <button onClick={() => open('companion')} aria-label={'Check on ' + u.dragon.name}>
-          <Drake hue={u.dragon.hue} form={u.dragon.form} pose={v.pet} />
+          <Drake hue={u.dragon.hue} form={u.dragon.form} key={page} pose={tale.pose} />
         </button>
         <div>
           <h3>By the fire</h3>
-          <p>“{v.story}”</p>
-          {v.memory && (
-            <Link onClick={() => open('day', { date: v.last })}>
-              {v.ago} · {v.memory}
+          <p aria-live="polite" key={page}>
+            “{tale.story}”
+          </p>
+          {tale.memory && (
+            <Link onClick={() => open('day', { date: tale.date })}>
+              {tale.when} · {tale.memory}
             </Link>
           )}
         </div>
+        {tales.length > 1 && (
+          <button aria-label="Tell me more" className="moreTales" onClick={() => turn(page + 1)}>
+            <span>
+              {(page % tales.length) + 1} / {tales.length}
+            </span>
+            <strong>Tell me more</strong>
+            <img className="east" width="13" src="/art/arrow.webp" alt="" />
+          </button>
+        )}
       </section>
       <div className="nature">
         <strong>
@@ -281,21 +306,45 @@ function Path({ u, track, choose, preview, tryOn, wear, showTraits }) {
         <p>
           {!v.days
             ? 'The way you train will shape how you both act at camp.'
-            : v.index === 3
-              ? 'Several traits share the lead across your last ' +
-                v.days +
-                ' training ' +
-                (v.days === 1 ? 'day.' : 'days.')
-              : tracks[v.index] +
-                ' appeared on ' +
-                v.high +
-                ' of your last ' +
-                v.days +
-                ' training ' +
-                (v.days === 1 ? 'day.' : 'days.')}{' '}
-          {v.days > 0 ? 'Your last eight training days shape how you both act at camp.' : ''}
+            : v.days === 1
+              ? v.index === 3
+                ? 'You mixed traits on your first day.'
+                : 'Your first day included ' + tracks[v.index] + '.'
+              : v.index === 3
+                ? 'Several traits share the lead across your last ' +
+                  v.days +
+                  ' training ' +
+                  (v.days === 1 ? 'day.' : 'days.')
+                : tracks[v.index] +
+                  ' appeared on ' +
+                  v.high +
+                  ' of your last ' +
+                  v.days +
+                  ' training ' +
+                  (v.days === 1 ? 'day.' : 'days.')}{' '}
+          {v.days > 0 ? 'We take our cues from your eight most recent training days.' : ''}
         </p>
       </div>
+      <button className="techSelect" onClick={() => open('scenery', { track, play: true })}>
+        <i className={'spiritIcon ' + techniques[track].id}>
+          <i className="spriteFx" />
+        </i>
+        <span>
+          <strong>{techniques[track].spirit}</strong>
+          <small>
+            {days >= thresholds[1]
+              ? 'See it with ' + techniques[track].name
+              : 'Joins ' +
+                techniques[track].name +
+                ' at ' +
+                thresholds[1] +
+                ' ' +
+                tracks[track] +
+                ' days'}
+          </small>
+        </span>
+        <img width="13" className="east" alt="" src="/art/arrow.webp" />
+      </button>
       <div className="outfit">
         <strong>
           {u.look.rank ? prizes[u.look.track][u.look.rank - 1] : 'Original outfit'} ·{' '}
@@ -327,7 +376,7 @@ export function Growth() {
     p = u.progress
   const [tab, change] = useState(modal.tab ?? -1),
     [track, setTrack] = useState(modal.track ?? u.look.track),
-    [preview, tryOn] = useState(null)
+    [preview, tryOn] = useState(modal.preview ?? null)
   const model = preview !== null ? { ...u, look: { track, rank: preview } } : u
   function setTab(i) {
     change(i)
@@ -345,7 +394,12 @@ export function Growth() {
       <div className="identity">
         <div className="showcase gallery">
           <Aura perk={u.perk} />
-          <Stage player={model} controls onCompanion={() => open('companion')} />
+          <Stage
+            key={track + '-' + preview}
+            player={model}
+            controls
+            onCompanion={() => open('companion')}
+          />
         </div>
         <h2>{u.name}</h2>
         <strong>

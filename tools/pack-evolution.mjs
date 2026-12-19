@@ -1,8 +1,8 @@
 import sharp from 'sharp'
 
-// node tools/pack-evolution.mjs equipment.png fledgling.png guardian.png
+// node tools/pack-evolution.mjs equipment.png fledgling.png guardian.png spells.png
 // Use a stable baseline for the drakes. Register each wing separately at runtime.
-const [gear, young, guardian] = process.argv.slice(2)
+const [gear, young, guardian, spell] = process.argv.slice(2)
 async function atlas(input, count, name) {
   const size = count === 4 ? 192 : 320
   const sheet = sharp(input)
@@ -43,3 +43,7 @@ async function atlas(input, count, name) {
 await atlas(gear, 3, 'regalia')
 await atlas(young, 4, 'young')
 await atlas(guardian, 4, 'guardian')
+await sharp(spell)
+  .resize(768, 768, { fit: 'fill' })
+  .webp({ quality: 94, alphaQuality: 100 })
+  .toFile('client/public/art/spells.webp')
