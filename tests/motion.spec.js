@@ -1,0 +1,34 @@
+import { test, expect } from '@playwright/test'
+
+test('both wings follow the sprite clock through a leap and cancel together on turn', async ({
+  page: p,
+}) => {
+  await p.clock.install({ time: new Date('2026-03-01T10:00:00Z') })
+  await p.goto('/')
+  const click = (name) => p.getByRole('button', { name, exact: true }).click()
+  await click('Character')
+  const hero = p.locator('.gallery .character')
+  await expect(hero.locator('.plume')).toHaveCount(2)
+  await p.clock.pauseAt(new Date('2026-03-01T10:01:00Z'))
+  await click('Cheer')
+  const read = async (ms, cel) => {
+    await p.clock.runFor(ms)
+    await expect(hero).toHaveAttribute('data-frame', String(cel))
+    const joint = await hero.evaluate((el) =>
+      [...el.querySelectorAll('.plume')].map((e) => {
+        const css = getComputedStyle(e)
+        return [css.animationName, new DOMMatrix(css.transform).b]
+      }),
+    )
+    expect(joint[0][0]).toBe('none')
+    expect(joint[1][1]).toBeCloseTo(-joint[0][1], 4)
+    return joint[0][1]
+  }
+  expect(await read(80, 13)).toBeLessThan(0)
+  expect(await read(105, 14)).toBeGreaterThan(0)
+  expect(await read(145, 14)).toBeLessThan(0)
+  await p.locator('.gallery .turn.east').click()
+  await read(0, 0)
+  await read(3040, 0)
+  await expect(hero.locator('.airborne')).toHaveCount(0)
+})

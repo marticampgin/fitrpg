@@ -1,4 +1,15 @@
 /* Pose-relative costume parts */
+.figure .crown,
+.figure .crest {
+  translate: -50% -50%;
+}
+.showcase .pinions:not(.edgeOn) {
+  width: 100%;
+}
+.showcase .figure {
+  --ceiling: -5.5%;
+}
+
 .regalia {
   display: block;
   width: 100%;
@@ -30,41 +41,43 @@
   translate: -50% -50%;
 }
 .pinions {
+  /* Keep the two jeweled sockets anchored while folding, even in profile. */
+  --socket: 68%;
+  --hinge: 15%;
+  --fire: #ff8022;
   width: 112%;
   aspect-ratio: 1;
-  translate: -50% -64%;
-  --fire: #ff8022;
-  --cycle: 4.7s;
+  translate: -50% calc(-1 * var(--socket));
+  transform-origin: 50% var(--socket);
+  scale: var(--span) 1;
 }
 .pinions.path1 {
   --fire: #49d8ff;
-  --cycle: 3.2s;
+  --hinge: 12%;
 }
 .pinions.path2 {
   --fire: #eaa4ff;
-  --cycle: 5.7s;
+  --socket: 62%;
+  --hinge: 20%;
 }
 .pinions.edgeOn {
-  translate: -29% -55%;
+  translate: -31% calc(-1 * var(--socket));
   scale: 0.5 1;
 }
 .pinions.rear {
-  translate: -50% -63%;
   scale: 0.93 0.9;
 }
 .plume {
   position: absolute;
   inset: 0 50% 0 0;
-  transform-origin: 100% 68%;
-  scale: 1 0.59;
+  transform-origin: calc(100% - var(--hinge)) var(--socket);
+  transform: rotate(var(--stroke)) scaleY(var(--stretch));
   overflow: hidden;
-  animation: unfurl var(--cycle) ease-in-out infinite;
-  --lift: 6deg;
 }
 .plume:nth-child(2) {
   inset: 0 0 0 50%;
-  transform-origin: 0 68%;
-  --lift: -6deg;
+  transform-origin: var(--hinge) var(--socket);
+  transform: rotate(calc(-1 * var(--stroke))) scaleY(var(--stretch));
 }
 .plume .regalia {
   width: 200%;
@@ -95,22 +108,6 @@
     translate: 0 -380%;
     opacity: 0;
   }
-}
-@keyframes unfurl {
-  0%,
-  100% {
-    rotate: 0deg;
-  }
-  50% {
-    rotate: var(--lift);
-  }
-}
-.airborne .plume {
-  animation-duration: 0.46s;
-  scale: 1 0.72;
-}
-.character:is([data-frame='12'], [data-frame='13']) .pinions {
-  scale: 0.79 0.73;
 }
 .campDrake:has([data-form='Fledgling']) {
   width: 28%;
@@ -149,7 +146,7 @@ dialog .den {
 }
 .showcase.victory .stage {
   top: 0;
-  height: 94%;
+  height: 87%;
 }
 .victory .campDrake {
   left: -24%;
@@ -169,9 +166,6 @@ dialog .den {
   width: 103%;
 }
 @media (max-width: 720px) {
-  .campStage .pinions.edgeOn {
-    translate: -33% -54%;
-  }
   .campStage .turn {
     top: 48%;
   }
@@ -276,7 +270,6 @@ dialog .den {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .plume,
   .stardust {
     animation: none;
   }
@@ -323,8 +316,8 @@ dialog .den {
   overflow: hidden;
 }
 .identity .gallery .stage {
-  top: -8%;
-  height: 79%;
+  top: -6%;
+  height: 74%;
   max-height: 68vw;
 }
 .identity .gallery .emotes {
@@ -358,8 +351,9 @@ dialog .den {
   padding: 4px 1px;
 }
 .identity .gallery .speech {
-  right: 62%;
-  top: 2%;
+  left: auto;
+  right: 65%;
+  top: 5%;
   max-width: 72%;
   font-size: 1rem;
 }

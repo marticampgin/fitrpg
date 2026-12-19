@@ -514,8 +514,7 @@ textarea,
   background-repeat: no-repeat;
 }
 .figure {
-  transition: translate 0.13s ease-in;
-  translate: 3% 0;
+  translate: 3% max(var(--ceiling, -10%), var(--jump));
 }
 .portrait .figure {
   translate: none;
@@ -525,11 +524,7 @@ textarea,
 }
 .mirrored {
   transform: scaleX(-1);
-  translate: -3% 0;
-}
-.airborne {
-  translate: 3% -11%;
-  transition-timing-function: ease-out;
+  translate: -3% max(var(--ceiling, -10%), var(--jump));
 }
 .crown {
   position: absolute;
@@ -1253,9 +1248,6 @@ textarea,
 @media (prefers-reduced-motion: reduce) {
   .aura i {
     bottom: var(--x);
-  }
-  .figure {
-    transition: none;
   }
 }
 
