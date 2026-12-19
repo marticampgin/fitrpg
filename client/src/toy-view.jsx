@@ -42,6 +42,11 @@ export function Scape({ gear = starter, children, className = '' }) {
     </div>
   )
 }
+const homeAngle = 0.166
+function faceFront(yaw) {
+  const turn = 2 * Math.PI
+  return homeAngle + Math.round((yaw - homeAngle) / turn) * turn
+}
 const timed = {
   spin: 2.48,
   run: 3.75,
@@ -64,7 +69,7 @@ export function Toy({
   const ref = useRef(),
     model = useRef(),
     renderer = useRef(),
-    angle = useRef({ value: 0.166, target: 0.166 }),
+    angle = useRef({ value: homeAngle, target: homeAngle }),
     pan = useRef(null)
   const anim = useRef(null),
     touch = useRef(0)
@@ -125,7 +130,7 @@ export function Toy({
   useLayoutEffect(() => {
     if (!action) return
     anim.current = action
-    angle.current.target = Math.round(angle.current.target / (2 * Math.PI)) * Math.PI * 2
+    angle.current.target = faceFront(angle.current.target)
   }, [action])
   useEffect(() => {
     if (!model.current) return
@@ -192,7 +197,7 @@ export function Toy({
   function greet() {
     const cycle = habit === 'hello' ? ['hello', 'jump', 'rest'] : ['hello', habit, 'jump', 'rest']
     anim.current = move(cycle[touch.current++ % cycle.length])
-    angle.current.target = Math.round(angle.current.target / (2 * Math.PI)) * Math.PI * 2
+    angle.current.target = faceFront(angle.current.target)
     redraw()
   }
   const props =

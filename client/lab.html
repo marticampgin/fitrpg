@@ -86,6 +86,43 @@
   }
   section:has(:is(#pixel, #ink, #lowpoly)) {
     padding-bottom: 0;
+    width: 100%;
+  }
+  body:has(#pixel) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 1164px;
+    margin: 8px auto;
+    padding: 0 8px;
+  }
+  body:has(#pixel) :is(header, footer) {
+    grid-column: 1 / -1;
+  }
+  body:has(#pixel) footer > div {
+    display: inline-block;
+  }
+  @media (max-width: 760px) {
+    body:has(#pixel) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-width: 460px;
+      gap: 8px;
+      font-size: 15px;
+    }
+    section:has(#pixel) {
+      grid-column: 1 / -1;
+    }
+    section:has(:is(#pixel, #ink, #lowpoly)) {
+      padding-top: 8px;
+      border-radius: 18px;
+    }
+    :is(#pixel, #ink, #lowpoly) {
+      margin-top: 8px;
+    }
+    body:has(#pixel) button {
+      margin: 3px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
   }
 </style>
 <script type="module" src="/src/lab.js"></script>

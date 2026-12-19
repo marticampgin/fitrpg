@@ -1,6 +1,6 @@
 import { skaterLeg, skaterArm } from './stance.js'
 import { racer } from './racer.js'
-import { inkPass } from './ink.js'
+import { celPaint, inkPass } from './ink.js'
 import { streetKit } from './street.js'
 import * as T from 'three'
 const pi = Math.PI,
@@ -35,7 +35,7 @@ export function makeToy(canvas, look, shared) {
   const renderer =
     shared ??
     new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
-  const ink = ['pixel', 'ink'].includes(look.finish) ? inkPass(renderer, look.finish) : null
+  const ink = ['pixel', 'ink'].includes(look.finish) ? inkPass(renderer, look.finish, racerMode) : null
   const camera = new T.OrthographicCamera(-2.04, 2.04, 2.04, -2.04, 0.1, 60)
   camera.position.set(0, 2.54, 9)
   camera.lookAt(0, 1.78, 0)
@@ -59,7 +59,12 @@ export function makeToy(canvas, look, shared) {
   function mat(color) {
     if (typeof color === 'object') return color
     if (!materials.has(color))
-      materials.set(color, new T.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true }))
+      materials.set(
+        color,
+        racerMode && look.finish === 'pixel'
+          ? celPaint(color)
+          : new T.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true }),
+      )
     return materials.get(color)
   }
   const sphere = new T.SphereGeometry(1, 10, 7)
@@ -120,11 +125,16 @@ export function makeToy(canvas, look, shared) {
             ? 0.836
             : 0.916,
   )
+  if (racerMode) {
+    root.scale.x *= 0.864
+    root.scale.z *= 0.864
+  }
   const pivot = group(root)
   const hips = group(pivot, 0, 0.99)
   const torso = group(hips)
   torso.name = 'torso'
   const head = group(torso, 0, 1.23, 0.035)
+  head.name = 'head'
   const tail = group(hips, 0, -0.01, -0.4)
   if (kind === 'panda' || racerMode) {
     const curve = racerMode
@@ -132,7 +142,7 @@ export function makeToy(canvas, look, shared) {
           [0, 0, 0],
           [-0.721, -0.261, -0.51],
           [-1.489, -0.49, -0.29],
-          [-1.74, -1.318, -0.079],
+          [-1.676, -1.33, -0.079],
         ]
       : [
           [0, 0, 0],
@@ -142,57 +152,61 @@ export function makeToy(canvas, look, shared) {
         ]
     const path = new T.CatmullRomCurve3(curve.map((a) => new T.Vector3(...a)))
     const geo = new T.TubeGeometry(path, 18, 0.305, 9, false)
-    const colors = []
-    for (let i = 0; i < geo.attributes.uv.count; i++) {
-      const u = geo.attributes.uv.getX(i)
-      if (racerMode) {
+    if (racerMode) {
+      // Assign whole faces to a ring, avoiding interpolated colours at boundaries.
+      const indicesPerRing = geo.parameters.radialSegments * 6
+      const shades = [tip, '#ce887a', tip, '#e7a48a', tip, '#e6a18b', tip]
+      const coord = geo.attributes.position
+      for (let i = 0; i < coord.count; i++) {
+        const u = geo.attributes.uv.getX(i)
         const center = path.getPointAt(u)
-        const pos = geo.attributes.position
-        const pt = new T.Vector3().fromBufferAttribute(pos, i)
-        const width = u > 0.655 ? (1.26 * (1 - u)) / 0.345 : 0.735 + 0.525 * sin(u * 2.39)
+        const pt = new T.Vector3().fromBufferAttribute(coord, i)
+        const width = u > 0.78 ? 1.26 * Math.pow((1 - u) / 0.22, 0.69) : 0.824 + 0.476 * sin(u * 2.17)
         pt.sub(center).multiplyScalar(width).add(center)
-        pos.setXYZ(i, pt.x, pt.y, pt.z)
+        coord.setXYZ(i, pt.x, pt.y, pt.z)
       }
-      const v = new T.Color(
-        u < 0.19 || u > 0.84
-          ? tip
-          : Math.floor(u * 6) % 2 === 0
-            ? racerMode
-              ? '#deb993'
-              : '#ffc273'
-            : racerMode
-              ? tip
-              : fur,
+      geo.computeVertexNormals()
+      const rings = [0, 3, 6, 9, 11, 13, 15, 18]
+      for (let j = 0; j < shades.length; j++)
+        geo.addGroup(rings[j] * indicesPerRing, (rings[j + 1] - rings[j]) * indicesPerRing, j)
+      shape(tail, geo, 0, 0, 0, 1, 1, 1, shades.map(mat))
+    } else {
+      const colors = []
+      for (let i = 0; i < geo.attributes.uv.count; i++) {
+        const u = geo.attributes.uv.getX(i)
+        const v = new T.Color(
+          u < 0.19 || u > 0.84 ? tip : Math.floor(u * 6) % 2 === 0 ? '#ffc273' : fur,
+        )
+        colors.push(v.r, v.g, v.b)
+      }
+      geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+      shape(
+        tail,
+        geo,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        new T.MeshStandardMaterial({ vertexColors: true, flatShading: true }),
       )
-      colors.push(v.r, v.g, v.b)
+      ball(tail, ...curve.at(-1), 0.305, 0.305, 0.305, tip)
     }
-    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-    shape(
-      tail,
-      geo,
-      0,
-      0,
-      0,
-      1,
-      1,
-      1,
-      new T.MeshStandardMaterial({ vertexColors: true, flatShading: true }),
-    )
-    if (!racerMode) ball(tail, ...curve.at(-1), 0.305, 0.305, 0.305, tip)
   } else if (!street) ball(tail, 0, -0.11, -0.22, 0.29, 0.26, 0.29, milk)
   const animateFace = racerMode ? racer({ head, shape, ball, group, line, has }) : null
   if (racerMode) {
-    torso.scale.set(0.672, 1.016, 0.674)
-    tail.scale.set(0.875, 0.89, 0.83)
-    ball(torso, 0, 0.849, 0, 0.381, 0.36, 0.359, '#533439')
+    torso.scale.set(0.732, 1.054, 0.65)
+    tail.scale.set(0.726, 0.852, 0.83)
+    ball(torso, 0, 0.924, 0, 0.381, 0.41, 0.359, '#533439')
   }
   // Keep head and shoe dimensions independent of jacket / upper body size.
   torso.scale.x *= 1 + 0.24 * power - 0.144 * lean
   torso.scale.z *= 1 + 0.134 * power - 0.089 * lean
   head.scale.set(
-    (racerMode ? 0.616 : 1) / torso.scale.x,
-    (racerMode ? 0.577 : 1) / torso.scale.y,
-    (racerMode ? 0.612 : 1) / torso.scale.z,
+    (racerMode ? 0.505 : 1) / torso.scale.x,
+    (racerMode ? 0.413 : 1) / torso.scale.y,
+    (racerMode ? 0.418 : 1) / torso.scale.z,
   )
   const shirt = has('lime')
     ? '#078d61'
@@ -224,6 +238,7 @@ export function makeToy(canvas, look, shared) {
     }
     const badge = group(torso, 0, 0.1, 0.695)
     if (has('lime')) {
+      badge.visible = !racerMode
       badge.position.set(-0.363, 0.294, 0.571)
       badge.rotation.y = -0.53
       badge.scale.setScalar(0.724)
@@ -361,7 +376,7 @@ export function makeToy(canvas, look, shared) {
         0.019,
         cocoa,
       )
-    const arm = group(torso, s * (racerMode ? 0.683 : 0.62), racerMode ? 0.554 : 0.31, 0.05)
+    const arm = group(torso, s * (racerMode ? 0.659 : 0.62), racerMode ? 0.538 : 0.31, 0.05)
     arm.rotation.order = 'ZXY'
     if (!racerMode) {
       ball(arm, 0, -0.273, 0, 0.22, 0.405, 0.216, fur)
@@ -373,13 +388,30 @@ export function makeToy(canvas, look, shared) {
     }
     const leg = group(hips, s * (ride ? 0.49 : 0.384), -0.386, 0.018)
     const armRig = racerMode
-      ? skaterArm({ pivot, torso, arm, group, ball, line, hoop, has, shirt, fur, tip, s, power, lean })
+      ? skaterArm({
+          pivot,
+          torso,
+          arm,
+          group,
+          ball,
+          line,
+          shell: kit.shell,
+          has,
+          shirt,
+          fur,
+          tip,
+          s,
+          power,
+          lean,
+        })
       : null
     if (!racerMode) ball(leg, 0, -0.09, 0, 0.287, 0.334, 0.282, bones ? '#391b46' : fur)
     arm.scale.x *= 1 + power * 0.22 - lean * 0.088
     arm.scale.z *= 1 + power * 0.182 - lean * 0.09
     const shoe = racerMode ? group(pivot) : group(leg, 0, -0.364, 0.086)
-    const solve = racerMode ? skaterLeg({ pivot, shoe, ball, group, line, hoop, s, power, lean }) : null
+    const solve = racerMode
+      ? skaterLeg({ pivot, shoe, ball, group, line, shell: kit.shell, s, power, lean })
+      : null
     const sneakers = has('sneaks') || has('jam')
     kit.dress(arm, shoe, s)
     if (!has('skate')) ball(shoe, 0, 0, 0.04, 0.3, 0.22, 0.383, sneakers ? milk : tip)
@@ -602,26 +634,28 @@ export function makeToy(canvas, look, shared) {
     kit.pose({ t, blink: t % 3.73 < 0.134, nap, hello, jump, bite, air })
     if (racerMode && ride) {
       const deck = kit.deck
-      deck.position.x = 0.653 * stand
-      deck.position.z = 0.026 - 0.639 * stand
-      deck.position.y = 0.092 + air + 0.175 * stand
+      deck.position.x = 0.682 * stand
+      deck.position.z = 0.026 - 0.552 * stand
+      deck.position.y = 0.079 + air + 0.144 * stand
       deck.rotation.order = 'YXZ'
-      deck.rotation.y = -1.071 * stand
-      deck.rotation.z = 0.43 * stand
-      deck.scale.setScalar(0.927 - 0.324 * stand)
+      deck.rotation.y = -1.028 * stand
+      deck.rotation.z = 0.391 * stand
+      deck.scale.setScalar(0.927 - 0.245 * stand)
     }
     const turn = T.MathUtils.smoothstep(sec, 0.67, 1.763)
     pivot.rotation.y = yaw + (spin ? 2 * pi * turn : 0)
     pivot.rotation.z = ride ? rise * 0.48 : 0
     hips.position.y =
-      (racerMode ? 1.535 - 0.224 * stand - 0.09 * agile : 0.987) +
+      (racerMode ? 1.677 - 0.032 * stand - 0.09 * agile : 0.987) +
       air +
       (ride ? 0.139 : 0) +
       0.015 * breath -
       nap * (racerMode ? 0.719 : 0.24) -
       push * 0.099
-    hips.rotation.y = (ride ? (racerMode ? -0.061 : -0.18) : 0) + 0.09 * sin(t * 2) * (1 - ease)
-    hips.position.x = (ride ? 0.048 : 0.023) * sin(t * 3.2) * (1 - ease) - stand * 0.175
+    hips.rotation.y =
+      (ride ? (racerMode ? -0.061 : -0.18) : 0) + (racerMode ? 0.052 : 0.09) * sin(t * 2) * (1 - ease)
+    hips.position.x =
+      (ride ? (racerMode ? 0.032 : 0.048) : 0.023) * sin(t * 3.2) * (1 - ease) - stand * 0.216
     hips.position.z = 0
     torso.rotation.x =
       0.108 * stand +
@@ -631,14 +665,23 @@ export function makeToy(canvas, look, shared) {
       0.024 * breath +
       0.07 * push -
       0.067 * lift
-    torso.rotation.z = -0.087 * stand + 0.043 * sin(2.9 * t) + swing * 0.09 + bend * 0.36
+    torso.rotation.z = -0.06 * stand + 0.043 * sin(2.9 * t) + swing * 0.09 + bend * 0.36
     head.rotation.z =
-      0.042 * sin(t * 2.7 + 0.3) + 0.061 * stand - swing * 0.05 + bend * 0.06 + hello * 0.08
+      0.042 * sin(t * 2.7 + 0.3) + 0.054 * stand - swing * 0.05 + bend * 0.06 + hello * 0.08
     head.rotation.y =
-      (ride ? (racerMode ? 0.494 : 0.245) : racerMode ? 0.25 : 0) + 0.118 * sin(t * 1.6) + hello * 0.158
+      (ride ? (racerMode ? 0.508 : 0.245) : racerMode ? 0.25 : 0) +
+      (racerMode ? 0.081 : 0.118) * sin(t * 1.6) +
+      hello * (racerMode ? -0.411 : 0.158)
     head.rotation.x =
-      nap * 0.28 - 0.046 - 0.145 * stand + 0.045 * cos(3.2 * t) + bite * 0.12 - 0.094 * rise
-    head.position.y = (racerMode ? 1.32 : 1.28) + 0.022 * cos(t * 3.2)
+      nap * 0.28 -
+      0.046 -
+      0.191 * stand +
+      (racerMode ? hello * 0.075 : 0) +
+      0.045 * cos(3.2 * t) +
+      bite * 0.12 -
+      0.094 * rise
+    head.position.x = 0.1 * stand
+    head.position.y = (racerMode ? 1.203 : 1.28) + 0.022 * cos(t * 3.2)
     mouth.scale.y =
       0.74 + 0.135 * sin(4 * t) + 0.18 * Math.abs(swing) - nap * 0.54 + 0.24 * jump - bite * 0.52
     tail.rotation.y = (racerMode ? 0.225 : 0.44) * sin(t * 3.4)
@@ -646,7 +689,7 @@ export function makeToy(canvas, look, shared) {
     halo.position.y =
       (has('flip') || has('cap') || has('west') || kind === 'shark' ? 1.61 : 1.28) + 0.045 * sin(t * 3)
     const blink = t % 3.73 < 0.134
-    animateFace?.({ blink, nap, hello, lift, bite })
+    animateFace?.({ blink, nap, hello, lift, bite, t, rise })
     for (const { s, ear, eye, happy, arm, leg, shoe, solve, armRig } of limbs) {
       ear.rotation.z =
         -s * (kind === 'pup' ? 2.9 : 0.62) + 0.082 * sin(t * 3.2 + s) + swing * 0.11 + s * rise * 0.3
@@ -707,7 +750,7 @@ export function makeToy(canvas, look, shared) {
     food.scale.setScalar(eat * (1 - (0.64 * sec) / duration))
     for (const bar of weights) {
       bar.visible = flex > 0.01
-      bar.scale.setScalar(flex)
+      bar.scale.setScalar(flex * (racerMode ? 1.19 : 1))
     }
     ground.position.y = ride ? -0.04 : 0.04
     ground.scale.x = 3.45 - air
@@ -721,7 +764,8 @@ export function makeToy(canvas, look, shared) {
     scene.traverse((m) => {
       if (m.isMesh) {
         geos.add(m.geometry)
-        mats.add(m.material)
+        if (Array.isArray(m.material)) m.material.forEach((item) => mats.add(item))
+        else mats.add(m.material)
       }
     })
     for (const g of geos) g.dispose()

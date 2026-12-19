@@ -5,6 +5,239 @@ const ink = '#24132f',
   rose = '#ff458d',
   pine = '#078d61'
 const pi = Math.PI
+// Varsity jacket. Let the placket, hem and collar follow the body
+// independently of the two sleeves, including a turned-up collar at the back.
+function varsity({ torso, shell, line, ball, group }) {
+  const dark = '#231129',
+    cotton = '#ffe2ad',
+    green = '#114d3c'
+  shell(
+    torso,
+    [
+      [-0.128, 0.655, 0.568],
+      [0.086, 0.735, 0.64],
+      [0.534, 0.813, 0.61],
+      [0.709, 0.656, 0.528],
+      [0.791, 0.412, 0.362],
+    ],
+    green,
+  )
+  shell(
+    torso,
+    [
+      [-0.175, 0.656, 0.591],
+      [-0.027, 0.722, 0.643],
+    ],
+    dark,
+  )
+  shell(
+    torso,
+    [
+      [-0.132, 0.682, 0.618],
+      [-0.094, 0.701, 0.634],
+    ],
+    cotton,
+  )
+  shell(
+    torso,
+    [
+      [0.612, 0.415, 0.356],
+      [0.801, 0.444, 0.374],
+      [0.937, 0.442, 0.316],
+    ],
+    dark,
+  )
+  shell(
+    torso,
+    [
+      [0.8, 0.454, 0.398],
+      [0.85, 0.462, 0.381],
+    ],
+    cotton,
+  )
+  const vest = group(torso, 0, 0, 0.027)
+  shell(
+    vest,
+    [
+      [-0.202, 0.388, 0.097, 0.526],
+      [-0.042, 0.337, 0.104, 0.567],
+      [0.162, 0.215, 0.062, 0.609],
+      [0.577, 0.232, 0.058, 0.569],
+      [0.725, 0.303, 0.086, 0.516],
+    ],
+    cotton,
+  )
+  for (const s of [-1, 1]) {
+    const lapel = group(torso)
+    lapel.scale.x = s
+    const facing = [
+      [0.431, 0.932, 0.326],
+      [0.274, 0.823, 0.536],
+      [0.119, 0.661, 0.689],
+      [0.11, 0.392, 0.674],
+      [0.119, 0.162, 0.683],
+      [0.232, -0.028, 0.651],
+      [0.379, -0.124, 0.577],
+    ]
+    line(lapel, facing, 0.052, dark)
+    line(
+      lapel,
+      [
+        [0.506, 0.902, 0.329],
+        [0.388, 0.807, 0.507],
+        [0.213, 0.717, 0.599],
+      ],
+      0.035,
+      cotton,
+    )
+    line(
+      lapel,
+      [
+        [0.676, 0.014, 0.286],
+        [0.521, 0.096, 0.486],
+        [0.38, 0.184, 0.582],
+      ],
+      0.069,
+      dark,
+    )
+    line(
+      lapel,
+      [
+        [0.648, 0.029, 0.354],
+        [0.496, 0.104, 0.569],
+        [0.314, 0.194, 0.659],
+      ],
+      0.039,
+      cotton,
+    )
+    for (let i = 0; i < 3; i++) {
+      const y = 0.123 + i * 0.203,
+        x = i === 0 ? 0.265 : 0.246,
+        z = i === 0 ? 0.606 : 0.62
+      ball(lapel, x, y, z, 0.082, 0.062, 0.055, dark)
+      ball(lapel, x, y + 0.006, z + 0.044, 0.063, 0.042, 0.034, s < 0 ? cream : '#e9bc7e')
+    }
+  }
+  line(
+    torso,
+    [
+      [-0.347, -0.172, 0.623],
+      [0.037, -0.095, 0.731],
+      [0.354, 0.096, 0.669],
+    ],
+    0.028,
+    dark,
+  )
+}
+// The high-tops need clear shapes down to phone scale. A separate tongue
+// and contrasting welt prevent the laces from disappearing into the toe cap.
+function highTop({ shoe, shell, line, ball, s }) {
+  const plum = '#270e27',
+    rubber = '#ffdeb0',
+    suede = '#a40b46',
+    pink = '#f02c59'
+  shell(
+    shoe,
+    [
+      [-0.256, 0.357, 0.598, 0.117],
+      [-0.22, 0.393, 0.648, 0.124],
+      [-0.133, 0.409, 0.661, 0.121],
+    ],
+    plum,
+  )
+  shell(
+    shoe,
+    [
+      [-0.204, 0.414, 0.674, 0.12],
+      [-0.115, 0.421, 0.681, 0.12],
+      [-0.093, 0.407, 0.654, 0.12],
+    ],
+    rubber,
+  )
+  shell(
+    shoe,
+    [
+      [-0.102, 0.404, 0.636, 0.126],
+      [-0.059, 0.407, 0.634, 0.12],
+    ],
+    plum,
+  )
+  shell(
+    shoe,
+    [
+      [-0.073, 0.386, 0.616, 0.118],
+      [0.075, 0.372, 0.563, 0.118],
+      [0.144, 0.311, 0.474, 0.03],
+      [0.335, 0.29, 0.357, -0.068],
+    ],
+    suede,
+  )
+  shell(
+    shoe,
+    [
+      [0.174, 0.297, 0.377, -0.061],
+      [0.229, 0.311, 0.369, -0.058],
+    ],
+    plum,
+  )
+  shell(
+    shoe,
+    [
+      [0.227, 0.325, 0.372, -0.067],
+      [0.317, 0.321, 0.366, -0.072],
+      [0.337, 0.309, 0.359, -0.071],
+    ],
+    pink,
+  )
+  shell(
+    shoe,
+    [
+      [0.294, 0.245, 0.21, 0.128],
+      [0.377, 0.212, 0.173, 0.166],
+    ],
+    plum,
+  )
+  shell(
+    shoe,
+    [
+      [0.274, 0.226, 0.199, 0.168],
+      [0.352, 0.203, 0.179, 0.182],
+    ],
+    suede,
+  )
+  ball(shoe, 0, 0.004, 0.538, 0.342, 0.127, 0.266, plum)
+  ball(shoe, 0, -0.013, 0.568, 0.345, 0.115, 0.259, cream)
+  ball(shoe, 0, -0.058, 0.694, 0.257, 0.069, 0.132, cream)
+  for (let i = 0; i < 3; i++) {
+    const y = 0.271 - i * 0.081,
+      z = 0.372 + i * 0.102
+    const lace = [
+      [-0.221, y - 0.042, z - 0.069],
+      [-0.069, y, z],
+      [0.08, y + 0.01, z + 0.009],
+      [0.217, y - 0.043, z - 0.045],
+    ]
+    line(shoe, lace, 0.057, plum)
+    line(
+      shoe,
+      lace.map(([x, h, d]) => [x, h + 0.019, d + 0.02]),
+      0.034,
+      cream,
+    )
+  }
+  for (const side of [-s, s]) {
+    line(
+      shoe,
+      [
+        [side * 0.309, -0.041, -0.242],
+        [side * 0.365, 0.042, -0.13],
+        [side * 0.307, 0.18, 0.012],
+      ],
+      0.034,
+      rubber,
+    )
+  }
+}
 export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, root, kind }) {
   function shell(parent, rows, color) {
     const points = rows.map(([y, w, d, z = 0]) =>
@@ -178,7 +411,8 @@ export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, r
     }
     ball(jaw, 0, 0.043, 0.215, 0.222, 0.064, 0.022, rose)
   }
-  if (has('lime')) {
+  if (has('lime') && kind === 'raccoon') varsity({ torso, shell, line, ball, group })
+  else if (has('lime')) {
     shell(
       torso,
       [
@@ -301,9 +535,10 @@ export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, r
     ]) {
       const geo = new T.SphereGeometry(1, 48, 20)
       const pos = geo.attributes.position
-      for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + Math.pow(pos.getX(i), 8) * 3.2)
+      for (let i = 0; i < pos.count; i++)
+        pos.setY(i, pos.getY(i) + Math.pow(pos.getX(i), 8) * (kind === 'raccoon' ? 0.951 : 3.2))
       geo.computeVertexNormals()
-      shape(board, geo, 0, y, 0, 1.798, 0.068, 0.664, color)
+      shape(board, geo, 0, y, 0, 1.798, 0.068, kind === 'raccoon' ? 0.718 : 0.664, color)
     }
     const mark = new T.Shape()
     ;[
@@ -325,16 +560,20 @@ export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, r
       1,
       new T.MeshBasicMaterial({ color: '#ff174f', side: T.DoubleSide }),
     )
+    if (kind === 'raccoon') {
+      decal.scale.set(1, 1.28, 1)
+      decal.material.color.set('#ff2a66')
+    }
     decal.rotation.x = Math.PI / 2
     for (const x of [-1.104, 1.104]) {
-      ball(board, x, -0.169, 0, 0.078, 0.084, 0.49, ink)
+      ball(board, x, -0.169, 0, 0.078, 0.084, 0.49, kind === 'raccoon' ? '#c38878' : ink)
       for (const s of [-1, 1]) {
-        const hub = group(board, x, -0.194, s * 0.372)
+        const hub = group(board, x, -0.194, s * (kind === 'raccoon' ? 0.437 : 0.372))
         for (const [r, z, c] of [
-          [0.244, 0, ink],
-          [0.213, 0.052, '#ffca12'],
+          [kind === 'raccoon' ? 0.191 : 0.244, 0, kind === 'raccoon' ? '#ffc711' : ink],
+          [kind === 'raccoon' ? 0.17 : 0.213, 0.052, '#ffca12'],
           [0.067, 0.081, ink],
-          [0.036, 0.094, rose],
+          [0.036, 0.094, kind === 'raccoon' ? ink : rose],
         ]) {
           const o = shape(hub, new T.CylinderGeometry(r, r, 0.187, 18), 0, 0, s * z, 1, 1, 1, c)
           o.rotation.x = pi / 2
@@ -388,7 +627,8 @@ export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, r
     }
     if (bones)
       for (let i = -1; i <= 1; i++) ball(arm, i * 0.102, -0.641, 0.133, 0.058, 0.099, 0.062, cream)
-    if (has('skate')) {
+    if (has('skate') && kind === 'raccoon') highTop({ shoe, shell, line, ball, s })
+    else if (has('skate')) {
       const berry = '#d80d59'
       shell(
         shoe,
@@ -468,5 +708,5 @@ export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, r
     deck.rotation.y = 0
     deck.rotation.z = 0
   }
-  return { pose, dress, deck }
+  return { pose, dress, deck, shell }
 }
