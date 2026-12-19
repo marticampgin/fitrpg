@@ -1,0 +1,66 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createStore} from '../store.mjs'
+import {entry,parseWorkout,shift,monday,day} from '../client/src/game.js'
+const store=createStore(':memory:')
+const make=name=>store.create(name,null,'UTC')
+const act=(user,b)=>store.transaction(()=>store.action(store.get(user.id),b))
+const log=(id,date=day())=>({action:'log',name:'Session',date,items:[entry('Push-ups')],id:'workout-'+id})
+test('voice example',()=>{
+ let items=parseWorkout('Four sets of pull-ups: 20, 15, 12 and 10 repetitions. Three sets of dips with 20 repetitions each, followed by a three-kilometer easy run.')
+ assert.deepEqual(items.map(i=>i.reps),[[20,15,12,10],[20,20,20],[]]);assert.equal(items[2].km,3)
+})
+test('retry, edit, delete, same-day cap and retained purchase accounting',()=>{
+ const u=make('river')
+ let a=act(u,log(1))
+ assert.equal(a.progress.level,2)
+ assert.equal(act(u,log(1)).workouts.length,1)
+ assert.throws(()=>act(u,log(2)))
+ assert.equal(act(u,{...log(1),action:'edit',items:[entry('Run')],revision:1}).progress.totalXP,140)
+ assert.throws(()=>act(u,{...log(1),action:'edit',revision:1}))
+ assert.equal(act(u,log(2)).progress.coins,20)
+ assert.throws(()=>act(u,{action:'buy',key:'crimson'}))
+ for(let i=1;i<=4;i++)a=act(u,log(2+i,shift(day(),-i)))
+ assert.ok(a.progress.earned.includes('wisp'))
+ a=act(u,{action:'buy',key:'crimson'})
+ assert.throws(()=>act(u,{action:'buy',key:'crimson'}))
+ a=act(u,{action:'equip',key:'crimson',on:true})
+ const before=a.progress.coins
+ a=act(u,{action:'delete',revision:a.revision,id:'workout-6'})
+ assert.equal(a.gear.cape,'crimson')
+ assert.ok(!a.progress.earned.includes('wisp'))
+ assert.equal(act(u,log(6,shift(day(),-4))).workouts.length,5)
+ assert.equal(act(u,log(7,shift(day(),-4))).progress.coins,before)
+})
+test('consent, private clan and cooperative contributions',()=>{
+ const a=make('oak'),b=make('pine'),c=make('elm')
+ assert.throws(()=>act(b,{action:'friend',uid:a.id}))
+ act(a,{action:'request',handle:'pine'})
+ act(b,{action:'friend',uid:a.id})
+ let clan=act(a,{action:'createClan',name:'Grove'}).clan
+ assert.throws(()=>act(c,{action:'join',code:'wrong'}))
+ act(b,{action:'join',code:clan.code})
+ assert.throws(()=>act(b,{action:'rename',name:'Bad'}))
+ assert.throws(()=>act(c,{action:'chat',text:'Hi'}))
+ act(a,log(1))
+ let data=act(b,log(2))
+ assert.equal(data.clan.current,2)
+ assert.equal(data.contacts[0].shared.length,0)
+ act(a,{...log(3),items:[entry('Run')],shared:true})
+ data=store.state(store.get(b.id))
+ assert.equal(data.contacts[0].shared.length,1)
+ assert.equal(data.clan.current,2)
+ assert.equal(data.clan.code,undefined)
+ for(let i=0;i<8;i++){
+ const member=make('clan'+i)
+ act(member,{action:'join',code:clan.code});act(member,log(1))
+ }
+ data=store.state(store.get(b.id))
+ assert.equal(data.progress.totalXP,240)
+ assert.ok(data.progress.owned.includes('crown'))
+ assert.equal(store.state(store.get(c.id)).contacts.length,0)
+})
+test('Monday and local midnight',()=>{
+ assert.equal(monday('2026-01-04'),'2025-12-29')
+ assert.equal(day('America/Los_Angeles',new Date('2026-01-01T04:00Z')),'2025-12-31')
+})
