@@ -157,3 +157,56 @@ test('Pepstep keeps style and body after rotation, feeding, a live set and switc
   await expect(button(p, 'Camp')).toBeVisible()
   await expect(button(p, 'Return to live workout')).toBeVisible()
 })
+
+test('Pepstep mixes new clothes, tests a jump, keeps the animal and previews future builds without saving', async ({
+  page: p,
+}) => {
+  await start(p)
+  await p.setViewportSize({ width: 390, height: 844 })
+  await click(p, 'Customize')
+  await click(p, 'Bottoms')
+  await tile(p, 'Blue jeans').click()
+  await click(p, 'Shoes')
+  await tile(p, 'Gum soles').click()
+  await click(p, 'Tops')
+  await tile(p, 'Sun hoodie').click()
+  await click(p, 'Pal')
+  for (const [name, kind] of [
+    ['Arctic wolf', 'wolf'],
+    ['Tuxedo cat', 'cat'],
+    ['Tiger', 'tiger'],
+  ]) {
+    await tile(p, name).click()
+    await expect(p.locator('dialog .petModel')).toHaveAttribute('data-kind', kind)
+    await click(p, 'Test jump')
+  }
+  await click(p, 'Wear look')
+  await expect(p.locator('.showroom .petModel')).toHaveAttribute('data-kind', 'tiger')
+  await p.reload()
+  await click(p, 'Play and care')
+  await click(p, 'Growth')
+  const model = p.locator('dialog .petModel')
+  const initial = await model.getAttribute('data-build')
+  await click(p, '+14 days')
+  for (const [track, form, top] of [
+    ['Strength', 'power', 'Moto jacket'],
+    ['Endurance', 'slim', 'Relay zip'],
+    ['Agility', 'agile', 'Prism puffer'],
+  ]) {
+    await click(p, track)
+    await expect(model).toHaveAttribute('data-build', form)
+    await expect(p.locator('.projection')).toContainText(top)
+  }
+  await click(p, 'Show my gear')
+  await click(p, 'Now')
+  await expect(model).toHaveAttribute('data-build', initial)
+  await click(p, 'Close')
+  await click(p, 'Customize')
+  for (const name of ['Sun hoodie', 'Blue jeans', 'Gum soles'])
+    await expect(button(p, 'Remove ' + name)).toBeAttached()
+  await expect(p.locator('dialog .petModel')).toHaveAttribute('data-kind', 'tiger')
+  await expect(p.locator('dialog .petModel')).toHaveAttribute('data-build', initial)
+  await expect
+    .poll(() => p.evaluate(() => document.body.scrollWidth - innerWidth))
+    .toBeLessThanOrEqual(1)
+})

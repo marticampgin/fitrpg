@@ -39,6 +39,7 @@ import {
   goods,
   good,
   collections,
+  trainingKits,
   owned,
   mix,
   toggle,
@@ -47,13 +48,14 @@ import {
   gates,
   lines,
 } from './closet'
+import { forecast } from './forecast'
 import { temperament } from './evolution'
 
 const scenes = ['city', 'plaza', 'park', 'beach', 'court', 'snow']
 const moods = ['Strong', 'Speedy', 'Chill', 'All-rounder', 'Curious']
 const symbols = [Dumbbell, Footprints, Flower2]
 const habits = (u) => tricks[temperament(u.workouts).index] || 'hello'
-const wording = ['Power pose', 'Quick feet', 'Stretch']
+const wording = lines.map(([name]) => name)
 function Coin({ n }) {
   return (
     <span className="currency">
@@ -178,7 +180,7 @@ function ProgressRows({ short = false }) {
                     (gates[index] - days) +
                     (gates[index] - days === 1 ? ' day' : ' days')}
               </small>
-              {!short && <Bar val={days} max={index < 0 ? 7 : gates[index]} />}
+              {!short && <Bar val={days} max={index < 0 ? gates.at(-1) : gates[index]} />}
             </div>
             {session ? 'Resume' : <ChevronRight size={18} />}
           </button>
@@ -264,10 +266,15 @@ export function PepShop() {
 }
 function Studio({ page = false, intro = false }) {
   const { u, send, close, open, busy, error, notify, go, modal } = useApp()
-  const [draft, set] = useState({ ...u.pal, build: u.build }),
+  const [draft, set] = useState(() => ({
+      ...u.pal,
+      build: u.build,
+      gear: modal?.wear && !page ? mix(u.pal.gear, [modal.wear]) : u.pal.gear,
+    })),
     [tab, select] = useState(intro || modal?.pal ? 5 : page ? 0 : 1),
     [save, slot] = useState(null)
   const [act, play] = useState(null)
+  const [filter, filterBy] = useState('')
   const { gear, kind, name } = draft
   const price = cost(gear, u.closet)
   const locked = gear.map(good).filter((g) => g.need && !owned(g, u.closet, u.progress.attributes))
@@ -380,6 +387,10 @@ function Studio({ page = false, intro = false }) {
             <div className="tiles sets">
               {collections.map(([label, ids], i) => {
                 const total = cost(ids, u.closet)
+                const lock = ids
+                  .map(good)
+                  .filter((g) => g.need && !owned(g, u.closet, u.progress.attributes))
+                  .sort((a, b) => b.need - a.need)[0]
                 return (
                   <button
                     key={label}
@@ -388,7 +399,16 @@ function Studio({ page = false, intro = false }) {
                   >
                     <Thumb id={'set' + i} />
                     {label}
-                    {total ? <Coin n={total} /> : <small>Owned</small>}
+                    {lock ? (
+                      <small>
+                        <Lock size={12} />
+                        {tracks[lock.track]} · {u.progress.attributes[lock.track]}/{lock.need}
+                      </small>
+                    ) : total ? (
+                      <Coin n={total} />
+                    ) : (
+                      <small>Owned</small>
+                    )}
                   </button>
                 )
               })}
@@ -408,16 +428,27 @@ function Studio({ page = false, intro = false }) {
               {
                 [
                   '',
-                  'Mix a top and shoes. Tap again to remove.',
+                  'Mix tops, bottoms and shoes. Tap again to remove.',
                   'Stack extras on different parts of your pal.',
                   'Choose a place and add a sky effect.',
                   'Combine as many effects as you like.',
                 ][tab]
               }
             </small>
+            {tab === 1 && (
+              <div className="tabs garmentFilter" aria-label="Filter clothing">
+                {Object.entries({ '': 'All', shirt: 'Tops', pants: 'Bottoms', feet: 'Shoes' }).map(
+                  ([id, label]) => (
+                    <button key={id} aria-pressed={id === filter} onClick={() => filterBy(id)}>
+                      {label}
+                    </button>
+                  ),
+                )}
+              </div>
+            )}
             <div className="tiles">
               {goods
-                .filter((g) => g.section === tab)
+                .filter((g) => g.section === tab && (tab !== 1 || !filter || g.slot === filter))
                 .map((g) => {
                   const has = owned(g, u.closet, u.progress.attributes)
                   const on = gear.includes(g.id)
@@ -471,7 +502,8 @@ function Studio({ page = false, intro = false }) {
       <div className="checkout">
         {locked.length > 0 ? (
           <button className="link" onClick={() => open('live', { track: locked[0].track })}>
-            Preview only · Train {tracks[locked[0].track]} to unlock <ChevronRight size={16} />
+            Preview only · Train {tracks[locked[0].track]} ({u.progress.attributes[locked[0].track]}/
+            {locked[0].need}) <ChevronRight size={16} />
           </button>
         ) : price > u.progress.coins ? (
           <small>Earn {price - u.progress.coins} more coins. Each new training day earns 20.</small>
@@ -596,12 +628,23 @@ function ProfilePanel() {
 }
 function Care() {
   const { u, open, send, busy, modal } = useApp()
-  const { name, gear } = u.pal,
+  const { name } = u.pal,
     { shared, left } = u.snacks,
     mood = temperament(u.workouts)
   const [action, play] = useState(null)
   const [message, say] = useState('')
   const [growth, more] = useState(modal.type === 'growth')
+  const [track, focus] = useState(mood.index < 3 ? mood.index : 0)
+  const [days, project] = useState(0)
+  const [wearKit, tryKit] = useState(true)
+  const preview = forecast(u, track, growth ? days : 0, wearKit)
+  const viewing = growth && days > 0
+  const next = gates.findIndex((n) => n > preview.total)
+  function simulate(i, d) {
+    focus(i)
+    project(d)
+    play(d ? move(tricks[i]) : null)
+  }
   const workouts = [...u.workouts].sort((a, b) => b.date.localeCompare(a.date))
   const pin = workouts.find((w) => w.id === u.dragon.favorite)
   const latest = workouts[0]
@@ -626,14 +669,27 @@ function Care() {
         </button>
       }
     >
-      <Scape gear={gear} className="tryOn">
-        <Toy pal={u.pal} habit={habits(u)} action={action} />
+      <Scape gear={preview.pal.gear} className="tryOn">
+        <Toy pal={preview.pal} habit={habits(u)} action={action} />
+        {viewing && (
+          <button className="orb" aria-label="Replay preview" onClick={() => play(move(tricks[track]))}>
+            <RotateCcw size={19} />
+          </button>
+        )}
       </Scape>
       <div className="thought" aria-live="polite">
-        {message || quote}
+        {viewing
+          ? 'Preview · ' + builds[preview.pal.body.form] + ' build · ' + moods[preview.mood.index]
+          : message || quote}
       </div>
       <div className="tabs">
-        <button aria-pressed={!growth} onClick={() => more(false)}>
+        <button
+          aria-pressed={!growth}
+          onClick={() => {
+            more(false)
+            simulate(track, 0)
+          }}
+        >
           Play & care
         </button>
         <button aria-pressed={growth} onClick={() => more(true)}>
@@ -709,8 +765,57 @@ function Care() {
         </>
       ) : (
         <>
+          <section className="projection">
+            <h3>Training preview</h3>
+            <div className="tabs">
+              {tracks.map((label, i) => (
+                <button key={label} aria-pressed={track === i} onClick={() => simulate(i, days || 5)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="tabs">
+              {[0, 1, 5, 10, 14].map((n) => (
+                <button key={n} aria-pressed={days === n} onClick={() => simulate(track, n)}>
+                  {n ? '+' + n + (n === 1 ? ' day' : ' days') : 'Now'}
+                </button>
+              ))}
+            </div>
+            {viewing ? (
+              <>
+                <div className="spread">
+                  <b>
+                    {trainingKits[track][0]} · {preview.apparel.length}/3
+                  </b>
+                  <button
+                    className="link"
+                    aria-pressed={wearKit}
+                    disabled={!preview.apparel.length}
+                    onClick={() => tryKit(!wearKit)}
+                  >
+                    <Shirt size={16} /> {wearKit ? 'Show my gear' : 'Try kit'}
+                  </button>
+                </div>
+                <small>
+                  {preview.apparel.map((g) => g.name).join(' · ') || 'First shoes at 5 training days.'}
+                </small>
+                <small>
+                  {preview.total} {tracks[track]} {preview.total === 1 ? 'day' : 'days'} total.{' '}
+                  {next < 0
+                    ? 'All perks unlocked.'
+                    : 'Next up at ' + gates[next] + ' days · ' + lines[track][next] + '.'}{' '}
+                  {u.build !== 'auto' ? 'Build stays fixed. ' : ''}Preview only.
+                </small>
+              </>
+            ) : (
+              <small>Try future training days to see your build and kit. Nothing gets logged.</small>
+            )}
+          </section>
           <div className="spread">
-            <h3>{moods[mood.index]}</h3>
+            <h3>
+              {viewing ? 'Today · ' : ''}
+              {moods[mood.index]}
+            </h3>
             <b>Level {u.progress.level}</b>
           </div>
           <p>
@@ -735,8 +840,8 @@ function Care() {
           </Row>
           <ProgressRows />
           <small>
-            Each activity type counts once per day. Unlock a move on day 1, an effect on day 3 and an
-            accessory on day 7.
+            Each activity type counts once per day. Earn a move on day 1, an effect on day 3, shoes on
+            day 5, an accessory on day 7, bottoms on day 10 and a jacket on day 14.
           </small>
           {latest && <h3>Our memories</h3>}
           {[pin, latest, workouts.at(-1)].map((w, i, all) =>
@@ -766,6 +871,9 @@ function Reward() {
   const idx = m.gains.findIndex(Boolean)
   const kind = tricks[idx < 0 ? trackOf(w.items[0]) : idx]
   const [act, play] = useState(() => move(kind))
+  const clothes = goods.filter(
+    (g) => g.need && m.gains[g.track] && u.progress.attributes[g.track] === g.need && g.section === 1,
+  )
   const unlocks = m.gains.flatMap((n, i) =>
     n ? gates.flatMap((g, k) => (u.progress.attributes[i] === g ? [lines[i][k]] : [])) : [],
   )
@@ -803,6 +911,11 @@ function Reward() {
         <strong key={r.name}>
           New record · {r.name} · {r.label} · {r.old} → {r.value}
         </strong>
+      ))}
+      {clothes.map((g) => (
+        <Button plain key={g.id} onClick={() => open('studio', { wear: g.id })}>
+          <Shirt size={19} /> Try on {g.name}
+        </Button>
       ))}
       <Button onClick={close}>Done</Button>
       <button className="link" onClick={() => open('care')}>

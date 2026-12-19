@@ -1,5 +1,8 @@
 export const species = {
   raccoon: 'Raccoon',
+  tiger: 'Tiger',
+  wolf: 'Arctic wolf',
+  cat: 'Tuxedo cat',
   bones: 'Skelly',
   shark: 'Shark',
   frog: 'Frog',
@@ -8,20 +11,22 @@ export const species = {
   pup: 'Puppy',
   ghost: 'Spook',
 }
+export const isSkater = (kind) => ['raccoon', 'tiger', 'wolf', 'cat'].includes(kind)
 export const starter = ['plaza', 'lime', 'flip', 'skate', 'deck']
-export const lines = [
-  ['Power pose', 'Victory stars', 'Rocket wings'],
-  ['Quick feet', 'Snow flurry', 'Club cap'],
-  ['Stretch', 'Pink petals', 'Bloom crown'],
-]
-export const gates = [1, 3, 7]
 export const tricks = ['flex', 'run', 'stretch']
+export const trainingKits = [
+  ['Heavy hitter', ['plaza', 'flip', 'deck', 'blaze', 'pit', 'ignition']],
+  ['Slipstream', ['park', 'cap', 'aqua', 'pace', 'relay']],
+  ['Afterglow', ['city', 'deck', 'flower', 'iris', 'orbit', 'prism']],
+]
 export const collections = [
   ['Kickflip', starter],
   ['Track team', ['park', 'turq', 'band', 'sneaks']],
   ['Beach break', ['beach', 'shades', 'berry', 'jam', 'bubbles']],
   ['Night run', ['snow', 'track', 'phones', 'sneaks', 'glitter', 'dusk']],
   ['Rodeo', ['court', 'west', 'lilac', 'jam', 'sunrays', 'hearts']],
+  ['Off duty', ['plaza', 'deck', 'flip', 'hood', 'denim', 'gum']],
+  ...trainingKits,
 ]
 export const sections = ['Sets', 'Outfits', 'Extras', 'Places', 'Effects']
 export const goods = [
@@ -37,6 +42,20 @@ export const goods = [
   ['lilac', 'Lilac tee', 'shirt', 20],
   ['sneaks', 'Cloud kicks', 'feet'],
   ['jam', 'Jam kicks', 'feet', 20],
+  ['hood', 'Sun hoodie', 'shirt'],
+  ['denim', 'Blue jeans', 'pants'],
+  ['gum', 'Gum soles', 'feet'],
+  ['cargo', 'Trail cargos', 'pants', 35],
+  ['knit', 'Beanie', 'hat', 25],
+  ['blaze', 'Blaze boots', 'feet', 0, 0, 5],
+  ['aqua', 'Aqua runners', 'feet', 0, 1, 5],
+  ['iris', 'Iris kicks', 'feet', 0, 2, 5],
+  ['pit', 'Pit cargos', 'pants', 0, 0, 10],
+  ['pace', 'Pace tights', 'pants', 0, 1, 10],
+  ['orbit', 'Orbit pants', 'pants', 0, 2, 10],
+  ['ignition', 'Moto jacket', 'shirt', 0, 0, 14],
+  ['relay', 'Relay zip', 'shirt', 0, 1, 14],
+  ['prism', 'Prism puffer', 'shirt', 0, 2, 14],
   ['band', 'Sun band', 'hat'],
   ['west', 'Ranch hat', 'hat', 45],
   ['cap', 'Club cap', 'hat', 0, 1, 7],
@@ -64,7 +83,7 @@ export const goods = [
   price,
   track,
   need,
-  section: ['shirt', 'feet'].includes(slot)
+  section: ['shirt', 'pants', 'feet'].includes(slot)
     ? 1
     : slot === 'fx'
       ? 4
@@ -72,6 +91,13 @@ export const goods = [
         ? 3
         : 2,
 }))
+// The shop, workout recap and growth timeline use the same unlock schedule.
+export const gates = [1, ...new Set(goods.filter((g) => g.need).map((g) => g.need))].sort(
+  (a, b) => a - b,
+)
+export const lines = ['Power pose', 'Quick feet', 'Stretch'].map((move, track) =>
+  gates.map((day) => (day === 1 ? move : goods.find((g) => g.track === track && g.need === day).name)),
+)
 export const good = (id) => goods.find((g) => g.id === id)
 export function owned(g, closet, attrs) {
   return g.need ? attrs[g.track] >= g.need : !g.price || closet.includes(g.id)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { isSkater } from './closet.js'
 const ink = '#24132f',
   cream = '#fff0c7',
   acid = '#c2ff42',
@@ -131,11 +132,9 @@ function varsity({ torso, shell, line, ball, group }) {
 }
 // The high-tops need clear shapes down to phone scale. A separate tongue
 // and contrasting welt prevent the laces from disappearing into the toe cap.
-function highTop({ shoe, shell, line, ball, s }) {
+function highTop({ shoe, shell, line, ball, s, kicks }) {
   const plum = '#270e27',
-    rubber = '#ffdeb0',
-    suede = '#a40b46',
-    pink = '#f02c59'
+    [suede, pink, rubber] = kicks || ['#a40b46', '#f02c59', '#ffdeb0']
   shell(
     shoe,
     [
@@ -225,6 +224,22 @@ function highTop({ shoe, shell, line, ball, s }) {
       cream,
     )
   }
+  if (kicks) {
+    // Raised heel tab and a pair of speed marks wrap the outer quarter.
+    ball(shoe, 0, 0.289, -0.39, 0.116, 0.135, 0.071, pink)
+    for (const z of [0.06, 0.21])
+      line(
+        shoe,
+        [
+          [s * 0.388, -0.031, z + 0.113],
+          [s * 0.38, 0.073, z],
+          [s * 0.304, 0.147, z - 0.083],
+        ],
+        0.045,
+        pink,
+      )
+    return
+  }
   for (const side of [-s, s]) {
     line(
       shoe,
@@ -238,7 +253,20 @@ function highTop({ shoe, shell, line, ball, s }) {
     )
   }
 }
-export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, root, kind }) {
+export function streetKit({
+  ball,
+  line,
+  shape,
+  group,
+  hoop,
+  head,
+  torso,
+  gear,
+  root,
+  kind,
+  jacket,
+  kicks,
+}) {
   function shell(parent, rows, color) {
     const points = rows.map(([y, w, d, z = 0]) =>
       Array.from({ length: 10 }, (_, i) => {
@@ -268,6 +296,7 @@ export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, r
     return shape(parent, geo, 0, 0, 0, 1, 1, 1, color)
   }
   const has = (id) => gear.includes(id)
+  const skater = isSkater(kind)
   const bones = kind === 'bones',
     frog = kind === 'frog',
     shark = kind === 'shark'
@@ -411,7 +440,7 @@ export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, r
     }
     ball(jaw, 0, 0.043, 0.215, 0.222, 0.064, 0.022, rose)
   }
-  if (has('lime') && kind === 'raccoon') varsity({ torso, shell, line, ball, group })
+  if (has('lime') && skater) varsity({ torso, shell, line, ball, group })
   else if (has('lime')) {
     shell(
       torso,
@@ -502,7 +531,7 @@ export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, r
     for (let i = 0; i < 4; i++)
       ball(torso, -0.294, i * 0.158 - 0.041, 0.6, 0.043, 0.039, 0.037, '#ffdea5')
   }
-  if (has('flip') && kind !== 'raccoon') {
+  if (has('flip') && !skater) {
     const hat = group(head, 0, frog ? 0.96 : 0.547, frog ? -0.242 : -0.045)
     hat.rotation.y = frog ? -1.57 : -0.87
     hat.rotation.z = -0.131
@@ -528,10 +557,10 @@ export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, r
   deck.name = 'deck'
   const top = {
     length: 1.798,
-    width: kind === 'raccoon' ? 0.718 : 0.664,
+    width: skater ? 0.718 : 0.664,
     thickness: 0.068,
     offset: 0.004,
-    kick: kind === 'raccoon' ? 0.951 : 3.2,
+    kick: skater ? 0.951 : 3.2,
   }
   deck.userData.top = top
   if (has('deck')) {
@@ -568,20 +597,20 @@ export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, r
       1,
       new T.MeshBasicMaterial({ color: '#ff174f', side: T.DoubleSide }),
     )
-    if (kind === 'raccoon') {
+    if (skater) {
       decal.scale.set(1, 1.28, 1)
       decal.material.color.set('#ff2a66')
     }
     decal.rotation.x = Math.PI / 2
     for (const x of [-1.104, 1.104]) {
-      ball(board, x, -0.169, 0, 0.078, 0.084, 0.49, kind === 'raccoon' ? '#c38878' : ink)
+      ball(board, x, -0.169, 0, 0.078, 0.084, 0.49, skater ? '#c38878' : ink)
       for (const s of [-1, 1]) {
-        const hub = group(board, x, -0.194, s * (kind === 'raccoon' ? 0.437 : 0.372))
+        const hub = group(board, x, -0.194, s * (skater ? 0.437 : 0.372))
         for (const [r, z, c] of [
-          [kind === 'raccoon' ? 0.191 : 0.244, 0, kind === 'raccoon' ? '#ffc711' : ink],
-          [kind === 'raccoon' ? 0.17 : 0.213, 0.052, '#ffca12'],
+          [skater ? 0.191 : 0.244, 0, skater ? '#ffc711' : ink],
+          [skater ? 0.17 : 0.213, 0.052, '#ffca12'],
           [0.067, 0.081, ink],
-          [0.036, 0.094, kind === 'raccoon' ? ink : rose],
+          [0.036, 0.094, skater ? ink : rose],
         ]) {
           const o = shape(hub, new T.CylinderGeometry(r, r, 0.187, 18), 0, 0, s * z, 1, 1, 1, c)
           o.rotation.x = pi / 2
@@ -590,7 +619,7 @@ export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, r
     }
   }
   function dress(arm, shoe, s) {
-    if (has('lime') && kind !== 'raccoon') {
+    if ((has('lime') || jacket) && !skater) {
       shell(
         arm,
         [
@@ -601,7 +630,7 @@ export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, r
           [0.081, 0.268, 0.268],
           [0.174, 0.129, 0.19],
         ],
-        '#05694f',
+        jacket?.sleeve || '#05694f',
       )
       shell(
         arm,
@@ -635,7 +664,7 @@ export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, r
     }
     if (bones)
       for (let i = -1; i <= 1; i++) ball(arm, i * 0.102, -0.641, 0.133, 0.058, 0.099, 0.062, cream)
-    if (has('skate') && kind === 'raccoon') highTop({ shoe, shell, line, ball, s })
+    if (kicks || (has('skate') && skater)) highTop({ shoe, shell, line, ball, s, kicks })
     else if (has('skate')) {
       const berry = '#d80d59'
       shell(

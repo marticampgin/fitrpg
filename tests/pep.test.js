@@ -2,7 +2,20 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createStore } from '../store.mjs'
 import { entry, day, shift } from '../client/src/game.js'
-import { compatible, cost, mix, starter, toggle } from '../client/src/closet.js'
+import { forecast } from '../client/src/forecast.js'
+import {
+  compatible,
+  cost,
+  mix,
+  starter,
+  toggle,
+  goods,
+  collections,
+  trainingKits,
+  good,
+  gates,
+  lines,
+} from '../client/src/closet.js'
 
 function setup(t) {
   const s = createStore(':memory:')
@@ -142,3 +155,62 @@ test('Build follows recent distinct training days, supports a manual choice and 
   assert.equal(state().pal.body.form, 'balanced')
   assert.equal(style(starter, 0, { build: 'auto' }).pal.body.form, 'slim')
 })
+
+test('The catalog has wearable sets, one reward per track milestone and independent bottom slots', () => {
+  for (const [, gear] of collections) assert.ok(compatible(gear))
+  assert.equal(new Set(goods.map((g) => g.id)).size, goods.length)
+  assert.deepEqual(gates, [1, 3, 5, 7, 10, 14])
+  for (const [i, names] of lines.entries())
+    for (const [j, day] of gates.entries()) {
+      if (day > 1)
+        assert.deepEqual(
+          goods.filter((g) => g.track === i && g.need === day).map((g) => g.name),
+          [names[j]],
+        )
+    }
+  assert.equal(compatible([...starter, 'cargo', 'pit']), false)
+  assert.deepEqual(mix([...starter, 'cargo'], ['denim']), [...starter, 'denim'])
+})
+for (const [track, [set, gear]] of trainingKits.entries()) {
+  test(set + ' projections match actual logs, unlocks, saves and edits', (t) => {
+    const { act, style, state } = setup(t)
+    const start = state()
+    const item = entry(['Push-ups', 'Run', 'Stretching'][track])
+    for (let n = 1; n <= 14; n++) {
+      const view = forecast(start, track, n, true)
+      const date = shift(day(), n - 14)
+      const log = (id) =>
+        act({
+          action: 'log',
+          name: 'Training',
+          id: 'training-' + id,
+          items: [item],
+          date,
+          repeat: id === 15,
+        })
+      const result = log(n)
+      assert.equal(result.progress.attributes[track], view.total)
+      assert.deepEqual(result.pal.body, view.pal.body)
+      if (n === 5) assert.equal(log(15).progress.attributes[track], 5)
+      const apparel = gear
+        .map(good)
+        .filter((g) => ['shirt', 'feet', 'pants'].includes(g.slot) && g.need <= n)
+      assert.deepEqual(view.apparel, apparel)
+      assert.deepEqual(forecast(start, track, n, false).pal.gear, starter)
+      assert.deepEqual(style(view.pal.gear).pal.gear, view.pal.gear)
+      if (n < 14) assert.throws(() => style(gear))
+    }
+    assert.deepEqual(start.pal.gear, starter)
+    assert.equal(start.workouts.length, 0)
+    const after = style(gear, 0, { save: 1 })
+    assert.deepEqual(after.outfits[1], gear)
+    const removed = act({ action: 'delete', id: 'training-14' })
+    assert.deepEqual(
+      removed.pal.gear,
+      gear.filter((id) => good(id).need !== 14),
+    )
+    assert.equal(removed.progress.attributes[track], 13)
+    const fixed = style(starter, 0, { build: 'balanced' })
+    assert.deepEqual(forecast(fixed, track, 5, true).pal.body, fixed.pal.body)
+  })
+}

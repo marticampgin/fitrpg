@@ -20,7 +20,7 @@ try {
   await p.goto(base + '/motion-probe.html')
   const result = await p.evaluate(async () => {
     const { makeToy } = await import('/src/toy.js')
-    const { starter } = await import('/src/closet.js')
+    const { starter, trainingKits, mix } = await import('/src/closet.js')
     const { durations } = await import('/src/pal-motion.js')
     const { pixelGrid } = await import('/src/ink.js')
     const c = document.createElement('canvas'),
@@ -32,13 +32,18 @@ try {
     const stats = { frames: 0, edge: [], detached: [], errors: [], small: [] }
     // Stick to outfits with one continuous silhouette. Floating cosmetics
     // such as the halo are intentionally excluded.
-    for (const [form, gear] of [
+    for (const [form, gear, kind = 'raccoon'] of [
       ['balanced', starter],
       ['slim', []],
       ['power', [...starter, 'wings', 'shades', 'phones']],
       ['agile', ['deck', 'west', 'wings', 'track', 'sneaks']],
+      ['power', [...trainingKits[0][1], 'wings'], 'tiger'],
+      ['slim', trainingKits[1][1], 'wolf'],
+      ['agile', trainingKits[2][1], 'cat'],
+      ['balanced', mix(starter, ['knit', 'cargo', 'gum', 'hood', 'phones', 'wings']), 'wolf'],
+      ['slim', mix(starter, ['denim', 'gum', 'hood']), 'cat'],
     ]) {
-      const m = makeToy(c, { kind: 'raccoon', finish: 'pixel', body: { form, amount: 1 }, gear })
+      const m = makeToy(c, { kind, finish: 'pixel', body: { form, amount: 1 }, gear })
       const gl = c.getContext('webgl2')
       for (const [mode, d] of Object.entries(durations)) {
         for (let i = 0; i < 90; i++) {
@@ -46,7 +51,7 @@ try {
           const yaw = 0.166 + (Math.PI * 2 * (i % 23)) / 23
           m.pose(1.59 + sec, mode, sec, yaw, d)
           gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
-          const id = [form, mode, +sec.toFixed(3), +yaw.toFixed(2)]
+          const id = [kind, form, mode, +sec.toFixed(3), +yaw.toFixed(2)]
           if (gl.getError() !== 0) stats.errors.push(id)
           let edge = 0,
             total = 0

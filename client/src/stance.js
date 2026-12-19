@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { legDetails } from './sportswear.js'
 const down = new T.Vector3(0, -1, 0)
 const V = T.Vector3
 // Take the lower vertices from the equipped shoe once. Using the same
@@ -62,6 +63,7 @@ function seam(pivot, shape, upper, lower, color, thickness) {
   const tube = new T.TorusGeometry(1, thickness, sides, segments)
   const { position, normal } = tube.attributes
   const trim = shape(pivot, tube, 0, 0, 0, 1, 1, 1, color)
+  trim.name = upper.name
   trim.userData.animated = true
   trim.frustumCulled = false
   const x = new V(),
@@ -108,13 +110,27 @@ function seam(pivot, shape, upper, lower, color, thickness) {
 
 // The ankle is placed on the deck first. Solve the knee in the hip-to-ankle
 // plane so the soles remain on the riding surface as the rider shifts weight.
-export function skaterLeg({ pivot, shoe, ball, group, line, shape, shell, s, power, lean }) {
-  const width = 1 + power * 0.22 - lean * 0.112
-  const jogger = '#362939',
-    piping = '#ffe4ad',
+export function skaterLeg({
+  pivot,
+  shoe,
+  ball,
+  group,
+  line,
+  shape,
+  shell,
+  s,
+  power,
+  lean,
+  pants,
+  has,
+}) {
+  const width = (1 + power * 0.22 - lean * 0.112) * (pants?.fit ?? 1)
+  const jogger = pants?.base || '#362939',
+    piping = pants?.trim || '#ffe4ad',
     ink = '#200f28'
   function segment(rows, top) {
     const limb = group(pivot)
+    limb.name = 'trouser'
     shell(
       limb,
       rows.map(([y, w]) => [y, w * width, w * width * 1.03]),
@@ -185,6 +201,7 @@ export function skaterLeg({ pivot, shoe, ball, group, line, shape, shell, s, pow
     ],
     true,
   )
+  if (pants) legDetails({ leg: thigh, s, pants, ball, shell, line, width, has })
   const shin = segment(
     [
       [-0.344, 0.222],
@@ -198,6 +215,7 @@ export function skaterLeg({ pivot, shoe, ball, group, line, shape, shell, s, pow
     false,
   )
   const joint = ball(pivot, 0, 0, 0, 0.289 * width, 0.264, 0.296 * width, jogger)
+  joint.name = 'trouser'
   joint.userData.animated = true
   const bendTrim = seam(pivot, shape, thigh, shin, piping, 0.057)
   function place(part, start, end) {
@@ -283,6 +301,8 @@ export function skaterArm({
   shape,
   shell,
   has,
+  kind,
+  coat,
   shirt,
   fur,
   tip,
@@ -292,14 +312,15 @@ export function skaterArm({
 }) {
   const wrist = group(pivot)
   wrist.name = s > 0 ? 'right-wrist' : 'left-wrist'
-  const jacket = has('lime')
+  const jacket = has('lime') || coat
   const width = 1 + power * 0.296 - lean * 0.138
   const ink = '#230f26',
-    stripe = '#ffe8b1'
+    stripe = coat?.trim || '#ffe8b1'
   function segment(top) {
     const limb = group(pivot)
-    const fabric = jacket ? '#10503d' : top && shirt ? shirt : fur
-    const rolled = s > 0 ? 0.329 : 0.652
+    if (jacket || (top && shirt)) limb.name = 'sleeve'
+    const fabric = jacket ? coat?.sleeve || '#10503d' : top && shirt ? shirt : fur
+    const rolled = coat ? (has('relay') ? 0.38 : 0.692) : s > 0 ? 0.329 : 0.652
     const cuff = -rolled
     const rows = top
       ? [
@@ -343,6 +364,16 @@ export function skaterArm({
       line(limb, trim, 0.058, stripe)
       limb.userData.seam = new V(...(top ? trim[0] : trim.at(-1)))
       if (top) {
+        if (coat && !has('hood'))
+          for (const y of [-0.692, -0.502])
+            shell(
+              limb,
+              [
+                [y, 0.319 * w, 0.32 * w],
+                [y + 0.1, 0.33 * w, 0.33 * w],
+              ],
+              y < -0.6 ? coat.trim : coat.base,
+            )
         for (const y of [-0.482, -0.716]) {
           line(
             limb,
@@ -375,16 +406,19 @@ export function skaterArm({
         )
       }
     }
-    if (!top)
+    if (!top) {
+      const forearm = group(limb)
+      forearm.name = 'forearm'
       shell(
-        limb,
+        forearm,
         [
           [-1.07, 0.128, 0.139],
           [-0.872, 0.152, 0.151],
           [cuff, 0.18, 0.179],
         ],
-        jacket ? '#d48873' : fur,
+        jacket && kind === 'raccoon' ? '#d48873' : fur,
       )
+    }
     return limb
   }
   const upper = segment(true),
@@ -405,7 +439,16 @@ export function skaterArm({
     const x = (i - 0.5) * 0.081
     const y = -0.176 + Math.abs(x) * 0.24
     ball(fingers, x, y + 0.076, 0.009, 0.045, 0.112, 0.103, ink)
-    ball(fingers, x, y + 0.038, 0.051, 0.033, 0.074, 0.074, '#d58d7b')
+    ball(
+      fingers,
+      x,
+      y + 0.038,
+      0.051,
+      0.033,
+      0.074,
+      0.074,
+      kind === 'raccoon' ? '#d58d7b' : kind === 'cat' ? '#fff1c7' : fur,
+    )
   }
   ball(wrist, -s * 0.162, -0.056, 0.104, 0.056, 0.106, 0.064, tip)
   function orient(node, start, end) {

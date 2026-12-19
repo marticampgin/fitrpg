@@ -1315,3 +1315,33 @@
     bottom: 10%;
   }
 }
+
+.projection {
+  display: grid;
+  gap: 9px;
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 12px;
+}
+.pep .projection .tabs {
+  background: var(--bg);
+  gap: 2px;
+}
+.pep .projection .tabs button,
+.pep .garmentFilter button {
+  padding: 8px 2px;
+  font-size: clamp(0.91rem, 3.8vw, 1.12rem);
+  white-space: nowrap;
+  min-width: 0;
+}
+.pep .projection .link {
+  color: var(--mint);
+  font-size: 0.9rem;
+  min-height: 32px;
+}
+.pep .projection small {
+  line-height: 1.35;
+}
+.pep .projection h3 {
+  font-size: 1.24rem;
+}

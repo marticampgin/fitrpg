@@ -3,7 +3,7 @@ import { WebGLRenderer } from 'three'
 import { durations, playback } from './pal-motion'
 import { pixelGrid } from './ink'
 import { makeToy } from './toy'
-import { good, starter } from './closet'
+import { good, starter, isSkater } from './closet'
 import { Heart, Star, Snowflake, Sparkle, Flower } from 'lucide-react'
 
 const particles = { hearts: Heart, stars: Star, petals: Flower, flurry: Snowflake, glitter: Sparkle }
@@ -106,7 +106,7 @@ export function Toy({
       // pixels once instead of resampling through a second irregular grid.
       const size =
         look.finish === 'pixel'
-          ? pixelGrid(look.kind === 'raccoon')
+          ? pixelGrid(isSkater(look.kind))
           : Math.min(860, Math.max(180, Math.round(c.clientWidth * Math.max(1.65, devicePixelRatio))))
       if (c.width !== size || c.height !== size) {
         r.setSize(size, size, false)
