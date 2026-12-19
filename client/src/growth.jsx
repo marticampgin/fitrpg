@@ -1,3 +1,4 @@
+import { techniques } from './techniques'
 import { bonds } from './bond'
 import { useState } from 'react'
 import { Bar, Button, Icon, Link, Sheet, Tabs, useApp } from './ui'
@@ -29,7 +30,8 @@ function milestones(u) {
         days[i].add(date)
         const unlocked = perks.find((p) => p.track === i && p.need === days[i].size)
         if (unlocked) entries.push(unlocked.name + ' unlocked')
-        if (days[i].size === 1) entries.push('First ' + tracks[i].toLowerCase() + ' point')
+        if (days[i].size === 1)
+          entries.push('First ' + tracks[i].toLowerCase() + ' point', techniques[i].name + ' learned')
       }
     xp += u.progress.xpByDay[date]
     while (xp >= levelCost(level)) {
@@ -126,6 +128,20 @@ function Attributes({ u, track, setTrack, setTab }) {
       <p>
         {disciplines[track]} earn one {tracks[track].toLowerCase()} point per active day.
       </p>
+      <button className="techSelect" onClick={() => open('scenery', { track })}>
+        <Icon id={symbols[track]} size={30} />
+        <span>
+          <strong>{techniques[track].name}</strong>
+          <small>
+            {!points
+              ? 'Learn at 1 point'
+              : u.signature === track
+                ? 'Equipped · tap the heart in camp'
+                : 'Learned · equip at the campfire'}
+          </small>
+        </span>
+        <img className="east" width="13" src="/art/arrow.webp" alt="" />
+      </button>
       {latest && (
         <button className="lastSession" onClick={() => open('day', { date: latest.date })}>
           <small>

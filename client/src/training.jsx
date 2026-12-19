@@ -1,3 +1,4 @@
+import { collect } from './session'
 import { Live } from './live'
 import { newRecords } from './analytics'
 import { TrainingView } from './digest'
@@ -329,8 +330,8 @@ export function Log() {
     [date, setDate] = useState(edit?.date || modal.date || u.today),
     [mins, setMins] = useState(edit?.minutes || modal.mins || 0),
     [shared, setShared] = useState(edit?.shared || false),
-    [effort, setEffort] = useState(edit?.effort || null),
-    [note, setNote] = useState(edit?.note || '')
+    [effort, setEffort] = useState(edit?.effort || modal.effort || null),
+    [note, setNote] = useState(edit?.note || modal.note || '')
   const [listening, setListening] = useState(false),
     [thinking, setThinking] = useState(false),
     [ai, setAi] = useState(false),
@@ -352,11 +353,35 @@ export function Log() {
     [],
   )
   useEffect(() => {
+    if (modal.live && session?.id === id) {
+      updateSession({
+        ...session,
+        review: { items, name, date, mins, effort, note, skipped: modal.skipped },
+      })
+    }
     if (!edit && !modal.live && (items.length || text))
       try {
         sessionStorage.setItem(key, JSON.stringify({ id, name, items, date, mins, text, effort, note }))
       } catch {}
   }, [items, name, date, mins, text, effort, note])
+  function backToSession() {
+    if (!session || session.id !== id) return
+    const saved = collect(session.moves)
+    const originalMins = Math.max(
+      1,
+      Math.ceil(saved.reduce((n, r) => n + r.minutes, 0)),
+      Math.round(session.banked / 60000),
+    )
+    if (
+      (JSON.stringify(items) !== JSON.stringify(saved) || originalMins !== mins) &&
+      !window.confirm(
+        'Return to the recorded sets and clock? Changes to measurements in this review will be lost.',
+      )
+    )
+      return
+    updateSession({ ...session, review: null, name, effort, note, date })
+    open('live', { resume: true })
+  }
   function move(s) {
     setStage(s)
     setError('')
@@ -434,6 +459,7 @@ export function Log() {
         open('reward', {
           level: p.level > u.progress.level,
           bond: next.dragon.tier > u.dragon.tier,
+          learned: p.attributes.flatMap((n, i) => (n && !u.progress.attributes[i] ? [i] : [])),
           xp: p.totalXP - u.progress.totalXP,
           coins: p.coins - u.progress.coins,
           gains: p.attributes.map((n, i) => n - u.progress.attributes[i]),
@@ -577,9 +603,12 @@ export function Log() {
             <>
               <div className="spread">
                 <strong>
-                  {modal.skipped ? modal.skipped + ' unfinished sets excluded' : 'All sets complete'}
+                  {modal.skipped
+                    ? modal.skipped +
+                      (modal.skipped === 1 ? ' unfinished set excluded' : ' unfinished sets excluded')
+                    : 'All sets complete'}
                 </strong>
-                <button className="link" onClick={() => open('live')}>
+                <button className="link" onClick={backToSession}>
                   Back to session
                 </button>
               </div>
@@ -671,7 +700,7 @@ export function Log() {
               This was a separate session
             </label>
           )}
-          <Button disabled={!items.length || busy} onClick={save}>
+          <Button disabled={!items.length || busy || (modal.live && session?.id !== id)} onClick={save}>
             <Check size={18} />
             {edit ? 'Save changes' : 'Save workout'}
           </Button>

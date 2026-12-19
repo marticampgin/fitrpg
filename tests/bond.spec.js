@@ -33,3 +33,28 @@ test('bond memories, tricks, custom scales and private reflections persist', asy
     'true',
   )
 })
+test('camp scene follows chosen lighting, launches learned moves and respects reduced motion', async ({
+  page: p,
+}) => {
+  await p.goto('/')
+  await click(p, 'Camp light and moves')
+  const sheet = p.locator('dialog')
+  await click(sheet, 'Night')
+  await sheet.locator('.movesGrid button').filter({ hasText: 'Lotus veil' }).click()
+  await expect(sheet.locator('.casting.veil')).toBeVisible()
+  await click(sheet, 'Save & equip')
+  await expect(p.locator('.camp.moon')).toBeVisible()
+  await p.reload()
+  await click(p, 'Perform Lotus veil')
+  await expect(p.locator('.casting.veil')).toBeVisible()
+  await expect(p.locator('.campDrake .sleep')).toBeVisible()
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await click(p, 'Camp light and moves')
+  await click(sheet, 'Morning')
+  await sheet.locator('.movesGrid button').filter({ hasText: 'Sky leap' }).click()
+  await click(sheet, 'Save & equip')
+  await expect(p.locator('.camp.morning')).toBeVisible()
+  await expect(p.locator('.camp .heart')).toBeVisible()
+  await click(p, 'Perform Sky leap')
+  await expect(p.locator('.camp .casting.gale .ripple')).toHaveCSS('animation-name', 'none')
+})

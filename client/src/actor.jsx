@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { techniques } from './techniques'
 import { Drake } from './drake'
 import { item, shift, trackOf } from './game'
 
@@ -14,6 +15,26 @@ const directions = [
 ]
 // Each frame has a hold in milliseconds. Use a held pose for reduced motion.
 const clips = {
+  flare: [
+    [0, 110],
+    [13, 250],
+    [15, 1080],
+    [0, 240],
+  ],
+  gale: [
+    [13, 210],
+    [14, 600],
+    [13, 170],
+    [0, 150],
+    [10, 540],
+    [11, 115],
+  ],
+  veil: [
+    [13, 195],
+    [12, 1940],
+    [13, 180],
+    [0, 140],
+  ],
   greet: [
     [0, 140],
     [8, 125],
@@ -82,9 +103,9 @@ function usePose(direction, action, portrait) {
       if (document.hidden) return
       if (reduce.matches) {
         setFrame(
-          action?.kind === 'rest'
+          ['rest', 'veil'].includes(action?.kind)
             ? 12
-            : action?.kind === 'cheer'
+            : ['cheer', 'flare', 'gale'].includes(action?.kind)
               ? 15
               : action?.kind === 'greet'
                 ? 9
@@ -221,17 +242,25 @@ function sayings(u) {
     'Only ' + (u.progress.target - u.progress.xp) + ' XP to level ' + (u.progress.level + 1) + '!',
   ]
 }
-export function Stage({ player, camp = false, celebrate = false, controls = false, onCompanion }) {
+export function Stage({
+  player,
+  camp = false,
+  celebrate = false,
+  controls = false,
+  onCompanion,
+  preview,
+}) {
   const [direction, setDirection] = useState(1)
   const [action, setAction] = useState(celebrate ? { kind: 'cheer' } : null)
   const [line, setLine] = useState('')
+  const [cast, setCast] = useState(null)
   const [pose, setPose] = useState('idle')
   useEffect(() => {
     if (!action || !onCompanion) return
     setPose(
-      action.kind === 'rest'
+      ['rest', 'veil'].includes(action.kind)
         ? 'sleep'
-        : action.kind === 'cheer' && player.dragon?.tier
+        : ['cheer', 'flare', 'gale'].includes(action.kind) && player.dragon?.tier
           ? 'soar'
           : 'happy',
     )
@@ -247,6 +276,7 @@ export function Stage({ player, camp = false, celebrate = false, controls = fals
     lastMove.current = Date.now()
     setLine('')
     setPose('idle')
+    setCast(null)
     setAction(null)
     setDirection(((d % 8) + 8) % 8)
   }
@@ -254,10 +284,19 @@ export function Stage({ player, camp = false, celebrate = false, controls = fals
     lastMove.current = Date.now()
     setDirection(1)
     setAction({ kind })
+    setCast(techniques.some((t) => t.id === kind) ? { kind, id: Date.now() } : null)
     setLine(text)
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setLine(''), 2850)
   }
+  useEffect(() => {
+    if (preview) react(preview.kind, '')
+  }, [preview])
+  useEffect(() => {
+    if (!cast) return
+    const id = setTimeout(() => setCast(null), 2600)
+    return () => clearTimeout(id)
+  }, [cast])
   useEffect(() => {
     if (!camp) return () => clearTimeout(timer.current)
     const interval = setInterval(() => {
@@ -335,6 +374,18 @@ export function Stage({ player, camp = false, celebrate = false, controls = fals
         >
           <Character player={player} direction={direction} action={action} />
         </button>
+        {cast && (
+          <div aria-hidden key={cast.id} className={'casting ' + cast.kind}>
+            <div className="ripple" />
+            <div className="slash" />
+            {Array.from({ length: 28 }, (_, i) => (
+              <i
+                key={i}
+                style={{ '--theta': (360 * i) / 28 + 'deg', '--wait': (i % 7) * 0.055 + 's' }}
+              />
+            ))}
+          </div>
+        )}
         {turn(-1)}
         {onCompanion && !player.gear.pet && (
           <button
@@ -346,9 +397,23 @@ export function Stage({ player, camp = false, celebrate = false, controls = fals
           </button>
         )}
         {camp && direction === 1 && !line && (
-          <span className="heart" aria-hidden>
+          <button
+            type="button"
+            className="heart"
+            aria-label={
+              player.signature == null
+                ? 'Wave to your hero'
+                : 'Perform ' + techniques[player.signature].name
+            }
+            onClick={() =>
+              react(
+                techniques[player.signature]?.id || 'greet',
+                techniques[player.signature]?.name || 'Hello there!',
+              )
+            }
+          >
             <img src="/art/heart.webp" alt="" />
-          </span>
+          </button>
         )}
         {line && (
           <span role="status" className="speech">

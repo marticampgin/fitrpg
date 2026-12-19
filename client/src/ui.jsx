@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef } from 'react'
 import { Check, Lock } from 'lucide-react'
 import { monday, minutes, shift, tracks } from './game'
+import { useLight } from './scenery'
 import { Stage, Aura } from './actor'
 export { Character } from './actor'
 export const Context = createContext(null)
@@ -80,6 +81,9 @@ export function Sheet({ title, children }) {
   const { close, error, busy } = useApp()
   const ref = useRef(null)
   useEffect(() => {
+    if (error) ref.current?.scrollTo(0, 0)
+  }, [error])
+  useEffect(() => {
     const el = ref.current
     el.showModal()
     document.body.style.overflow = 'hidden'
@@ -139,9 +143,10 @@ export function Motes({ n = 24 }) {
 export function Hero() {
   const { u, open } = useApp(),
     p = u.progress
+  const light = useLight(u.scene)
   return (
-    <section className="camp">
-      <div className="world">
+    <section className={'camp ' + light}>
+      <div className="world" key={light}>
         <div className="flames" />
         <div className="firelight" />
         <div className="water" />
@@ -151,6 +156,12 @@ export function Hero() {
       </div>
       <Motes />
       <Aura perk={u.perk} />
+      <button
+        className="fireControl"
+        aria-label="Camp light and moves"
+        title="Camp light and moves"
+        onClick={() => open('scenery')}
+      />
       <Stage key={u.id} player={u} camp onCompanion={u.dragon ? () => open('companion') : null} />
       <div className="heroInfo">
         <div className="heroName">

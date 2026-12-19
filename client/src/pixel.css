@@ -1371,3 +1371,330 @@ textarea,
     gap: 0.35em;
   }
 }
+.morning .world,
+.showcase.trial.morning {
+  background-image: url(/art/morning.webp);
+}
+.moon .world,
+.showcase.trial.moon {
+  background-image: url(/art/moon.webp);
+}
+.camp .world {
+  animation: landscape 0.42s ease-out;
+}
+@keyframes landscape {
+  from {
+    opacity: 0.6;
+    filter: brightness(0.6);
+  }
+}
+.morning .world:after {
+  background: linear-gradient(100deg, #050922a8, transparent 45%);
+}
+.moon .campStage .actor {
+  filter: drop-shadow(1px 0 3px #75bfff77);
+}
+.moon .campStage .actor .character {
+  filter: saturate(0.88) brightness(0.93);
+}
+.moon .firelight {
+  background: radial-gradient(ellipse 10% 27% at 72.2% 68%, #ff931398, transparent);
+}
+.moon .world:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 16% 12% at 48% 17%, #60dbff36, transparent);
+  animation: glow 8s linear infinite;
+}
+.fireControl {
+  position: absolute;
+  width: 9%;
+  height: 24%;
+  left: 67.8%;
+  top: 54%;
+  z-index: 2;
+  min-width: 44px;
+}
+.fireControl:hover:after,
+.fireControl:focus-visible:after {
+  content: 'Camp light';
+  background: #10102d;
+  border: 2px solid #ffc96e;
+  position: absolute;
+  bottom: 95%;
+  color: var(--gold);
+  font: 1.04rem var(--serif);
+  padding: 0.38em 0.6em;
+  white-space: nowrap;
+}
+button.heart {
+  pointer-events: auto;
+  z-index: 2;
+  min-width: 33px;
+}
+button.heart:hover {
+  filter: brightness(1.13) drop-shadow(0 0 6px #ff8e69);
+}
+button.heart:before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.techSelect {
+  display: flex;
+  text-align: left;
+  padding: 0.6em 0;
+  gap: 0.66em;
+  border-block: 1px solid var(--line);
+  width: 100%;
+}
+.techSelect span {
+  flex: 1;
+}
+.techSelect strong {
+  display: block;
+  color: var(--gold);
+  font-size: 1.26em;
+}
+.movesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.36em;
+}
+.movesGrid button {
+  flex-direction: column;
+  gap: 0.3em;
+  padding: 0.6em 0;
+  border: 1px solid #4d5878;
+  background: #181f3e;
+}
+.movesGrid button[aria-pressed='true'] {
+  color: var(--gold);
+  border: 2px solid var(--gold);
+  background: #34263c;
+}
+.movesGrid strong {
+  font-size: 1.2em;
+}
+.movesGrid small {
+  font-size: 0.83em;
+}
+.casting {
+  --flare: #ffb734;
+  --halo: #ff6326;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  isolation: isolate;
+  color: var(--flare);
+}
+.casting.gale {
+  --flare: #88fffc;
+  --halo: #18adff;
+}
+.casting.veil {
+  --flare: #ffabef;
+  --halo: #fa42c9;
+}
+.casting .ripple {
+  position: absolute;
+  left: 13%;
+  width: 74%;
+  height: 17%;
+  bottom: 0;
+  border-radius: 50%;
+  border: 3px solid;
+  box-shadow:
+    0 0 8px white,
+    inset 0 0 15px var(--halo);
+  opacity: 0;
+  animation: shock 0.99s ease-out 0.29s 2;
+}
+@keyframes shock {
+  0% {
+    opacity: 0;
+    scale: 0.17;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.19;
+  }
+}
+.casting .slash {
+  position: absolute;
+  inset: 11%;
+  border-radius: 50%;
+  opacity: 0;
+  background: conic-gradient(
+    transparent 8%,
+    var(--halo) 33%,
+    var(--flare) 58%,
+    #fffeca 72%,
+    transparent 73%
+  );
+  mask: radial-gradient(transparent 52%, black 63%, transparent 69%);
+  animation: sweep 0.91s ease-out 0.25s;
+}
+@keyframes sweep {
+  0% {
+    rotate: -178deg;
+    opacity: 0;
+    scale: 0.4;
+  }
+  32% {
+    opacity: 0.96;
+  }
+  100% {
+    rotate: 158deg;
+    opacity: 0;
+    scale: 1.22;
+  }
+}
+.casting.gale .slash {
+  inset: 45% 7% 18%;
+  animation: wind 0.69s linear 0.14s 2;
+}
+@keyframes wind {
+  0% {
+    translate: 0 90%;
+    opacity: 0.1;
+    scale: 0.45;
+  }
+  32% {
+    opacity: 0.96;
+  }
+  100% {
+    translate: 0 -126%;
+    opacity: 0;
+    scale: 1.12;
+  }
+}
+.casting.veil .slash {
+  inset: 12% 9% 0;
+  background: radial-gradient(
+    closest-side,
+    transparent 50%,
+    #cb4de18f 78%,
+    #f9aaff 91%,
+    transparent 94%
+  );
+  mask: none;
+  animation: flower 2.12s ease-in-out;
+}
+@keyframes flower {
+  0%,
+  100% {
+    scale: 0.5;
+    opacity: 0;
+  }
+  24%,
+  78% {
+    scale: 1;
+    opacity: 0.76;
+  }
+}
+.casting i {
+  position: absolute;
+  width: 1.6%;
+  height: 5.5%;
+  left: 49%;
+  bottom: 46%;
+  background: #fffeda;
+  box-shadow: 0 0 5px 3px var(--halo);
+  rotate: var(--theta);
+  transform-origin: center;
+  opacity: 0;
+  animation: burst 0.88s ease-out calc(var(--wait) + 0.21s) 2;
+}
+@keyframes burst {
+  0% {
+    opacity: 0;
+    transform: translateY(-120%) scale(0.6);
+  }
+  32% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-840%) scale(0.22);
+  }
+}
+.casting.veil i {
+  height: 2.9%;
+  width: 2.2%;
+  border-radius: 85% 0;
+  background: var(--flare);
+  animation: petalspin 1.8s ease-in-out var(--wait);
+}
+@keyframes petalspin {
+  0% {
+    opacity: 0;
+    transform: rotate(0) translateY(-600%);
+  }
+  40%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(160deg) translateY(-1450%);
+  }
+}
+@media (max-width: 720px) {
+  .morning .world:after {
+    background:
+      linear-gradient(110deg, #090920ed 28%, #10143270 40%, transparent 58%),
+      linear-gradient(0, #0a0c29aa, transparent 22%);
+  }
+  .fireControl {
+    left: 82%;
+    width: 16%;
+    top: 56%;
+    height: 21%;
+  }
+  .fireControl:hover:after,
+  .fireControl:focus-visible:after {
+    right: 0;
+    bottom: 64%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .casting .ripple {
+    opacity: 0.85;
+  }
+  .casting i {
+    opacity: 0.9;
+    transform: translateY(-600%) scale(0.44);
+  }
+}
+@media (max-width: 720px) {
+  .camp .statsRows,
+  .camp .xpLine {
+    transition: opacity 0.15s ease;
+  }
+  .camp:has(.casting:is(.flare, .gale)) .statsRows,
+  .camp:has(.casting:is(.flare, .gale)) .xpLine {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .camp:has(.casting) .turn {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+.camp .casting.flare i {
+  animation-duration: 1.12s;
+}
+@media (min-width: 721px) {
+  .heroInfo {
+    pointer-events: none;
+  }
+  .heroInfo button {
+    pointer-events: auto;
+  }
+}

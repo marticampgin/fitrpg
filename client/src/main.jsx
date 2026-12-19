@@ -1,6 +1,7 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
+import { Scenery } from './scenery'
 import { Report } from './report.jsx'
 import { Companion } from './companion'
 import { Growth } from './growth'
@@ -142,7 +143,9 @@ function App() {
   }
   function open(type, params = {}) {
     setError('')
-    modalSet({ type, ...params })
+    if (type === 'live' && session?.review && !params.resume) {
+      modalSet({ type: 'log', live: true, id: session.id, ...session.review })
+    } else modalSet({ type, ...params })
   }
   function go(p) {
     setToast('')
@@ -215,6 +218,7 @@ function App() {
   let Panel =
     {
       growth: Growth,
+      scenery: Scenery,
       report: Report,
       companion: Companion,
       log: Log,

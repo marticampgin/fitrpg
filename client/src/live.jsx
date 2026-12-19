@@ -55,7 +55,7 @@ export function LiveChip() {
   return (
     <button className="liveChip pixel" aria-label="Return to live workout" onClick={() => open('live')}>
       <Drake pose={resting ? 'sleep' : 'idle'} />
-      <span>{s.since === null ? 'Paused' : resting ? 'Rest' : 'Live'}</span>
+      <span>{s.review ? 'Review' : s.since === null ? 'Paused' : resting ? 'Rest' : 'Live'}</span>
       <strong>{clock(resting ? Math.ceil((s.until - time) / 1000) * 1000 : time)}</strong>
       <img src="/art/arrow.webp" width="13" className="east" alt="" />
     </button>
@@ -206,20 +206,21 @@ function Running({ pick }) {
   function finish() {
     const stopped = pause(s, Date.now())
     const items = collect(s.moves)
-    updateSession({ ...stopped, until: 0 })
-    open('log', {
-      live: true,
+    const review = {
       items,
-      id: s.id,
       name: s.name,
       date: s.date,
+      note: s.note,
+      effort: s.effort,
       mins: Math.max(
         1,
         Math.ceil(items.reduce((sum, r) => sum + r.minutes, 0)),
         Math.round(stopped.banked / 60000),
       ),
       skipped: total - done,
-    })
+    }
+    updateSession({ ...stopped, until: 0, review })
+    open('log', { ...review, id: s.id, live: true })
   }
   const next = s.moves.findIndex((b, j) => j !== s.selected && b.sets.some((r) => !r.done))
   const activeLap = s.lap

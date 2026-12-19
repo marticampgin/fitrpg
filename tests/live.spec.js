@@ -27,6 +27,16 @@ test('resume the live clock, record changing load, skip a set and finish once', 
   await expect(p.locator('dialog .editor')).toHaveCount(2)
   await expect(p.locator('dialog')).toContainText('unfinished')
   await p.getByLabel('Workout name').fill('Live press')
+  await p.getByLabel('Private note').fill('On the last set')
+  await click(p, 'Effort 8 of 10')
+  await p.reload()
+  await click(p, 'Return to live workout')
+  await expect(p.getByLabel('Workout name')).toHaveValue('Live press')
+  await expect(p.getByLabel('Private note')).toHaveValue('On the last set')
+  await expect(p.getByRole('button', { name: 'Effort 8 of 10' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await click(p, 'Save workout')
   await click(p, 'Done')
   await p.reload()

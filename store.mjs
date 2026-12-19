@@ -1,3 +1,4 @@
+import { signature, scenes } from './client/src/techniques.js'
 import { companion, scales, canWear } from './client/src/bond.js'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID, randomBytes } from 'node:crypto'
@@ -250,6 +251,8 @@ export function createStore(path) {
     return {
       ...profile(u),
       dragon: companion(u, progress),
+      scene: u.scene || 'auto',
+      signature: signature(u, progress),
       contacts,
       progress,
       workouts,
@@ -343,6 +346,15 @@ export function createStore(path) {
         u.workouts = [w, ...u.workouts.filter((w) => w.id !== id)]
         break
       }
+      case 'camp':
+        u.scene = choose(b.scene, Object.keys(scenes))
+        assert(
+          b.signature === null ||
+            ([0, 1, 2].includes(b.signature) && s.progress.attributes[b.signature] > 0),
+          'Train this trait to equip its move.',
+        )
+        u.signature = b.signature
+        break
       case 'companion': {
         const color = scales.find((t) => t.hue === b.hue)
         assert(color && canWear(s.progress, color), 'This scale color is still locked.')

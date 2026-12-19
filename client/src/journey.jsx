@@ -1,3 +1,4 @@
+import { techniques } from './techniques'
 import { bonds } from './bond'
 import { Stage, Aura } from './actor'
 import { useState } from 'react'
@@ -482,6 +483,11 @@ export function Profile() {
             <div className="showcase victory">
               <Stage player={u} celebrate />
             </div>
+            {modal.learned?.map((i) => (
+              <Link key={i} onClick={() => open('scenery', { track: i })}>
+                {techniques[i].name} learned
+              </Link>
+            ))}
             {modal.bond && (
               <Link onClick={() => open('companion')}>
                 {u.dragon.name} · {bonds[u.dragon.tier].name}
@@ -560,6 +566,10 @@ export function Profile() {
           <Row onClick={() => open('growth')}>
             <Icon id="art/crystal" size={25} />
             Attributes
+          </Row>
+          <Row onClick={() => open('scenery')}>
+            <Icon id="fire" size={25} />
+            Campfire settings
           </Row>
           <Row onClick={() => open('friends')}>
             <Icon id="art/shield" size={25} />
