@@ -1,8 +1,11 @@
+import { paths, prizes, thresholds, forms, rankFor, fireside } from './evolution'
+import { Drake } from './drake'
+import { RegaliaIcon } from './regalia'
 import { techniques } from './techniques'
 import { bonds } from './bond'
 import { useState } from 'react'
 import { Bar, Button, Icon, Link, Sheet, Tabs, useApp } from './ui'
-import { Aura, Stage, mood } from './actor'
+import { Aura, Stage } from './actor'
 import { tracks, perks, trackOf, levelCost } from './game'
 const symbols = ['sword', 'boot', 'lotus']
 const disciplines = [
@@ -28,6 +31,8 @@ function milestones(u) {
     for (let i = 0; i < 3; i++)
       if (moves.some((a) => trackOf(a) === i)) {
         days[i].add(date)
+        const evolution = thresholds.indexOf(days[i].size)
+        if (evolution >= 0) entries.push(prizes[i][evolution] + ' earned')
         const unlocked = perks.find((p) => p.track === i && p.need === days[i].size)
         if (unlocked) entries.push(unlocked.name + ' unlocked')
         if (days[i].size === 1)
@@ -40,6 +45,8 @@ function milestones(u) {
       entries.unshift('Level ' + level)
     }
     const bond = bonds.find((b) => b.days === log.length + 1)
+    const form = forms.find((f) => f.days === log.length + 1)
+    if (form) entries.push(u.dragon.name + ' became a ' + form.name)
     if (bond) entries.push(u.dragon.name + ' · ' + bond.name)
     if (!log.length) entries.push('Glacier plate earned')
     if (log.length === 4) entries.push('Sunken Gate cleared')
@@ -102,7 +109,9 @@ function Attributes({ u, track, setTrack, setTab }) {
     <>
       <div className="spread">
         <h3>Growth</h3>
-        <span>{p.days} training days</span>
+        <span>
+          {p.days} training {p.days === 1 ? 'day' : 'days'}
+        </span>
       </div>
       <Bar val={p.xp} max={p.target} gold />
       <div className="spread">
@@ -114,7 +123,7 @@ function Attributes({ u, track, setTrack, setTab }) {
       <div className="traitList">
         {tracks.map((label, i) => {
           let value = p.attributes[i],
-            threshold = perks.find((k) => k.track === i && k.need > value)?.need ?? 12
+            threshold = [1, 3, 5, 12, 15, 30].find((t) => t > value) ?? 30
           return (
             <button aria-pressed={i === track} key={label} onClick={() => setTrack(i)}>
               <Icon id={symbols[i]} size={36} />
@@ -163,40 +172,207 @@ function Attributes({ u, track, setTrack, setTab }) {
         </h3>
         <Link onClick={() => setTab(1)}>Perks</Link>
       </div>
+      <Link onClick={() => setTab(-1)}>Explore {paths[track]} rewards</Link>
       <small>These game traits track participation. See Training for performance records.</small>
     </>
   )
 }
+function Path({ u, track, choose, preview, tryOn, wear, showTraits }) {
+  const { open, busy } = useApp()
+  const v = fireside(u),
+    days = u.progress.attributes[track],
+    rank = rankFor(days)
+  const next = preview ?? (rank < 4 ? rank + 1 : 4),
+    gap = thresholds[next - 1] - days
+  const showing = preview !== null
+  const same = u.look.rank === next && u.look.track === track
+  const label = prizes[track][next - 1]
+  return (
+    <section className="lineage">
+      <div className="spread">
+        <h3>
+          <Icon id={symbols[track]} size={29} />
+          {paths[track]}
+        </h3>
+        <strong>
+          {days} {days === 1 ? 'day' : 'days'}
+        </strong>
+      </div>
+      <div className="pathOptions">
+        {tracks.map((name, i) => (
+          <button key={name} className="pixel" aria-pressed={i === track} onClick={() => choose(i)}>
+            <Icon id={symbols[i]} size={26} />
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="evolveSteps" style={{ '--done': (Math.max(0, rank - 1) * 100) / 3 + '%' }}>
+        {thresholds.map((t, i) => (
+          <button
+            key={t}
+            aria-pressed={preview === i + 1}
+            aria-label={'Preview ' + prizes[track][i]}
+            onClick={() => tryOn(preview === i + 1 ? null : i + 1)}
+            className={days >= t ? 'earned' : ''}
+          >
+            <span>
+              {i === 3 ? <Icon id="art/star" size="100%" /> : <RegaliaIcon track={track} part={i} />}
+            </span>
+            <strong>Day {t}</strong>
+            <small>
+              {days >= t
+                ? u.look.track === track && u.look.rank === i + 1
+                  ? 'Wearing'
+                  : 'Earned'
+                : 'Preview'}
+            </small>
+          </button>
+        ))}
+      </div>
+      <div className="pathCaption" aria-live="polite">
+        {showing && gap <= 0 && (
+          <strong>
+            {label} · {same ? 'Wearing' : 'Earned'}
+          </strong>
+        )}
+        {gap > 0 ? (
+          <p>
+            {gap} more {tracks[track]} {gap === 1 ? 'day' : 'days'} for <b>{label}</b>
+          </p>
+        ) : (
+          !showing && <p>All four {paths[track]} looks earned.</p>
+        )}
+        {showing && (
+          <div className="pair">
+            <Button small plain onClick={() => tryOn(null)}>
+              End preview
+            </Button>
+            {gap <= 0 && !same ? (
+              <Button small disabled={busy} onClick={() => wear(preview)}>
+                Wear this look
+              </Button>
+            ) : (
+              <Button small plain onClick={showTraits}>
+                View trait
+              </Button>
+            )}
+          </div>
+        )}
+        {(!days || showing) && <small>{disciplines[track]} count once per day.</small>}
+      </div>
+      <section className="hearth">
+        <button onClick={() => open('companion')} aria-label={'Check on ' + u.dragon.name}>
+          <Drake hue={u.dragon.hue} form={u.dragon.form} pose={v.pet} />
+        </button>
+        <div>
+          <h3>By the fire</h3>
+          <p>“{v.story}”</p>
+          {v.memory && (
+            <Link onClick={() => open('day', { date: v.last })}>
+              {v.ago} · {v.memory}
+            </Link>
+          )}
+        </div>
+      </section>
+      <div className="nature">
+        <strong>
+          {u.name} · {v.name}
+        </strong>
+        <p>
+          {!v.days
+            ? 'The way you train will shape how you both act at camp.'
+            : v.index === 3
+              ? 'Several traits share the lead across your last ' +
+                v.days +
+                ' training ' +
+                (v.days === 1 ? 'day.' : 'days.')
+              : tracks[v.index] +
+                ' appeared on ' +
+                v.high +
+                ' of your last ' +
+                v.days +
+                ' training ' +
+                (v.days === 1 ? 'day.' : 'days.')}{' '}
+          {v.days > 0 ? 'Your last eight training days shape how you both act at camp.' : ''}
+        </p>
+      </div>
+      <div className="outfit">
+        <strong>
+          {u.look.rank ? prizes[u.look.track][u.look.rank - 1] : 'Original outfit'} ·{' '}
+          {u.look.follow ? 'Automatic' : 'Chosen'}
+        </strong>
+        <p>
+          Automatic wears your highest reward in your strongest trait. Tap a milestone to try it on.
+        </p>
+        <div className="pair">
+          <Button plain small disabled={u.look.follow || busy} onClick={() => wear(null)}>
+            Automatic
+          </Button>
+          <Button
+            plain
+            small
+            disabled={(!u.look.rank && !u.look.follow) || busy}
+            onClick={() => wear(0)}
+          >
+            Original outfit
+          </Button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export function Growth() {
   const { u, open, send, modal } = useApp(),
     p = u.progress
-  const [tab, setTab] = useState(modal.tab || 0),
-    [track, setTrack] = useState(modal.track ?? p.attributes.indexOf(Math.max(...p.attributes)))
+  const [tab, change] = useState(modal.tab ?? -1),
+    [track, setTrack] = useState(modal.track ?? u.look.track),
+    [preview, tryOn] = useState(null)
+  const model = preview !== null ? { ...u, look: { track, rank: preview } } : u
+  function setTab(i) {
+    change(i)
+    tryOn(null)
+  }
+  function wear(rank) {
+    send('look', { track, rank, follow: rank === null }, (next) => {
+      tryOn(null)
+      setTrack(next.look.track)
+      document.querySelector('dialog')?.scrollTo(0, 0)
+    })
+  }
   return (
-    <Sheet title="Character">
-      <div className="showcase gallery">
-        <Aura perk={u.perk} />
-        <Stage player={u} controls />
-        <button className="heroCaption" onClick={() => open('character')}>
-          <h2>
-            {u.name}
-            <Icon id="art/pencil" size={19} />
-          </h2>
-          <span>
-            Lv. {p.level} · {p.focus}
-          </span>
-        </button>
+    <Sheet title="Character" action={<Link onClick={() => open('character')}>Edit character</Link>}>
+      <div className="identity">
+        <div className="showcase gallery">
+          <Aura perk={u.perk} />
+          <Stage player={model} controls onCompanion={() => open('companion')} />
+        </div>
+        <h2>{u.name}</h2>
+        <strong>
+          {preview !== null
+            ? 'Preview · ' + prizes[track][preview - 1]
+            : 'Lv. ' + p.level + ' · ' + p.focus}
+        </strong>
+        <Tabs
+          options={['Path', 'Traits', 'Perks', 'History', 'Bond']}
+          value={tab + 1}
+          set={(i) => (i === 4 ? open('companion') : setTab(i - 1))}
+        />
       </div>
-      <div className="spread">
-        <strong>{mood(u)}</strong>
-        <Link onClick={() => open('character')}>Edit character</Link>
-      </div>
-      <Tabs
-        options={['Traits', 'Perks', 'History', 'Bond']}
-        value={tab}
-        set={(i) => (i === 3 ? open('companion') : setTab(i))}
-      />
-      {tab === 0 ? (
+      {tab === -1 ? (
+        <Path
+          showTraits={() => setTab(0)}
+          u={u}
+          track={track}
+          preview={preview}
+          tryOn={tryOn}
+          choose={(i) => {
+            setTrack(i)
+            tryOn(rankFor(p.attributes[i]) || 1)
+          }}
+          wear={wear}
+        />
+      ) : tab === 0 ? (
         <Attributes u={u} track={track} setTrack={setTrack} setTab={setTab} />
       ) : tab === 1 ? (
         <>

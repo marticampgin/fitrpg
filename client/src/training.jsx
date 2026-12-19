@@ -1,3 +1,4 @@
+import { rankFor, formFor } from './evolution'
 import { collect } from './session'
 import { Live } from './live'
 import { newRecords } from './analytics'
@@ -458,6 +459,10 @@ export function Log() {
         }
         open('reward', {
           level: p.level > u.progress.level,
+          looks: p.attributes.flatMap((n, i) =>
+            rankFor(n) > rankFor(u.progress.attributes[i]) ? [i] : [],
+          ),
+          grew: formFor(p.days) > formFor(u.progress.days),
           bond: next.dragon.tier > u.dragon.tier,
           learned: p.attributes.flatMap((n, i) => (n && !u.progress.attributes[i] ? [i] : [])),
           xp: p.totalXP - u.progress.totalXP,

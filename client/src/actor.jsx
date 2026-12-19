@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { Mantle } from './regalia'
+import { fireside, temperament } from './evolution'
 import { techniques } from './techniques'
 import { Drake } from './drake'
-import { item, shift, trackOf } from './game'
+import { item } from './game'
 
 const directions = [
   'Front',
@@ -15,6 +17,29 @@ const directions = [
 ]
 // Each frame has a hold in milliseconds. Use a held pose for reduced motion.
 const clips = {
+  forge: [
+    [0, 220],
+    [13, 420],
+    [15, 840],
+    [13, 240],
+    [0, 380],
+  ],
+  scout: [
+    [2, 280],
+    [1, 200],
+    [13, 170],
+    [14, 480],
+    [13, 180],
+    [0, 260],
+    [9, 400],
+  ],
+  settle: [
+    [6, 360],
+    [13, 240],
+    [12, 2100],
+    [13, 240],
+    [6, 320],
+  ],
   flare: [
     [0, 110],
     [13, 250],
@@ -103,9 +128,9 @@ function usePose(direction, action, portrait) {
       if (document.hidden) return
       if (reduce.matches) {
         setFrame(
-          ['rest', 'veil'].includes(action?.kind)
+          ['rest', 'veil', 'settle'].includes(action?.kind)
             ? 12
-            : ['cheer', 'flare', 'gale'].includes(action?.kind)
+            : ['cheer', 'flare', 'gale', 'forge', 'scout'].includes(action?.kind)
               ? 15
               : action?.kind === 'greet'
                 ? 9
@@ -147,6 +172,9 @@ export function Character({ player, portrait = false, direction = 1, action }) {
   return (
     <div
       data-frame={frame}
+      data-rank={player.look?.rank}
+      data-path={player.look?.track}
+      data-motion={action?.kind}
       data-facing={directions[direction]}
       className={portrait ? 'portrait' : 'character'}
     >
@@ -160,6 +188,7 @@ export function Character({ player, portrait = false, direction = 1, action }) {
         }
         style={{ '--col': frame % 4, '--row': Math.floor(frame / 4) }}
       >
+        {!portrait && <Mantle back frame={frame} avatar={avatar} look={player.look} />}
         {layer('base')}
         {['armor', 'cape'].map((slot) => gear[slot] && layer(slot, layerStyle(player, slot)))}
         {skin > 0 &&
@@ -188,6 +217,7 @@ export function Character({ player, portrait = false, direction = 1, action }) {
               </div>
             ),
         )}
+        {!portrait && <Mantle frame={frame} avatar={avatar} look={player.look} />}
         {gear.head && (
           <div
             className="crown"
@@ -205,41 +235,14 @@ export function Character({ player, portrait = false, direction = 1, action }) {
     </div>
   )
 }
-export function mood(u) {
-  if (!u.progress?.days) return 'Curious'
-  const days = Object.keys(u.progress.xpByDay).sort()
-  if (days.at(-1) < shift(u.today, -6)) return 'Glad to be back'
-  if (days.at(-1) !== u.today) return 'Resting'
-  const latest = u.workouts.find((w) => w.date === u.today)
-  return ['Resolute', 'Adventurous', 'Serene'][trackOf(latest.items[0])]
-}
 function sayings(u) {
-  const pin = u.workouts?.find((w) => w.id === u.dragon?.favorite)
-  const w = pin || u.workouts?.slice().sort((a, b) => b.date.localeCompare(a.date))[0]
-  const move = w?.items[0]
-  if (!move) return ['Good to see you.', 'The fire’s warm. Stay awhile.', 'Where to first?']
-  const count = move.reps.reduce((a, b) => a + b, 0)
-  const memory = move.km
-    ? move.km + ' km behind us!'
-    : count
-      ? count + ' reps! We did it.'
-      : move.name === 'Yoga'
-        ? 'Still feeling that tree pose.'
-        : 'We’ve earned this view.'
-  const rest =
-    u.gear?.pet || u.dragon
-      ? 'Room for three by the fire.'
-      : u.progress.focus === 'Winddancer'
-        ? 'I hear the river.'
-        : 'A moment by the fire.'
+  if (!u.workouts) return ['Well met!', 'Stay awhile.', 'To the next adventure!']
+  const pin = u.workouts.find((w) => w.id === u.dragon?.favorite)
+  const v = fireside(u)
   return [
-    pin
-      ? 'Remember ' + pin.name.slice(0, 20) + '?'
-      : mood(u) === 'Glad to be back'
-        ? 'I kept the fire lit.'
-        : memory,
-    rest,
-    'Only ' + (u.progress.target - u.progress.xp) + ' XP to level ' + (u.progress.level + 1) + '!',
+    pin ? 'Remember ' + pin.name.slice(0, 20) + '?' : v.greeting,
+    u.dragon.name + ' saved a spot.',
+    v.memory || 'Our story begins!',
   ]
 }
 export function Stage({
@@ -250,23 +253,28 @@ export function Stage({
   onCompanion,
   preview,
 }) {
+  const vibe = temperament(player.workouts || [])
   const [direction, setDirection] = useState(1)
-  const [action, setAction] = useState(celebrate ? { kind: 'cheer' } : null)
+  const [action, setAction] = useState(
+    celebrate ? { kind: ['forge', 'scout', 'settle'].includes(vibe.pose) ? vibe.pose : 'cheer' } : null,
+  )
   const [line, setLine] = useState('')
   const [cast, setCast] = useState(null)
-  const [pose, setPose] = useState('idle')
+  const [pose, setPose] = useState(celebrate && player.dragon?.tier ? 'soar' : 'idle')
   useEffect(() => {
-    if (!action || !onCompanion) return
+    if (!action || (!onCompanion && !celebrate)) return
     setPose(
-      ['rest', 'veil'].includes(action.kind)
-        ? 'sleep'
-        : ['cheer', 'flare', 'gale'].includes(action.kind) && player.dragon?.tier
-          ? 'soar'
-          : 'happy',
+      celebrate && player.dragon?.tier
+        ? 'soar'
+        : ['rest', 'veil', 'settle'].includes(action.kind)
+          ? 'sleep'
+          : ['cheer', 'flare', 'gale', 'scout'].includes(action.kind) && player.dragon?.tier
+            ? 'soar'
+            : 'happy',
     )
-    const id = setTimeout(() => setPose('idle'), action.kind === 'rest' ? 2920 : 1820)
+    const id = setTimeout(() => setPose('idle'), ['rest', 'settle'].includes(action.kind) ? 2920 : 1820)
     return () => clearTimeout(id)
-  }, [action, !!onCompanion, player.dragon?.tier])
+  }, [action, !!onCompanion, player.dragon?.tier, celebrate])
   const drag = useRef(),
     ignoreClick = useRef(false),
     presses = useRef(0),
@@ -308,11 +316,11 @@ export function Stage({
         direction === 1 &&
         !drag.current
       ) {
-        setAction({ kind: Math.random() < 0.58 ? 'greet' : 'rest' })
+        setAction({ kind: Math.random() < 0.68 ? vibe.pose : 'rest' })
       }
     }, 11800)
     return () => clearInterval(interval)
-  }, [camp, direction])
+  }, [camp, direction, vibe.pose])
   useEffect(() => () => clearTimeout(timer.current), [])
   function turn(dir) {
     return (
@@ -329,7 +337,7 @@ export function Stage({
   return (
     <>
       <div className={'stage ' + (camp ? 'campStage' : '')} role="group" aria-label="Character view">
-        {turn(1)}
+        {!celebrate && turn(1)}
         <button
           type="button"
           className="actor"
@@ -368,8 +376,11 @@ export function Stage({
             const moved = ignoreClick.current
             ignoreClick.current = false
             if (moved && e.detail) return
-            const i = presses.current++ % 3
-            react(['greet', 'rest', 'cheer'][i], sayings(player)[i])
+            const i = presses.current++ % 4
+            react(
+              ['greet', vibe.pose, 'rest', 'cheer'][i],
+              i === 1 ? vibe.line : sayings(player)[[0, 0, 1, 2][i]],
+            )
           }}
         >
           <Character player={player} direction={direction} action={action} />
@@ -386,14 +397,19 @@ export function Stage({
             ))}
           </div>
         )}
-        {turn(-1)}
+        {!celebrate && turn(-1)}
+        {celebrate && !player.gear.pet && (
+          <div className="campDrake">
+            <Drake hue={player.dragon.hue} form={player.dragon.form} pose={pose} />
+          </div>
+        )}
         {onCompanion && !player.gear.pet && (
           <button
             className="campDrake"
-            aria-label={'Visit ' + player.dragon.name}
+            aria-label={(camp ? 'Visit ' : 'Meet ') + player.dragon.name}
             onClick={onCompanion}
           >
-            <Drake pose={pose} hue={player.dragon.hue} />
+            <Drake pose={pose} form={player.dragon.form} hue={player.dragon.hue} />
           </button>
         )}
         {camp && direction === 1 && !line && (

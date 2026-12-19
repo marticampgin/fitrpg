@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { forms } from './evolution'
 const motion = {
   idle: [
     [0, 1000],
@@ -34,7 +35,7 @@ const motion = {
     [12, 400],
   ],
 }
-export function Drake({ pose = 'idle', hue = 0 }) {
+export function Drake({ pose = 'idle', hue = 0, form = 0 }) {
   const [frame, setFrame] = useState(0)
   useEffect(() => {
     let i = 0,
@@ -64,8 +65,14 @@ export function Drake({ pose = 'idle', hue = 0 }) {
   return (
     <span
       aria-hidden
+      data-form={forms[form].name}
       className={'drake ' + pose + (hue === 252 ? ' honey' : '')}
-      style={{ '--col': frame % 4, '--row': Math.floor(frame / 4), '--hue': hue + 'deg' }}
+      style={{
+        backgroundImage: 'url(/art/' + forms[form].image + '.webp)',
+        '--col': frame % 4,
+        '--row': Math.floor(frame / 4),
+        '--hue': hue + 'deg',
+      }}
     />
   )
 }

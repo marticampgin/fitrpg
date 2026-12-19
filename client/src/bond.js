@@ -1,3 +1,4 @@
+import { formFor } from './evolution.js'
 export const bonds = [
   { days: 0, name: 'Hatchling', story: 'A turquoise shell cracked beside the fire.' },
   { days: 1, name: 'First flight', story: 'Two tiny wings caught the wind for the first time.' },
@@ -24,6 +25,8 @@ export function companion(u, p) {
   const scale = scales.find((s) => s.hue === u.dragon?.hue)
   return {
     name: u.dragon?.name || 'Pip',
+    form: Math.min(u.dragon?.form ?? formFor(p.days), formFor(p.days)),
+    automatic: u.dragon?.form == null || u.dragon.form > formFor(p.days),
     hue: scale && canWear(p, scale) ? scale.hue : 0,
     favorite: u.workouts.find((w) => w.id === u.favorite)?.id || null,
     since: dateList[0],

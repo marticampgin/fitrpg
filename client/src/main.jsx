@@ -17,6 +17,7 @@ import './pixel.css'
 import './digest.css'
 import './session.css'
 import './report.css'
+import './evolution.css'
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 export async function request(action, data = {}) {

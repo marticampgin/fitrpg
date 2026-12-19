@@ -298,7 +298,7 @@ function Overview({ data, setTab }) {
             ))}
           </div>
         </div>
-        <Drake hue={u.dragon.hue} pose={data.records.length ? 'happy' : 'idle'} />
+        <Drake form={u.dragon.form} hue={u.dragon.hue} pose={data.records.length ? 'happy' : 'idle'} />
       </div>
       <p>{insight(data)}</p>
       {data.partial && (

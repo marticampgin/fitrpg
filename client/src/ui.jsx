@@ -77,7 +77,7 @@ export function Field({ label, value, set, ...props }) {
     </label>
   )
 }
-export function Sheet({ title, children }) {
+export function Sheet({ title, children, action }) {
   const { close, error, busy } = useApp()
   const ref = useRef(null)
   useEffect(() => {
@@ -107,6 +107,7 @@ export function Sheet({ title, children }) {
       <div className="inside">
         <div className="spread sheetHead">
           <h2>{title}</h2>
+          {action}
           <button aria-label="Close" onClick={close}>
             <Icon id="art/close" size={18} />
           </button>
@@ -188,9 +189,9 @@ export function Hero() {
         </div>
         <div className="statsRows">
           {tracks.map((label, i) => (
-            <button onClick={() => open('growth', { track: i })} key={label}>
+            <button onClick={() => open('growth', { tab: 0, track: i })} key={label}>
               <Icon id={['sword', 'boot', 'lotus'][i]} size="1.85em" />
-              {label}
+              <span className="traitLabel">{label}</span>
               <strong>{p.attributes[i]}</strong>
             </button>
           ))}

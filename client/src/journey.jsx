@@ -1,3 +1,4 @@
+import { prizes, rankFor, forms, formFor } from './evolution'
 import { techniques } from './techniques'
 import { bonds } from './bond'
 import { Stage, Aura } from './actor'
@@ -342,15 +343,18 @@ export function Profile() {
     case 'intro':
       return (
         <Sheet title="Welcome to Waybound">
-          <div className="showcase">
-            <Character player={u} />
+          <div className="showcase victory">
+            <Stage player={u} celebrate />
             <Motes />
           </div>
           <p>
-            Five push-ups or a long run, your first session each day lights the same fire. You’ll earn
-            140 XP and 20 coins.
+            Log your first workout to earn a clasp and teach {u.dragon.name} to fly. Lift for ruby, walk
+            or run for sky blue, or try yoga for lotus.
           </p>
-          <p>Take rest days when you need them. Your gear and level will be here when you return.</p>
+          <p>
+            Your first session each day earns 140 XP and 20 coins. Open Character to see what’s next.
+            Rest days never undo your progress.
+          </p>
           <Button onClick={() => open('character')}>Create your look</Button>
           <Button plain onClick={close}>
             Skip
@@ -483,12 +487,22 @@ export function Profile() {
             <div className="showcase victory">
               <Stage player={u} celebrate />
             </div>
+            {modal.looks?.map((i) => (
+              <Link key={i} onClick={() => open('growth', { track: i })}>
+                {prizes[i][rankFor(p.attributes[i]) - 1]} earned
+              </Link>
+            ))}
+            {modal.grew && (
+              <Link onClick={() => open('companion')}>
+                {u.dragon.name} · {forms[formFor(p.days)].name} unlocked
+              </Link>
+            )}
             {modal.learned?.map((i) => (
               <Link key={i} onClick={() => open('scenery', { track: i })}>
                 {techniques[i].name} learned
               </Link>
             ))}
-            {modal.bond && (
+            {modal.bond && !modal.grew && (
               <Link onClick={() => open('companion')}>
                 {u.dragon.name} · {bonds[u.dragon.tier].name}
               </Link>
@@ -563,7 +577,7 @@ export function Profile() {
             <Icon id="art/pencil" size={25} />
             Edit character and availability
           </Row>
-          <Row onClick={() => open('growth')}>
+          <Row onClick={() => open('growth', { tab: 0 })}>
             <Icon id="art/crystal" size={25} />
             Attributes
           </Row>

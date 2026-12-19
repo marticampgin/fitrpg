@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp, Sheet, Icon, Bar, Button, Tabs, Motes, Field, Link } from './ui'
 import { Drake } from './drake'
 import { bonds, scales, canWear } from './bond'
+import { formFor, forms, fireside } from './evolution'
 import { stamp } from './analytics'
 import { tracks } from './game'
 
@@ -100,6 +101,7 @@ export function Companion() {
   const { u, send, open, busy } = useApp()
   const { name, hue, tier } = u.dragon
   const [tab, setTab] = useState(0),
+    [selected, setForm] = useState(u.dragon.automatic ? null : u.dragon.form),
     [draft, setName] = useState(name),
     [color, setColor] = useState(hue)
   const [trick, play] = useState(null),
@@ -112,18 +114,15 @@ export function Companion() {
   }
   const next = bonds[tier + 1],
     p = u.progress
-  const recent = u.workouts.slice().sort((a, b) => b.date.localeCompare(a.date))[0]
+  const v = fireside(u)
+  const unlockedForm = formFor(p.days)
+  const shown = tab === 1 ? (selected ?? unlockedForm) : u.dragon.form
+  const locked = shown > unlockedForm
   const active = trick ? tricks[trick.i] : null
-  const dialog =
-    active?.[3] ||
-    (recent
-      ? recent.date === u.today
-        ? 'Another day together!'
-        : 'I remember ' + recent.items[0].name.toLowerCase() + '.'
-      : 'Where shall we go?')
+  const dialog = active?.[3] || (tab === 1 && locked ? 'One day…' : v.reply)
   const available = tricks.slice(0, Math.min(5, tier + 2))
   function save(follow) {
-    send('companion', { name: draft.trim(), hue: color, follow }, () => {
+    send('companion', { name: draft.trim(), hue: color, follow, form: selected }, () => {
       setTab(0)
       perform(0)
       document.querySelector('dialog')?.scrollTo(0, 0)
@@ -142,7 +141,7 @@ export function Companion() {
           aria-label={'Pet ' + name}
           onClick={() => perform(0)}
         >
-          <Drake pose={active?.[2]} hue={tab === 1 ? color : hue} />
+          <Drake form={shown} pose={active?.[2]} hue={tab === 1 ? color : hue} />
         </button>
         {trick && (
           <div key={'fx' + trick.id} className="trickArt" aria-hidden>
@@ -163,7 +162,7 @@ export function Companion() {
         )}
         <div className="denName">
           <h2>{name}</h2>
-          <strong>{bonds[tier].name}</strong>
+          <strong>{forms[shown].name}</strong>
         </div>
       </div>
       <div className="tricks">
@@ -193,6 +192,21 @@ export function Companion() {
           ) : (
             <small>Every bond milestone reached.</small>
           )}
+          <button className="inspect nextForm" onClick={() => setTab(1)}>
+            <span>
+              <strong>
+                {forms[unlockedForm + 1]
+                  ? 'Next form · ' + forms[unlockedForm + 1].name
+                  : 'All three forms earned'}
+              </strong>
+              <small>
+                {forms[unlockedForm + 1]
+                  ? 'At ' + forms[unlockedForm + 1].days + ' training days · Preview'
+                  : 'Choose a form and scale color'}
+              </small>
+            </span>
+            <img className="east" width="13" src="/art/arrow.webp" alt="" />
+          </button>
           {u.gear.pet && (
             <Button
               plain
@@ -202,12 +216,45 @@ export function Companion() {
             </Button>
           )}
           <div className="spread">
-            <Link onClick={() => open('growth')}>{u.name}’s traits</Link>
+            <Link onClick={() => open('growth', { tab: 0 })}>{u.name}’s traits</Link>
             <Link onClick={() => setTab(2)}>Bond history</Link>
           </div>
         </>
       ) : tab === 1 ? (
         <>
+          <div className="forms">
+            {forms.map((form, i) => (
+              <button
+                key={form.name}
+                aria-pressed={i === shown}
+                onClick={() => {
+                  setForm(i)
+                  perform(i === 0 ? 0 : 2)
+                }}
+              >
+                <Drake form={i} hue={color} />
+                <strong>{form.name}</strong>
+                <small>{i > unlockedForm ? form.days + ' days' : 'Earned'}</small>
+              </button>
+            ))}
+          </div>
+          <div className="spread">
+            <small>
+              {locked
+                ? 'Preview · ' +
+                  (forms[shown].days - p.days) +
+                  ' more training ' +
+                  (forms[shown].days - p.days === 1 ? 'day' : 'days')
+                : selected === null
+                  ? 'Grows automatically'
+                  : 'Keep this form'}
+            </small>
+            {selected !== null && (
+              <button className="link" onClick={() => setForm(null)}>
+                Auto grow
+              </button>
+            )}
+          </div>
           <Field label="Companion name" value={draft} set={setName} maxLength={16} />
           <div className="scales">
             {scales.map((scale) => {
@@ -219,7 +266,7 @@ export function Companion() {
                   aria-pressed={scale.hue === color}
                   onClick={() => setColor(scale.hue)}
                 >
-                  <Drake hue={scale.hue} />
+                  <Drake form={shown} hue={scale.hue} />
                   <strong>{scale.name}</strong>
                   {!unlocked && (
                     <small>
@@ -230,7 +277,7 @@ export function Companion() {
               )
             })}
           </div>
-          <Button disabled={!draft.trim() || busy} onClick={() => save(false)}>
+          <Button disabled={!draft.trim() || busy || locked} onClick={() => save(false)}>
             Save companion
           </Button>
         </>

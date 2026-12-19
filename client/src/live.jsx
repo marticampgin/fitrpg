@@ -37,7 +37,7 @@ function Yard({ children, pose = 'idle', action }) {
       <Motes n={12} />
       <div className="partners">
         <Character player={{ ...u, gear: { ...u.gear, pet: null } }} action={action} />
-        <Drake pose={pose} hue={u.dragon?.hue} />
+        <Drake form={u.dragon.form} pose={pose} hue={u.dragon?.hue} />
       </div>
       <div>{children}</div>
     </div>
@@ -48,13 +48,13 @@ function coverage(moves) {
   return { done: sets.filter((s) => s.done).length, total: sets.length }
 }
 export function LiveChip() {
-  const { session: s, open } = useApp()
+  const { session: s, open, u } = useApp()
   const now = useTime(s.since !== null)
   const time = elapsed(s, now)
   const resting = s.until > time
   return (
     <button className="liveChip pixel" aria-label="Return to live workout" onClick={() => open('live')}>
-      <Drake pose={resting ? 'sleep' : 'idle'} />
+      <Drake form={u.dragon.form} hue={u.dragon.hue} pose={resting ? 'sleep' : 'idle'} />
       <span>{s.review ? 'Review' : s.since === null ? 'Paused' : resting ? 'Rest' : 'Live'}</span>
       <strong>{clock(resting ? Math.ceil((s.until - time) / 1000) * 1000 : time)}</strong>
       <img src="/art/arrow.webp" width="13" className="east" alt="" />

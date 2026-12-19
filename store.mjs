@@ -1,3 +1,4 @@
+import { appearance, formFor, rankFor } from './client/src/evolution.js'
 import { signature, scenes } from './client/src/techniques.js'
 import { companion, scales, canWear } from './client/src/bond.js'
 import { DatabaseSync } from 'node:sqlite'
@@ -215,6 +216,7 @@ export function createStore(path) {
         handle,
         dyes,
         crests,
+        look: appearance(p, member.look),
         perk: p.perks.includes(member.perk) ? member.perk : null,
         title: p.titles.includes(title) ? title : 'Wanderer',
         gear: Object.fromEntries(Object.entries(gear).filter(([, id]) => p.owned.includes(id))),
@@ -346,6 +348,16 @@ export function createStore(path) {
         u.workouts = [w, ...u.workouts.filter((w) => w.id !== id)]
         break
       }
+      case 'look': {
+        if (b.follow === true) delete u.look
+        else {
+          const track = choose(b.track, [0, 1, 2])
+          const rank = choose(b.rank, [0, 1, 2, 3, 4])
+          assert(rank <= rankFor(s.progress.attributes[track]), 'Train more days to wear this look.')
+          u.look = { track, rank }
+        }
+        break
+      }
       case 'camp':
         u.scene = choose(b.scene, Object.keys(scenes))
         assert(
@@ -358,7 +370,9 @@ export function createStore(path) {
       case 'companion': {
         const color = scales.find((t) => t.hue === b.hue)
         assert(color && canWear(s.progress, color), 'This scale color is still locked.')
-        u.dragon = { name: string(b.name, 16), hue: b.hue }
+        const form = b.form === undefined ? (u.dragon?.form ?? null) : choose(b.form, [null, 0, 1, 2])
+        assert(form === null || form <= formFor(s.progress.days), 'This form is still locked.')
+        u.dragon = { name: string(b.name, 16), hue: b.hue, form }
         if (b.follow === true) delete u.gear.pet
         break
       }
