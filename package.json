@@ -1,0 +1,42 @@
+{
+  "name": "waybound",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test",
+    "dev": "node server.mjs",
+    "build": "vite build",
+    "start": "node server.mjs --prod"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marticampgin/fitrpg.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/marticampgin/fitrpg/issues"
+  },
+  "homepage": "https://github.com/marticampgin/fitrpg#readme",
+  "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@fontsource-variable/source-sans-3": "^5.3.2",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "express": "^5.3.0",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "@playwright/test": "^1.66.1",
+    "@vitejs/plugin-react": "^6.3.1",
+    "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.4"
+  }
+}
