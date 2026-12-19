@@ -62,7 +62,9 @@ test('a session can have several loads and one training day', () => {
   assert.equal(metrics.find((m) => m.key === 'load').best.value, 360)
   assert.equal(metrics.find((m) => m.key === 'weight').best.value, 25)
   assert.equal(metrics.find((m) => m.key === 'best').best.value, 8)
-  assert.equal(exposure(rows).find((m) => m.name === 'Arms').score, 1)
+  // Splitting the bench press at a weight change still trains one secondary group once.
+  assert.equal(exposure(rows).find((m) => m.name === 'Arms').score, 0.5)
+  assert.equal(exposure([...rows, rows[0]]).find((m) => m.name === 'Arms').score, 1)
   assert.equal(axis(0.05) < 1, true)
 })
 test('pace uses only paired data and faster is better', () => {

@@ -3,13 +3,16 @@ import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
 import { Growth } from './growth'
 import { Context, Camp, Character, Icon, Button, useApp } from './ui'
-import { Training, Log, WorkoutDay } from './training'
+import { LiveChip } from './live'
+import { readSession } from './session'
+import { Training, Log, WorkoutDay, LiveWorkout } from './training'
 import { Clan, Social } from './clan'
 import { Collection, Profile, Challenges } from './journey'
 import './style.css'
 import './panels.css'
 import './pixel.css'
 import './digest.css'
+import './session.css'
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 export async function request(action, data = {}) {
@@ -98,6 +101,30 @@ function App() {
     [error, setError] = useState(''),
     [toast, setToast] = useState(''),
     [busy, setBusy] = useState(false)
+  const [session, setSession] = useState(null)
+  function updateSession(next) {
+    setSession(next)
+    try {
+      const key = 'way-live-v1-' + u.id
+      if (next) localStorage.setItem(key, JSON.stringify(next))
+      else localStorage.removeItem(key)
+    } catch {
+      notify('Device storage unavailable. Keep this tab open.')
+    }
+  }
+  useEffect(() => {
+    if (!u) {
+      setSession(null)
+      return
+    }
+    const reload = () => setSession(readSession(u))
+    reload()
+    function syncLive(e) {
+      if (e.key === 'way-live-v1-' + u.id) reload()
+    }
+    window.addEventListener('storage', syncLive)
+    return () => window.removeEventListener('storage', syncLive)
+  }, [u?.id])
   const timer = useRef(),
     generation = useRef(0),
     working = useRef(false)
@@ -186,6 +213,7 @@ function App() {
     {
       growth: Growth,
       log: Log,
+      live: LiveWorkout,
       day: WorkoutDay,
       backpack: Collection,
       quest: Challenges,
@@ -196,12 +224,28 @@ function App() {
     }[modal?.type] || Profile
   return (
     <Context.Provider
-      value={{ u, page, go, open, close, modal, send, request, busy, error, setError, notify }}
+      value={{
+        u,
+        session,
+        updateSession,
+        page,
+        go,
+        open,
+        close,
+        modal,
+        send,
+        request,
+        busy,
+        error,
+        setError,
+        notify,
+      }}
     >
       <Header />
       <main key={page}>
         <View />
       </main>
+      {session && !modal && <LiveChip />}
       {modal && <Panel key={modal.type + (modal.repeatId || '')} />}
       {toast && (
         <div role="status" className="toast">

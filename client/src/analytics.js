@@ -143,7 +143,7 @@ export function exposure(list) {
   return groups
     .map((name) => {
       const matches = list
-        .flatMap((w) => w.items)
+        .flatMap((w) => [...new Map(w.items.map((a) => [a.name, a])).values()])
         .filter((a) => name === a.primary || name === a.secondary)
       const primary = matches.filter((a) => a.primary === name).length
       const secondary = matches.length - primary
@@ -184,6 +184,7 @@ export function performance(list, name) {
         },
       ]
     })
+    .reverse()
     .sort((a, b) => a.date.localeCompare(b.date))
   return [
     { label: 'Best set', key: 'best', format: (n) => pretty(n) + ' reps', unit: 'reps' },

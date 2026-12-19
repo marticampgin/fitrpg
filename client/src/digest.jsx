@@ -116,8 +116,8 @@ function Muscles({ data }) {
     <div className="stack anatomy">
       <h3>Muscle exposure</h3>
       <small>
-        Each exercise adds 1 point for its primary muscle group and ½ for its secondary group. This
-        estimates exposure only.
+        Each distinct exercise per workout adds 1 point for its primary muscle group and ½ for its
+        secondary group. This estimates exposure only.
       </small>
       {rows.map((r) => (
         <details key={r.name}>
@@ -404,7 +404,7 @@ function Volume({ data, period, index, select, metric, choose, History }) {
   )
 }
 export function TrainingView({ History }) {
-  const { u, open, send } = useApp()
+  const { u, open, send, session } = useApp()
   const [period, setPeriod] = useState(0),
     [offset, setOffset] = useState(0),
     [tab, setTab] = useState(0)
@@ -432,6 +432,14 @@ export function TrainingView({ History }) {
     <div className="page wrap training">
       <div className="spread">
         <h2>Training</h2>
+        <button
+          aria-label={session ? 'Resume live workout' : 'Train now'}
+          className="quickLive pixel"
+          onClick={() => open('live')}
+        >
+          <i />
+          {session ? 'Resume' : 'Train now'}
+        </button>
         <Button small onClick={() => open('log')}>
           <span aria-hidden>+</span> Log workout
         </Button>

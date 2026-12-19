@@ -1,3 +1,4 @@
+import { Live } from './live'
 import { newRecords } from './analytics'
 import { TrainingView } from './digest'
 import { useEffect, useRef, useState } from 'react'
@@ -143,6 +144,9 @@ function ExerciseEditor({ a, change, remove }) {
       </div>
     </div>
   )
+}
+export function LiveWorkout() {
+  return <Live Picker={Picker} />
 }
 function Picker({ add }) {
   const [query, search] = useState(''),
@@ -315,15 +319,15 @@ function Roulette({ start }) {
   )
 }
 export function Log() {
-  const { u, open, modal, send, request, setError, error, busy } = useApp()
+  const { u, open, modal, send, request, setError, error, busy, session, updateSession } = useApp()
   const { edit } = modal
-  const [id, setId] = useState(() => edit?.id || crypto.randomUUID()),
+  const [id, setId] = useState(() => edit?.id || modal.id || crypto.randomUUID()),
     [stage, setStage] = useState(edit || modal.items ? 'review' : 'describe')
   const [text, setText] = useState(''),
-    [name, setName] = useState(edit?.name || ''),
+    [name, setName] = useState(edit?.name || modal.name || ''),
     [items, setItems] = useState(edit?.items || modal.items || []),
     [date, setDate] = useState(edit?.date || modal.date || u.today),
-    [mins, setMins] = useState(edit?.minutes || 0),
+    [mins, setMins] = useState(edit?.minutes || modal.mins || 0),
     [shared, setShared] = useState(edit?.shared || false)
   const [listening, setListening] = useState(false),
     [thinking, setThinking] = useState(false),
@@ -346,7 +350,7 @@ export function Log() {
     [],
   )
   useEffect(() => {
-    if (!edit && (items.length || text))
+    if (!edit && !modal.live && (items.length || text))
       try {
         sessionStorage.setItem(key, JSON.stringify({ id, name, items, date, mins, text }))
       } catch {}
@@ -415,7 +419,8 @@ export function Log() {
       edit ? 'edit' : 'log',
       { id, date, items, minutes: mins, shared, name: title, repeat },
       (next) => {
-        if (!edit)
+        if (modal.live) updateSession(null)
+        else if (!edit)
           try {
             sessionStorage.removeItem(key)
           } catch {}
@@ -455,6 +460,11 @@ export function Log() {
     >
       {stage === 'describe' && (
         <>
+          <button className="startLive" onClick={() => open('live')}>
+            <Icon id="art/dumbbell" size={30} />
+            {session ? 'Resume live workout' : 'Start live workout'}
+            <img src="/art/arrow.webp" className="east" width="13" alt="" />
+          </button>
           <Tabs
             options={[
               <>
@@ -557,6 +567,21 @@ export function Log() {
               <RotateCcw size={18} />
               Repeat today
             </Button>
+          )}
+          {modal.live && (
+            <>
+              <div className="spread">
+                <strong>
+                  {modal.skipped ? modal.skipped + ' unfinished sets excluded' : 'All sets complete'}
+                </strong>
+                <button className="link" onClick={() => open('live')}>
+                  Back to session
+                </button>
+              </div>
+              <small>
+                Clock paused. Only completed sets are included. Check the duration before saving.
+              </small>
+            </>
           )}
           {text && <p className="transcript">“{text}”</p>}
           <Field
