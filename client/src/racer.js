@@ -289,7 +289,8 @@ export function racer({ head, shape, ball, group, has }) {
       const flick = Math.max(0, Math.sin(t * 1.76 + s * 0.41)) ** 28
       ear.rotation.z = 0.062 - 0.112 * flick - 0.288 * nap + 0.164 * hello - 0.394 * rise
       ear.rotation.x = 0.064 * Math.sin(t * 3.2 + s) + 0.097 * bite
-      eye.scale.y = blink || nap > 0.3 ? 0.079 : 1
+      const lid = 1 - T.MathUtils.smoothstep(Math.abs(blink - 0.083), 0.018, 0.083)
+      eye.scale.y = 1 - 0.921 * Math.max(lid, T.MathUtils.smoothstep(nap, 0.13, 0.69))
       brow.position.y = 0.16 + hello * 0.069 - lift * 0.034
     }
     mouth.scale.y = 1.077 + hello * 0.39 - bite * 0.77

@@ -8,30 +8,95 @@ export function celPaint(color) {
     uniforms: { swatch: { value: new T.Color(color).convertLinearToSRGB() } },
     vertexShader: `
       varying vec3 surface;
+      #ifdef USE_COLOR
+      varying vec3 pigment;
+      #endif
       void main() {
+        #ifdef USE_COLOR
+        pigment=color;
+        #endif
         vec4 point=modelViewMatrix*vec4(position,1.);
         surface=point.xyz;
         gl_Position=projectionMatrix*point;
       }`,
     fragmentShader: `
       varying vec3 surface;
+      #ifdef USE_COLOR
+      varying vec3 pigment;
+      #else
       uniform vec3 swatch;
+      #endif
       void main(){
+        #ifdef USE_COLOR
+        vec3 swatch=pigment;
+        #endif
         vec3 n=normalize(cross(dFdx(surface),dFdy(surface)));
         float key=dot(n,vec3(-.44,.68,.59));
-        float shade=key<-.18?.60:key<.21?.32:key<.5?.13:0.;
+        // Short ramps keep the ink bands without a one-frame colour pop on turns.
+        float shade=.60-.28*smoothstep(-.28,-.08,key)
+                       -.19*smoothstep(.12,.30,key)-.13*smoothstep(.42,.58,key);
         vec3 col=mix(swatch,vec3(.15,.017,.155),shade);
-        if(key>.8)col+=swatch*vec3(.08,.035,.004);
+        col+=swatch*vec3(.08,.035,.004)*smoothstep(.72,.88,key);
         gl_FragColor=vec4(sRGBTransferEOTF(vec4(col,1.)).rgb,1.);
       }`,
   })
 }
 
+// Bake only rigid, solid-colour parts into the local space of their joint.
+// No vertices cross a joint, so the pose and its attachment points stay live.
+export function batchPaintedParts(root) {
+  const groups = []
+  root.traverse((node) => {
+    if (node.isGroup) groups.push(node)
+  })
+  const paint = celPaint('#fff')
+  paint.vertexColors = true
+  const p = new T.Vector3()
+  for (const group of groups) {
+    const fixed = group.children.filter(
+      (mesh) =>
+        mesh.isMesh &&
+        mesh.visible &&
+        !mesh.children.length &&
+        !mesh.userData.animated &&
+        mesh.material.uniforms?.swatch,
+    )
+    if (fixed.length < 2) continue
+    let count = 0
+    for (const mesh of fixed) count += mesh.geometry.attributes.position.count
+    const points = new Float32Array(count * 3)
+    const colors = new Float32Array(count * 3)
+    const indices = []
+    let cursor = 0
+    for (const mesh of fixed) {
+      mesh.updateMatrix()
+      const { attributes, index } = mesh.geometry
+      const position = attributes.position
+      for (let i = 0; i < position.count; i++) {
+        const offset = 3 * (cursor + i)
+        p.fromBufferAttribute(position, i).applyMatrix4(mesh.matrix).toArray(points, offset)
+        mesh.material.uniforms.swatch.value.toArray(colors, offset)
+      }
+      const n = index ? index.count : position.count
+      for (let i = 0; i < n; i++) indices.push(cursor + (index ? index.getX(i) : i))
+      cursor += position.count
+      group.remove(mesh)
+    }
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.BufferAttribute(points, 3))
+    geo.setAttribute('color', new T.BufferAttribute(colors, 3))
+    geo.setIndex(indices)
+    group.add(new T.Mesh(geo, paint))
+  }
+}
+
+export const pixelGrid = (racerMode) => (racerMode ? 352 : 190)
+
 // Ink the whole posed figure in a single pass so the silhouette follows all
 // joints and equipment. Depth separates overlapping pieces of the same colour.
 export function inkPass(renderer, look, racerMode = false) {
   const painted = racerMode && look === 'pixel'
-  const size = painted ? 352 : look === 'pixel' ? 190 : 670
+  const size = look === 'pixel' ? pixelGrid(racerMode) : 670
   const target = new T.WebGLRenderTarget(size, size, {
     samples: painted ? 4 : 0,
     minFilter: T.NearestFilter,

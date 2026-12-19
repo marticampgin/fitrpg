@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Vector3, Matrix4 } from 'three'
 import { makeToy } from '../client/src/toy.js'
+import { durations, playback, sampleMotion } from '../client/src/pal-motion.js'
 import { starter } from '../client/src/closet.js'
 
 // Only the ground-shadow texture needs a 2D context for the raccoon.
@@ -108,4 +109,65 @@ test('Both wing roots stay fixed against the back across poses, turns and builds
   }
   assert.equal(samples, 504)
   assert.ok(furthest < 1, 'Visible clothing or limb outside frame at ' + furthest)
+})
+
+test('The skater and the deck move continuously through every action and landing', (t) => {
+  stubShadowCanvas(t)
+  const previous = new Map()
+  let mode, frame
+  const inspect = {
+    setRenderTarget() {},
+    render(scene) {
+      if (!scene.isScene) return
+      scene.updateMatrixWorld(true)
+      const pivot = scene.getObjectByName('torso').parent.parent
+      for (const name of ['left-wrist', 'right-wrist', 'left-shoe', 'right-shoe', 'deck']) {
+        const node = scene.getObjectByName(name)
+        const before = previous.get(name)
+        if (before) {
+          const displacement = before.position.distanceTo(node.position)
+          const rotation = before.rotation.angleTo(node.quaternion)
+          const label = mode + ' frame ' + frame + ' ' + name
+          assert.ok(displacement < 0.15, label + ' moved ' + displacement)
+          assert.ok(rotation < 0.31, label + ' turned ' + rotation)
+        }
+        previous.set(name, { position: node.position.clone(), rotation: node.quaternion.clone() })
+      }
+      const snack = scene.getObjectByName('snack')
+      if (snack.visible) {
+        const center = pivot.worldToLocal(snack.getWorldPosition(new Vector3()))
+        const paw = scene.getObjectByName('right-wrist').position
+        assert.ok(center.distanceTo(paw) < 0.17 + 0.17 * snack.scale.x)
+      }
+    },
+  }
+  const toy = makeToy(null, { kind: 'raccoon', finish: 'pixel', gear: [...starter, 'wings'] }, inspect)
+  t.after(() => toy.dispose())
+  for (const [kind, duration] of Object.entries(durations)) {
+    mode = kind
+    previous.clear()
+    for (frame = 0; frame <= Math.ceil(60 * duration); frame++)
+      toy.pose(1.59 + frame / 60, mode, frame / 60, 0.166, duration)
+  }
+})
+
+test('Interruptions preserve the displayed pose and reduced motion holds the requested frame', () => {
+  for (const [from, duration] of Object.entries(durations)) {
+    for (const to of Object.keys(durations)) {
+      const sample = playback()
+      const now = Math.round(duration * 581)
+      const start = sample({ kind: from, at: 0 }, now)
+      const action = { kind: to, at: now }
+      const transition = sample(action, now)
+      for (const key in start) {
+        const delta = transition[key] - start[key]
+        assert.ok(
+          Math.abs(key === 'turn' ? delta - Math.round(delta) : delta) < 1e-8,
+          from + ' to ' + to + ' jumped on ' + key,
+        )
+      }
+      assert.deepEqual(sample(action, now + 950), sampleMotion(to, 0.95))
+      assert.deepEqual(sample(action, now + 1011, true), sample(action, now + 9000, true))
+    }
+  }
 })

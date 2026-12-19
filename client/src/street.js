@@ -525,20 +525,28 @@ export function streetKit({ ball, line, shape, group, hoop, head, torso, gear, r
     }
   }
   const deck = group(root, 0, 0.062, 0.026)
+  deck.name = 'deck'
+  const top = {
+    length: 1.798,
+    width: kind === 'raccoon' ? 0.718 : 0.664,
+    thickness: 0.068,
+    offset: 0.004,
+    kick: kind === 'raccoon' ? 0.951 : 3.2,
+  }
+  deck.userData.top = top
   if (has('deck')) {
     const board = group(deck)
     board.rotation.y = 0
     for (const [color, y] of [
-      [ink, 0.004],
+      [ink, top.offset],
       ['#ffbb10', -0.043],
       [ink, -0.094],
     ]) {
       const geo = new T.SphereGeometry(1, 48, 20)
       const pos = geo.attributes.position
-      for (let i = 0; i < pos.count; i++)
-        pos.setY(i, pos.getY(i) + Math.pow(pos.getX(i), 8) * (kind === 'raccoon' ? 0.951 : 3.2))
+      for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + Math.pow(pos.getX(i), 8) * top.kick)
       geo.computeVertexNormals()
-      shape(board, geo, 0, y, 0, 1.798, 0.068, kind === 'raccoon' ? 0.718 : 0.664, color)
+      shape(board, geo, 0, y, 0, top.length, top.thickness, top.width, color)
     }
     const mark = new T.Shape()
     ;[

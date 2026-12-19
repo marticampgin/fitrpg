@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WebGLRenderer } from 'three'
+import { durations, playback } from './pal-motion'
+import { pixelGrid } from './ink'
 import { makeToy } from './toy'
 import { good, starter } from './closet'
 import { Heart, Star, Snowflake, Sparkle, Flower } from 'lucide-react'
@@ -47,16 +49,6 @@ function faceFront(yaw) {
   const turn = 2 * Math.PI
   return homeAngle + Math.round((yaw - homeAngle) / turn) * turn
 }
-const timed = {
-  spin: 2.48,
-  run: 3.75,
-  flex: 3.7,
-  stretch: 4.15,
-  rest: 5,
-  jump: 2.55,
-  hello: 2.08,
-  eat: 2.38,
-}
 export const move = (kind) => ({ kind, at: performance.now() })
 export function Toy({
   pal,
@@ -73,6 +65,7 @@ export function Toy({
     pan = useRef(null)
   const anim = useRef(null),
     touch = useRef(0)
+  const [sample] = useState(playback)
   const [fallback, fail] = useState(false)
   const look = pal || { kind: 'raccoon', name: 'Riff', gear: starter }
   const key =
@@ -98,11 +91,23 @@ export function Toy({
     }
     const r = new WebGLRenderer({ canvas: c, context, alpha: true, antialias: true })
     renderer.current = r
+    return () => {
+      r.dispose()
+      r.forceContextLoss()
+      renderer.current = null
+    }
+  }, [])
+  useLayoutEffect(() => {
+    const c = ref.current,
+      r = renderer.current
+    if (!r) return
     const resize = () => {
-      const size = Math.min(
-        860,
-        Math.max(180, Math.round(c.clientWidth * Math.max(1.65, devicePixelRatio))),
-      )
+      // Resolve the ink shader on its native grid. CSS enlarges whole
+      // pixels once instead of resampling through a second irregular grid.
+      const size =
+        look.finish === 'pixel'
+          ? pixelGrid(look.kind === 'raccoon')
+          : Math.min(860, Math.max(180, Math.round(c.clientWidth * Math.max(1.65, devicePixelRatio))))
       if (c.width !== size || c.height !== size) {
         r.setSize(size, size, false)
         c.dispatchEvent(new Event('redraw'))
@@ -111,13 +116,8 @@ export function Toy({
     const ro = new ResizeObserver(resize)
     ro.observe(c)
     resize()
-    return () => {
-      ro.disconnect()
-      r.dispose()
-      r.forceContextLoss()
-      renderer.current = null
-    }
-  }, [])
+    return () => ro.disconnect()
+  }, [look.kind, look.finish])
   useLayoutEffect(() => {
     if (!renderer.current) return
     const toy = makeToy(ref.current, look, renderer.current)
@@ -146,12 +146,13 @@ export function Toy({
     })
     view.observe(ref.current)
     function tick(now) {
+      id = null
       if (document.hidden || hidden || !model.current) return
       const a = angle.current
       const still = reduce.matches
-      const ms = now - last
-      const wait = pan.current || anim.current || Math.abs(a.target - a.value) > 0.002 ? 15 : 32
-      if (ms >= wait || last === 0 || still) {
+      const ms = last ? now - last : 1000 / 60
+      const moving = pan.current || anim.current || Math.abs(a.target - a.value) > 0.002
+      if (moving || !passive || ms >= 32 || !last || still) {
         last = now
         if (now > next && !pan.current && !passive && !paused && !still) {
           if (!anim.current && Math.abs(Math.sin(a.target / 2)) < 0.24)
@@ -160,8 +161,8 @@ export function Toy({
         }
         const ac = anim.current
         const elapsed = ac ? (now - ac.at) / 1000 : 0
-        const duration = timed[ac?.kind] || 2
-        if (elapsed > duration) anim.current = null
+        const duration = durations[ac?.kind] || 3
+        if (!still && elapsed > duration) anim.current = null
         a.value += (a.target - a.value) * (still ? 1 : 1 - Math.exp(-Math.min(ms, 60) * 0.024))
         const kind = anim.current?.kind || 'idle'
         ref.current.dataset.pose = kind
@@ -171,14 +172,13 @@ export function Toy({
           still ? (kind === 'jump' ? 1.18 : 0.65) : Math.max(0, elapsed),
           a.value,
           duration,
+          sample(anim.current, now, still),
         )
       }
       if (!paused && !still) id = requestAnimationFrame(tick)
     }
     function wake() {
-      cancelAnimationFrame(id)
-      last = 0
-      id = requestAnimationFrame(tick)
+      if (id == null) id = requestAnimationFrame(tick)
     }
     const canvas = ref.current
     canvas.addEventListener('redraw', wake)
@@ -192,7 +192,7 @@ export function Toy({
       document.removeEventListener('visibilitychange', wake)
       reduce.removeEventListener('change', wake)
     }
-  }, [key, paused, passive, habit, action])
+  }, [key, paused, passive, habit, action, sample])
   const redraw = () => ref.current.dispatchEvent(new Event('redraw'))
   function greet() {
     const cycle = habit === 'hello' ? ['hello', 'jump', 'rest'] : ['hello', habit, 'jump', 'rest']

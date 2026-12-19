@@ -1,6 +1,7 @@
+import { durations, sampleMotion } from './pal-motion.js'
 import { skaterLeg, skaterArm } from './stance.js'
 import { racer } from './racer.js'
-import { celPaint, inkPass } from './ink.js'
+import { batchPaintedParts, celPaint, inkPass } from './ink.js'
 import { streetKit } from './street.js'
 import * as T from 'three'
 const pi = Math.PI,
@@ -153,6 +154,9 @@ export function makeToy(canvas, look, shared) {
     const path = new T.CatmullRomCurve3(curve.map((a) => new T.Vector3(...a)))
     const geo = new T.TubeGeometry(path, 18, 0.305, 9, false)
     if (racerMode) {
+      // Close the root of the tapered tube even when the tail swings
+      // out from behind a narrow, unjacketed torso.
+      ball(tail, 0, 0, 0.076, 0.252, 0.248, 0.251, tip)
       // Assign whole faces to a ring, avoiding interpolated colours at boundaries.
       const indicesPerRing = geo.parameters.radialSegments * 6
       const shades = [tip, '#ce887a', tip, '#e7a48a', tip, '#e6a18b', tip]
@@ -395,6 +399,7 @@ export function makeToy(canvas, look, shared) {
           group,
           ball,
           line,
+          shape,
           shell: kit.shell,
           has,
           shirt,
@@ -410,7 +415,7 @@ export function makeToy(canvas, look, shared) {
     arm.scale.z *= 1 + power * 0.182 - lean * 0.09
     const shoe = racerMode ? group(pivot) : group(leg, 0, -0.364, 0.086)
     const solve = racerMode
-      ? skaterLeg({ pivot, shoe, ball, group, line, shell: kit.shell, s, power, lean })
+      ? skaterLeg({ pivot, shoe, ball, group, line, shape, shell: kit.shell, s, power, lean })
       : null
     const sneakers = has('sneaks') || has('jam')
     kit.dress(arm, shoe, s)
@@ -494,6 +499,7 @@ export function makeToy(canvas, look, shared) {
   }
   const halo = hoop(head, 0, 1.19, 0, 0.64, 0.04, '#ffd353')
   halo.visible = has('halo')
+  halo.userData.animated = true
   if (has('phones')) {
     for (let s of [-1, 1]) {
       ball(head, s * 1.196, -0.05, -0.03, 0.185, 0.375, 0.327, '#312249')
@@ -584,6 +590,7 @@ export function makeToy(canvas, look, shared) {
     }
   }
   const food = group(hips, 0, 0.042, 1)
+  food.name = 'snack'
   ball(food, 0, 0, 0, 0.211, 0.202, 0.193, '#ff314c')
   ball(food, 0.086, 0.211, 0, 0.12, 0.063, 0.065, '#68bd42').rotation.z = 0.5
   line(
@@ -604,66 +611,79 @@ export function makeToy(canvas, look, shared) {
     weights.push(bar)
   }
 
-  function pose(t, mode = 'idle', sec = 0, yaw = 0, duration = 3) {
-    // Ease into/out of each action. All joints use this one sampled phase.
-    const wave = Math.max(0, Math.min(1, sec * 3.1, (duration - sec) * 3.1))
-    const ease = wave * wave * (3 - 2 * wave)
-    const action = (name) => (mode === name ? ease : 0)
-    const spin = action('spin')
-    const run = action('run'),
-      jump = action('jump') + spin,
-      nap = action('rest')
-    const flex = action('flex'),
-      stretch = action('stretch'),
-      hello = action('hello'),
-      eat = action('eat')
-    const speed = sec * 10,
-      swing = run * sin(speed),
-      bend = stretch * sin(sec * 3.1)
-    const phase = sec * 5.25
-    const push = jump * Math.max(0, spin ? cos(((sec - 0.65) * pi) / 0.56) : -cos(phase))
-    const rise =
-      jump *
-      Math.max(0, spin ? -cos(((sec - 0.65) * pi) / 0.56) : cos(phase)) *
-      (racerMode ? 0.245 : 0.301)
-    const air = rise + Math.abs(swing) * 0.056
-    const lift = flex * (0.48 - 0.48 * cos(sec * 5.5))
-    const bite = eat * (0.5 - 0.5 * cos(sec * 6))
+  if (racerMode && look.finish === 'pixel') batchPaintedParts(root)
+
+  function pose(
+    t,
+    mode = 'idle',
+    sec = 0,
+    yaw = 0,
+    duration = durations[mode] || 3,
+    motion = sampleMotion(mode, sec, duration),
+  ) {
+    const {
+      ease,
+      jump,
+      run,
+      nap,
+      flex,
+      stretch,
+      hello,
+      eat,
+      swing,
+      bend,
+      turn,
+      push,
+      spring,
+      lift,
+      bite,
+      sit,
+      board,
+      step,
+      wave,
+    } = motion
+    const rise = spring * (racerMode ? 0.264 : 0.301)
+    const air = rise + (racerMode && ride ? 0 : 0.055 * swing * swing)
     const breath = sin(t * 3.2)
-    const stand = ride && racerMode ? 1 - Math.max(jump, run, nap, stretch) : 0
-    kit.pose({ t, blink: t % 3.73 < 0.134, nap, hello, jump, bite, air })
+    const stand = ride && racerMode ? 1 - board : 0
+    const blink = t % 3.73
+    kit.pose({ t, blink: blink < 0.134, nap, hello, jump, bite, air })
     if (racerMode && ride) {
       const deck = kit.deck
-      deck.position.x = 0.682 * stand
-      deck.position.z = 0.026 - 0.552 * stand
-      deck.position.y = 0.079 + air + 0.144 * stand
+      deck.position.x = 0.682 * stand - 0.42 * run
+      deck.position.z = 0.026 - 0.552 * stand - 0.076 * run
       deck.rotation.order = 'YXZ'
-      deck.rotation.y = -1.028 * stand
+      deck.rotation.y = -1.028 * stand - 1.31 * run
       deck.rotation.z = 0.391 * stand
       deck.scale.setScalar(0.927 - 0.245 * stand)
+      // Keep the low wheels on the floor while the rider rocks the board.
+      const tilt = deck.rotation.z
+      deck.position.y = -0.282 + air + deck.scale.y * (1.104 * sin(tilt) + 0.194 * cos(tilt) + 0.191)
     }
-    const turn = T.MathUtils.smoothstep(sec, 0.67, 1.763)
-    pivot.rotation.y = yaw + (spin ? 2 * pi * turn : 0)
+    pivot.rotation.y = yaw + 2 * pi * turn
     pivot.rotation.z = ride ? rise * 0.48 : 0
     hips.position.y =
-      (racerMode ? 1.677 - 0.032 * stand - 0.09 * agile : 0.987) +
+      (racerMode ? 1.677 - 0.032 * stand - 0.09 * agile * (1 - sit) : 0.987) +
       air +
       (ride ? 0.139 : 0) +
-      0.015 * breath -
-      nap * (racerMode ? 0.719 : 0.24) -
-      push * 0.099
+      0.015 * breath * (1 - sit) -
+      (racerMode ? (ride ? 1.27 : 1.291) * sit : 0.24 * nap) -
+      push * (racerMode ? 0.214 : 0.099) -
+      (racerMode && ride ? 0.161 * run + 0.048 * step : 0)
     hips.rotation.y =
       (ride ? (racerMode ? -0.061 : -0.18) : 0) + (racerMode ? 0.052 : 0.09) * sin(t * 2) * (1 - ease)
     hips.position.x =
-      (ride ? (racerMode ? 0.032 : 0.048) : 0.023) * sin(t * 3.2) * (1 - ease) - stand * 0.216
+      (ride ? (racerMode ? 0.032 : 0.048) : 0.023) * sin(t * 3.2) * (1 - ease) -
+      stand * 0.216 -
+      (racerMode && ride ? 0.208 * run : 0)
     hips.position.z = 0
     torso.rotation.x =
       0.108 * stand +
       0.053 * agile +
       0.1 * run +
-      0.19 * nap +
+      (racerMode ? 0.054 : 0.19) * nap +
       0.024 * breath +
-      0.07 * push -
+      0.145 * push -
       0.067 * lift
     torso.rotation.z = -0.06 * stand + 0.043 * sin(2.9 * t) + swing * 0.09 + bend * 0.36
     head.rotation.z =
@@ -671,7 +691,8 @@ export function makeToy(canvas, look, shared) {
     head.rotation.y =
       (ride ? (racerMode ? 0.508 : 0.245) : racerMode ? 0.25 : 0) +
       (racerMode ? 0.081 : 0.118) * sin(t * 1.6) +
-      hello * (racerMode ? -0.411 : 0.158)
+      hello * (racerMode ? -0.411 : 0.158) -
+      (racerMode ? 0.348 * eat + 0.158 * run : 0)
     head.rotation.x =
       nap * 0.28 -
       0.046 -
@@ -684,12 +705,27 @@ export function makeToy(canvas, look, shared) {
     head.position.y = (racerMode ? 1.203 : 1.28) + 0.022 * cos(t * 3.2)
     mouth.scale.y =
       0.74 + 0.135 * sin(4 * t) + 0.18 * Math.abs(swing) - nap * 0.54 + 0.24 * jump - bite * 0.52
-    tail.rotation.y = (racerMode ? 0.225 : 0.44) * sin(t * 3.4)
-    tail.rotation.z = 0.089 * sin(t * 4 + 0.3) + 0.059 * stand - nap * 0.53
+    // The tail curls behind the deck when seated. Fold the wings up
+    // above it while preserving both attachment points on the back.
+    tail.position.y = -0.01 - (racerMode ? (ride ? 0.148 : 0.118) * sit : 0)
+    tail.rotation.y = (racerMode ? 0.225 : 0.44) * sin(t * 3.4) - (racerMode ? 0.526 * sit : 0)
+    tail.rotation.z = 0.089 * sin(t * 4 + 0.3) + 0.059 * stand - nap * (racerMode ? 0.691 : 0.53)
     halo.position.y =
       (has('flip') || has('cap') || has('west') || kind === 'shark' ? 1.61 : 1.28) + 0.045 * sin(t * 3)
-    const blink = t % 3.73 < 0.134
     animateFace?.({ blink, nap, hello, lift, bite, t, rise })
+    food.visible = eat > 0.001
+    const snackSize = motion.snack
+    food.scale.setScalar(snackSize)
+    let snackPoint = null
+    if (food.visible) {
+      const mouthPoint = hips.worldToLocal(
+        head.localToWorld(
+          new T.Vector3(0, racerMode ? -0.485 : -0.235, racerMode ? 1.42 + 0.324 * snackSize : 1.127),
+        ),
+      )
+      food.position.set(0, racerMode ? 0.57 : 0.105, 0.939).lerp(mouthPoint, bite)
+      snackPoint = pivot.worldToLocal(food.localToWorld(new T.Vector3()))
+    }
     for (const { s, ear, eye, happy, arm, leg, shoe, solve, armRig } of limbs) {
       ear.rotation.z =
         -s * (kind === 'pup' ? 2.9 : 0.62) + 0.082 * sin(t * 3.2 + s) + swing * 0.11 + s * rise * 0.3
@@ -697,7 +733,7 @@ export function makeToy(canvas, look, shared) {
       else if (kind === 'bunny') ear.position.set(s * 0.615, 0.83, -0.06)
       happy.visible = !street && (jump > 0.25 || nap > 0.3 || hello > 0.5 || bite > 0.5)
       eye.visible = !street && !happy.visible
-      eye.scale.y = blink ? 0.1 : 1
+      eye.scale.y = blink < 0.134 ? 0.1 : 1
       arm.rotation.z =
         s *
         (0.38 +
@@ -705,29 +741,13 @@ export function makeToy(canvas, look, shared) {
           rise * 3.36 +
           stretch * 1.1 +
           flex * (0.4 + lift * 0.62) +
-          (s === 1 ? hello * (1.56 + 0.31 * sin(11 * sec)) : 0))
-      arm.rotation.x = -0.19 - run * (0.58 + s * sin(speed) * 0.89) - eat * 1.01 - flex * 0.5
+          (s === 1 ? hello * 1.56 + 0.31 * wave : 0))
+      arm.rotation.x = -0.19 - (run * 0.58 + s * swing * 0.89) - eat * 1.01 - flex * 0.5
       leg.rotation.x = s * swing * 0.98 - nap * 1.18 + (ride ? 0 : rise * s * 0.73)
       leg.position.y = (racerMode ? -0.154 : -0.386) + push * 0.098
       if (solve) {
-        armRig.solve({
-          stand,
-          ease,
-          breath,
-          run,
-          swing,
-          hello,
-          sec,
-          bite,
-          eat,
-          flex,
-          lift,
-          jump,
-          rise,
-          stretch,
-          nap,
-        })
-        solve({ hips, stand, ride, deck: kit.deck, air, swing, run, nap, agile })
+        armRig.solve({ motion, stand, breath, rise, snackPoint, snackSize })
+        solve({ hips, stand, ride, deck: kit.deck, air, motion, agile })
       } else {
         shoe.rotation.x = 0.1 * s * swing
         shoe.rotation.y = s * (ride ? 0.46 : 0.23)
@@ -735,21 +755,26 @@ export function makeToy(canvas, look, shared) {
         shoe.rotation.z = -leg.rotation.z
       }
     }
+    if (snackPoint && racerMode) {
+      // Until both hands meet, the apple travels in the reaching palm.
+      const palm = limbs[1].armRig.wrist.position.clone()
+      palm.add(new T.Vector3(-0.136 - 0.164 * snackSize, 0.056, 0.043))
+      food.position.copy(hips.worldToLocal(pivot.localToWorld(palm)))
+    }
     for (const { w, s } of wings) {
       w.rotation.z =
-        s * (0.024 * breath - 0.32 * nap - 0.15 * push + 0.28 * jump - 1.11 * rise + 0.16 * swing * s)
-      w.rotation.y = s * (0.32 + 0.094 * breath + 0.63 * nap + 0.18 * run - 0.24 * jump)
+        s *
+        (0.024 * breath +
+          (racerMode ? 0.348 : -0.32) * nap -
+          0.15 * push +
+          0.28 * jump -
+          1.11 * rise +
+          0.16 * swing * s)
+      w.rotation.y =
+        s * (0.32 + 0.094 * breath + (racerMode ? 0.32 : 0.63) * nap + 0.18 * run - 0.24 * jump)
     }
-    food.visible = eat > 0.01
-    if (food.visible) {
-      const mouthPoint = hips.worldToLocal(
-        head.localToWorld(new T.Vector3(0, racerMode ? -0.514 : -0.235, racerMode ? 1.544 : 1.127)),
-      )
-      food.position.set(0.085 * sin(sec * 6), racerMode ? 0.463 : 0.105, 0.928).lerp(mouthPoint, bite)
-    }
-    food.scale.setScalar(eat * (1 - (0.64 * sec) / duration))
     for (const bar of weights) {
-      bar.visible = flex > 0.01
+      bar.visible = flex > 0.001
       bar.scale.setScalar(flex * (racerMode ? 1.19 : 1))
     }
     ground.position.y = ride ? -0.04 : 0.04

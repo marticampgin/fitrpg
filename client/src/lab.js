@@ -1,3 +1,5 @@
+import { durations, playback } from './pal-motion.js'
+import { pixelGrid } from './ink.js'
 import { makeToy } from './toy.js'
 import { drawFlat } from './flat.js'
 import { starter } from './closet.js'
@@ -8,8 +10,7 @@ if (!early) {
   const views = []
   let yaw = 0.166,
     pan,
-    mode = 'idle',
-    start = 0,
+    action = null,
     form = 'balanced',
     wings = false
   const box = document.createElement('header')
@@ -22,7 +23,7 @@ if (!early) {
   ]) {
     const section = document.createElement('section')
     const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 720
+    canvas.width = canvas.height = id === 'pixel' ? pixelGrid(true) : 720
     canvas.id = id
     section.append(title, canvas)
     document.body.append(section)
@@ -58,19 +59,9 @@ if (!early) {
       )
     }
   }
-  const actions = {
-    hello: 2.08,
-    jump: 2.55,
-    spin: 2.48,
-    run: 3.75,
-    flex: 3.7,
-    stretch: 4.15,
-    rest: 5,
-    eat: 2.38,
-  }
-  function play(next) {
-    mode = next
-    start = performance.now()
+  const sample = playback()
+  function play(kind) {
+    action = { kind, at: performance.now() }
   }
   function controls(labels, choose, parent) {
     const block = document.createElement('div')
@@ -85,7 +76,7 @@ if (!early) {
   }
   const tools = document.createElement('footer')
   document.body.append(tools)
-  controls(Object.keys(actions), play, tools)
+  controls(Object.keys(durations), play, tools)
   const builds = controls(
     ['balanced', 'slim', 'power', 'agile'],
     (name, b) => {
@@ -107,21 +98,13 @@ if (!early) {
     tools,
   )
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-  let last = 0
   function tick(t) {
-    if (t - last > 32 || pan) {
-      last = t
-      const duration = actions[mode] || 1,
-        sec = (t - start) / 1000
-      for (const v of views)
-        v.toy.pose(
-          reduce.matches ? 1 : t / 1000,
-          sec > duration ? 'idle' : mode,
-          reduce.matches ? 0.66 : Math.max(sec, 0),
-          yaw,
-          duration,
-        )
-    }
+    const mode = action?.kind || 'idle'
+    const duration = durations[mode] || 3
+    const sec = action ? Math.max(0, (t - action.at) / 1000) : 0
+    const frame = sample(action, t, reduce.matches)
+    for (const v of views) v.toy.pose(reduce.matches ? 1 : t / 1000, mode, sec, yaw, duration, frame)
+    if (!reduce.matches && sec >= duration) action = null
     requestAnimationFrame(tick)
   }
   rebuild()
