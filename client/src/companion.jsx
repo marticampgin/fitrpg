@@ -199,6 +199,7 @@ export function Companion() {
             </span>
           </div>
           <Bar val={p.days} max={next?.days || 50} gold />
+          <Link onClick={() => open('adventure')}>Adventures with {name}</Link>
           <p>{bonds[tier].story}</p>
           {next ? (
             <small>

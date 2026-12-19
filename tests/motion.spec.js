@@ -31,4 +31,20 @@ test('both wings follow the sprite clock through a leap and cancel together on t
   await read(0, 0)
   await read(3040, 0)
   await expect(hero.locator('.airborne')).toHaveCount(0)
+  for (const turn of ['east', 'west']) {
+    const arrow = p.locator('.gallery .turn.' + turn)
+    await arrow.click()
+    await arrow.click()
+    const profile = hero.locator('.edgeOn .plume')
+    await expect(profile).toHaveCount(2)
+    // Both feathers must point behind the character, including mirrored views.
+    const horizontal = await profile.evaluateAll((halves) =>
+      halves.map((half) => new DOMMatrix(getComputedStyle(half).transform).a),
+    )
+    expect(horizontal[0]).toBeLessThan(0)
+    expect(horizontal[1]).toBeGreaterThan(0)
+    const back = p.locator('.gallery .turn.' + (turn === 'east' ? 'west' : 'east'))
+    await back.click()
+    await back.click()
+  }
 })

@@ -2,6 +2,7 @@ import { paths, prizes, thresholds, forms, rankFor, fireside, trained, stories }
 import { Drake } from './drake'
 import { RegaliaIcon } from './regalia'
 import { techniques } from './techniques'
+import { crossings, trails } from './trails'
 import { bonds } from './bond'
 import { useState } from 'react'
 import { Bar, Button, Icon, Link, Sheet, Tabs, useApp } from './ui'
@@ -32,6 +33,10 @@ function milestones(u) {
       if (moves.some((a) => trackOf(a) === i)) {
         days[i].add(date)
         const evolution = thresholds.indexOf(days[i].size)
+        if (crossings.includes(days[i].size))
+          entries.push(
+            trails[i].name + ' · Stop ' + (crossings.indexOf(days[i].size) + 1) + ' unlocked',
+          )
         if (days[i].size === thresholds[1])
           entries.push(techniques[i].spirit + ' joined ' + techniques[i].name)
         if (evolution >= 0) entries.push(prizes[i][evolution] + ' earned')

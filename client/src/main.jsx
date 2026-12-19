@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Scenery } from './scenery'
 import { Report } from './report.jsx'
 import { Companion } from './companion'
+import { Adventure } from './adventure'
 import { Growth } from './growth'
 import { Context, Camp, Character, Icon, Button, useApp } from './ui'
 import { LiveChip } from './live'
@@ -18,6 +19,7 @@ import './digest.css'
 import './session.css'
 import './report.css'
 import './evolution.css'
+import './adventure.css'
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 export async function request(action, data = {}) {
@@ -222,6 +224,7 @@ function App() {
       scenery: Scenery,
       report: Report,
       companion: Companion,
+      adventure: Adventure,
       log: Log,
       live: LiveWorkout,
       day: WorkoutDay,

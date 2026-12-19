@@ -1,0 +1,486 @@
+.campBooks {
+  position: absolute;
+  bottom: 3%;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 0.4em;
+  z-index: 3;
+}
+.campBooks .pixel {
+  font-size: clamp(18px, 1.9vw, 30px);
+  padding: 0.22em 0.75em;
+  min-height: 44px;
+  gap: 0.4em;
+  position: relative;
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .campBooks {
+    bottom: 0.85%;
+    height: 7.8%;
+    width: 82%;
+    max-width: 405px;
+  }
+  .campBooks .pixel {
+    flex: 1;
+    min-height: 0;
+    font-size: 1.18em;
+    padding: 0 0.4em;
+    gap: 0.3em;
+  }
+}
+.trailReady,
+.trailTabs button i {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  height: 7px;
+  width: 7px;
+  background: #ffdf60;
+  rotate: 45deg;
+  box-shadow: 0 0 5px #ff9411;
+}
+.vista0 {
+  --sky: 0%;
+  --tone: #ffb865;
+  --leaf: #ff8a2c;
+}
+.vista1 {
+  --sky: 50%;
+  --tone: #71e4ff;
+  --leaf: #d8ffff;
+}
+.vista2 {
+  --sky: 100%;
+  --tone: #edafff;
+  --leaf: #ffa8f0;
+}
+.adventure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.trailTabs,
+.crossings,
+.fork {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.fork {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fork .pixel {
+  font-size: 1.18em;
+  padding: 8px;
+  min-height: 48px;
+}
+.trailTabs button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  position: relative;
+  place-items: center;
+  font: 1.23em var(--serif);
+  padding-bottom: 6px;
+  gap: 4px;
+  background: #10132b;
+  border: 2px solid #47496e;
+  color: #f4eadf;
+}
+.trailTabs button img {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+}
+.trailTabs button[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: #452020;
+  color: var(--gold);
+}
+.trailThumb,
+.panorama,
+.distance {
+  background: url(/art/trails.webp) 50% var(--sky) / 100% 300% no-repeat;
+}
+.trailThumb {
+  width: 100%;
+  height: 42px;
+  background-position-x: 90%;
+  background-size: max(100%, 130px) 300%;
+}
+.panorama {
+  position: relative;
+  overflow: hidden;
+  border-block: 2px solid var(--tone);
+  aspect-ratio: 2.45;
+  background-size: 122% 300%;
+  width: 100%;
+  isolation: isolate;
+}
+.traveler {
+  position: absolute;
+  width: 24%;
+  left: 6%;
+  bottom: 10%;
+  transform: scaleX(-1);
+  filter: drop-shadow(0 1px 5px #11142e8f);
+}
+.stop1 .traveler {
+  left: 20%;
+  bottom: 16%;
+  --origin: -66%;
+}
+.stop2 .traveler {
+  left: 40%;
+  bottom: 8%;
+  --origin: -84%;
+}
+.stop3 .traveler {
+  left: 59%;
+  bottom: 18%;
+  --origin: -82%;
+}
+.traveler .drake.soar {
+  animation: trailHover 2.4s ease-in-out infinite alternate;
+}
+.arriving .traveler {
+  animation: travel 1.65s ease-in-out both;
+}
+@keyframes trailHover {
+  from {
+    translate: 0 4%;
+  }
+  to {
+    translate: 4% -13%;
+  }
+}
+@keyframes travel {
+  0% {
+    translate: var(--origin) 0;
+  }
+  44% {
+    translate: -42% -19%;
+  }
+  85% {
+    translate: 5% 8%;
+  }
+  100% {
+    translate: 0;
+  }
+}
+.discovery {
+  position: absolute;
+  top: 0;
+  right: 1%;
+  width: 25%;
+}
+.discovery .spriteFx {
+  --strip: 100%;
+  animation: spiritFrames 1.1s steps(3) 1.1s both;
+}
+.trailTitle h2 {
+  font-size: 1.85em;
+}
+.trailTitle strong,
+.trailPrize {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.2em;
+  color: var(--tone);
+}
+.trailTitle strong {
+  text-align: right;
+}
+.crossings {
+  position: relative;
+  isolation: isolate;
+}
+.crossings:before {
+  content: '';
+  height: 3px;
+  background: #505074;
+  position: absolute;
+  top: 15px;
+  left: 16%;
+  right: 16%;
+  z-index: -1;
+}
+.crossings button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  font: 1.19em var(--serif);
+}
+.crossings button:disabled {
+  opacity: 1;
+  color: #c3bdd3;
+}
+.crossings button span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: #201e3d;
+  border: 2px solid #63678e;
+  box-shadow: 0 0 0 4px #10142a;
+}
+.crossings .visited span,
+.crossings .ready span {
+  color: var(--gold);
+  border-color: #e4b058;
+}
+.crossings .ready small {
+  color: var(--gold);
+}
+.crossings button[aria-pressed='true'] span {
+  background: #682f13;
+  box-shadow: 0 0 12px #ffaa3b91;
+}
+.crossings small {
+  font: 0.78em var(--sans);
+}
+.trailStory {
+  border-block: 1px solid #4f4f73;
+  padding: 12px 0;
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  line-height: 1.38;
+}
+.trailStory .link {
+  justify-self: start;
+  text-align: left;
+}
+.adventure > small {
+  text-align: center;
+}
+@media (max-width: 375px) {
+  .trailTabs,
+  .crossings {
+    gap: 4px;
+  }
+  .trailTabs button,
+  .trailTitle strong {
+    font-size: 1.02em;
+  }
+  .trailTitle h2 {
+    font-size: 1.52em;
+  }
+}
+.horizon,
+.distance {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.distance {
+  height: 73%;
+  mask-image: linear-gradient(black 74%, transparent);
+}
+.moon .distance {
+  filter: brightness(0.63) hue-rotate(10deg);
+}
+.glade .distance {
+  filter: sepia(0.13) brightness(0.91);
+}
+.horizon i {
+  position: absolute;
+  top: -8%;
+  width: 8px;
+  height: 6px;
+  background: var(--leaf);
+  opacity: 0.85;
+  animation: wind 8s linear infinite;
+  clip-path: polygon(
+    0 40%,
+    24% 40%,
+    24% 0,
+    74% 0,
+    74% 35%,
+    100% 35%,
+    100% 70%,
+    64% 70%,
+    64% 100%,
+    24% 100%,
+    24% 75%,
+    0 75%
+  );
+}
+.horizon.vista1 i {
+  height: 7px;
+  width: 7px;
+  clip-path: none;
+  box-shadow: 0 0 5px white;
+}
+.horizon i:nth-child(odd) {
+  animation-duration: 12s;
+  width: 5px;
+}
+@keyframes wind {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 0.9;
+  }
+  40% {
+    transform: translate(45px, 190px) rotate(120deg);
+  }
+  100% {
+    transform: translate(-15px, 620px) rotate(420deg);
+    opacity: 0;
+  }
+}
+@media (max-width: 720px) {
+  .world .distance {
+    left: 4%;
+    right: 22.7%;
+    height: 65%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .horizon i,
+  .trailReady {
+    animation: none;
+  }
+  .traveler .drake.soar,
+  .arriving .traveler,
+  .discovery .spriteFx {
+    animation: none;
+  }
+}
+.banter strong {
+  color: #813c27;
+  text-shadow: none;
+  max-width: 100%;
+  font-size: 0.96em;
+}
+.campStage .banter {
+  display: block;
+  text-align: left;
+  max-width: 62%;
+  top: 1%;
+  left: 77%;
+}
+.banter strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kindred {
+  position: absolute;
+  width: 9%;
+  bottom: 20%;
+  left: 9%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 5px #ffbd74);
+  animation: heartPass 2.4s ease-in-out both;
+}
+@keyframes heartPass {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(0, -195%) scale(1.05);
+  }
+  56% {
+    transform: translate(145%, -465%) scale(1.12);
+  }
+  89% {
+    opacity: 1;
+    transform: translate(398%, -445%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(440%, -427%) scale(0.55);
+  }
+}
+@media (max-width: 720px) {
+  .campStage .banter,
+  .camp:has(.pinions) .campStage .banter {
+    top: auto;
+    bottom: 108%;
+    left: 33%;
+    max-width: 54%;
+    font-size: clamp(14px, 4vw, 18px);
+  }
+  .camp:has(.pinions) .campStage .banter {
+    bottom: 121%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kindred,
+  .banter {
+    display: none !important;
+  }
+}
+.trophy {
+  width: 48px;
+  display: block;
+  flex: none;
+  animation: prize 0.58s cubic-bezier(0.21, 1.58, 0.5, 1) 0.18s both;
+  filter: drop-shadow(0 0 6px #ffae36a6);
+}
+.victory .replay {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  min-width: 62px;
+  min-height: 36px;
+  font-size: 1.04em;
+  padding: 6px 10px;
+}
+.victoryRays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.victoryRays i {
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  rotate: calc(var(--n) * 20deg);
+  width: 5px;
+  height: 7px;
+  background: var(--tone);
+  box-shadow: 0 0 6px 1px var(--tone);
+  animation: salute 1.24s cubic-bezier(0.11, 0.6, 0.36, 1) 0.38s both;
+}
+.victoryRays i:nth-child(even) {
+  animation-delay: 0.65s;
+  background: var(--gold);
+  height: 5px;
+  width: 4px;
+}
+@keyframes salute {
+  0% {
+    transform: translateY(-28px) scale(0);
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-135px) rotate(160deg) scale(0.5);
+    opacity: 0;
+  }
+}
+.victory .horizon {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .victoryRays {
+    display: none;
+  }
+}

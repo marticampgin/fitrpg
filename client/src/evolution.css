@@ -3,11 +3,11 @@
 .figure .crest {
   translate: -50% -50%;
 }
-.showcase .pinions:not(.edgeOn) {
+.showcase .pinions {
   width: 100%;
 }
 .showcase .figure {
-  --ceiling: -5.5%;
+  --flight: 0.61;
 }
 
 .regalia {
@@ -61,8 +61,12 @@
   --hinge: 20%;
 }
 .pinions.edgeOn {
-  translate: -31% calc(-1 * var(--socket));
-  scale: 0.5 1;
+  scale: 0.9 0.9;
+}
+.edgeOn .plume:first-child {
+  transform-origin: 100% var(--socket);
+  transform: translateX(-6%) scaleX(-0.83) rotate(calc(var(--stroke) + 10deg)) scaleY(var(--stretch));
+  filter: brightness(0.82);
 }
 .pinions.rear {
   scale: 0.93 0.9;

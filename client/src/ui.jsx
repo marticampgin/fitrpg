@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef } from 'react'
 import { Check, Lock } from 'lucide-react'
 import { monday, minutes, shift, tracks } from './game'
 import { useLight } from './scenery'
+import { Horizon } from './adventure'
 import { Stage, Aura } from './actor'
 export { Character } from './actor'
 export const Context = createContext(null)
@@ -148,7 +149,8 @@ export function Hero() {
   const light = useLight(u.scene)
   return (
     <section className={'camp ' + light}>
-      <div className="world" key={light}>
+      <div className="world" key={light + u.vista}>
+        <Horizon track={u.vista} />
         <div className="flames" />
         <div className="firelight" />
         <div className="water" />
@@ -201,10 +203,17 @@ export function Hero() {
           <span aria-hidden>+</span> Log workout
         </Button>
       </div>
-      <button className="characterBook pixel" onClick={() => open('growth')}>
-        <Icon id="art/journal" size="1.45em" />
-        Character
-      </button>
+      <div className="campBooks">
+        <button className="pixel" onClick={() => open('growth')}>
+          <Icon id="art/journal" size="1.45em" />
+          Character
+        </button>
+        <button className="pixel" onClick={() => open('adventure')}>
+          <Icon id="art/scroll" size="1.45em" />
+          Adventures
+          {u.routes.some((r) => r.available > r.step) && <i className="trailReady" />}
+        </button>
+      </div>
       <aside className="campTools">
         {[
           ['bag', 'Backpack'],

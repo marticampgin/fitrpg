@@ -448,16 +448,6 @@ textarea,
 .campTools .sprite {
   filter: drop-shadow(0 2px 1px #14070e);
 }
-.characterBook.pixel {
-  position: absolute;
-  bottom: 4.6%;
-  left: 50%;
-  translate: -50% 0;
-  font-size: 1.37em;
-  padding: 0.33em 0.83em;
-  gap: 0.48em;
-  min-height: 2em;
-}
 .stage {
   position: relative;
   display: grid;
@@ -514,7 +504,7 @@ textarea,
   background-repeat: no-repeat;
 }
 .figure {
-  translate: 3% max(var(--ceiling, -10%), var(--jump));
+  translate: 3% calc(var(--flight, 1) * var(--jump));
 }
 .portrait .figure {
   translate: none;
@@ -524,7 +514,7 @@ textarea,
 }
 .mirrored {
   transform: scaleX(-1);
-  translate: -3% max(var(--ceiling, -10%), var(--jump));
+  translate: -3% calc(var(--flight, 1) * var(--jump));
 }
 .crown {
   position: absolute;
@@ -762,9 +752,6 @@ textarea,
 .celebrate {
   padding: 0;
 }
-.celebrate > .motes {
-  z-index: 2;
-}
 .traitList button {
   width: 100%;
   display: grid;
@@ -884,9 +871,6 @@ textarea,
   .stage.campStage {
     left: 52%;
     height: 35vw;
-  }
-  .characterBook {
-    left: 52%;
   }
   .xpLine {
     font-size: 1.06em;
@@ -1071,14 +1055,6 @@ textarea,
     translate: -50%;
     width: 72%;
     z-index: 3;
-  }
-  .characterBook.pixel {
-    bottom: 1.4%;
-    font-size: 1.15em;
-    height: 7%;
-    min-height: 0;
-    z-index: 3;
-    padding: 0 1em;
   }
   .campTools {
     right: 3.4%;

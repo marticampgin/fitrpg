@@ -1,5 +1,8 @@
 import { prizes, rankFor, forms, formFor } from './evolution'
 import { techniques } from './techniques'
+import { trails } from './trails'
+import { RegaliaIcon } from './regalia'
+import { Horizon } from './adventure'
 import { bonds } from './bond'
 import { Stage, Aura } from './actor'
 import { useState } from 'react'
@@ -297,6 +300,41 @@ export function Collection() {
     </div>
   )
 }
+function Victory({ u, modal }) {
+  const [show, replay] = useState(0)
+  const track = modal.looks?.[0] ?? modal.trails?.[0] ?? modal.gains?.findIndex((n) => n > 0)
+  const milestone =
+    modal.level ||
+    modal.grew ||
+    modal.bond ||
+    modal.looks?.length ||
+    modal.trails?.length ||
+    modal.records?.length
+  const move = techniques[track]
+  return (
+    <div className={'showcase victory vista' + (track >= 0 ? track : 0)}>
+      <Horizon track={u.vista} />
+      <Motes n={15} />
+      <Stage key={show} player={u} celebrate preview={milestone && move ? { kind: move.id } : null} />
+      {!!milestone && (
+        <>
+          <div key={'rays' + show} aria-hidden="true" className="victoryRays">
+            {Array.from({ length: 18 }, (_, i) => (
+              <i key={i} style={{ '--n': i }} />
+            ))}
+          </div>
+          <button
+            className="replay pixel"
+            aria-label="Replay celebration"
+            onClick={() => replay((n) => n + 1)}
+          >
+            Replay
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
 export function Profile() {
   const { u, send, open, close, modal, go } = useApp(),
     p = u.progress
@@ -483,10 +521,7 @@ export function Profile() {
       return (
         <Sheet title={modal.level ? 'Level ' + p.level + ' reached' : 'Workout saved'}>
           <div className="celebrate center">
-            <Motes />
-            <div className="showcase victory">
-              <Stage player={u} celebrate />
-            </div>
+            <Victory u={u} modal={modal} />
             {modal.looks?.map((i) => (
               <Link
                 key={i}
@@ -500,7 +535,15 @@ export function Profile() {
                   })
                 }
               >
+                <span className="trophy">
+                  <RegaliaIcon track={i} part={Math.min(2, rankFor(p.attributes[i]) - 1)} />
+                </span>
                 {prizes[i][rankFor(p.attributes[i]) - 1]} earned
+              </Link>
+            ))}
+            {modal.trails?.map((i) => (
+              <Link key={'trail' + i} onClick={() => open('adventure', { track: i })}>
+                {trails[i].name} · New stop ready
               </Link>
             ))}
             {modal.looks
@@ -569,10 +612,16 @@ export function Profile() {
             </span>
           </div>
           <Bar gold val={p.xp} max={p.target} />
-          {modal.unlocks.length > 0 && <Button onClick={() => open('backpack')}>Open backpack</Button>}
-          <Button plain onClick={close}>
-            Done
-          </Button>
+          <div className={modal.unlocks.length ? 'pair' : 'stack'}>
+            {modal.unlocks.length > 0 && (
+              <Button small plain onClick={() => open('backpack')}>
+                Open backpack
+              </Button>
+            )}
+            <Button small onClick={close}>
+              Done
+            </Button>
+          </div>
         </Sheet>
       )
     default:

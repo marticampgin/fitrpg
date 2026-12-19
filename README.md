@@ -45,6 +45,20 @@ At five days in a trait, its spirit joins the matching signature move. Day 30 ad
 
 A dragon starts as a Hatchling, gains a scarf and a longer tail as a Fledgling after 10 total training days, and becomes a Guardian at 30. Open **Bond** to play the current trick. Use **Look** to preview or keep an earlier form, or select **Auto grow** to follow your training history. Save your choice. The same form follows you into the training yard, workout review celebration and reports.
 
+## Adventures with your companion
+
+Open **Adventures** in Camp or the companion's Bond tab. Each trail has three stops, unlocked on the first, third and seventh distinct dates of a discipline. Existing workouts count. A day with multiple disciplines can advance several trails.
+
+| Trail | Training | Change to camp |
+| --- | --- | --- |
+| Emberwatch | Strength | An autumn beacon and drifting maple leaves |
+| Skyfalls | Endurance | A floating windmill and sky crystals |
+| Moonwell | Agility | A lakeside portal and cherry petals |
+
+Set out with your dragon, pick a route at the second stop and reach the destination at the third. The choice is saved and shapes the ending and exchanges at camp. Tap a visited stop to reread it, then tap the exercise to inspect the training day behind it. Finish the story to select its camp view. Switch back to the glade from Adventures. The campfire lighting preference is separate.
+
+Correcting your history can move the dates or relock stops. Trail access is recalculated from your current workouts. Story choices and camp views are private to the account. Replay a celebration from the workout result without resubmitting the workout. With reduced motion enabled, the characters hold a pose and skip automatic exchanges.
+
 ## Train live
 
 1. Open **Training → Train now** or **Log workout → Start live workout**. Start from an exercise, a routine or a prior session.

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useEffect, useRef, useState } from 'react'
 import { samplePose, durationOf } from './motion'
 import { Mantle, insignia } from './regalia'
+import { campExchange } from './trails'
 import { fireside, temperament, thresholds } from './evolution'
 import { techniques } from './techniques'
 import { Drake } from './drake'
@@ -167,6 +168,8 @@ export function Stage({
     celebrate ? { kind: ['forge', 'scout', 'settle'].includes(vibe.pose) ? vibe.pose : 'cheer' } : null,
   )
   const [line, setLine] = useState('')
+  const [exchange, chat] = useState(null)
+  const idleBeat = useRef(0)
   const [cast, setCast] = useState(null)
   const school = techniques.findIndex((t) => t.id === cast?.kind)
   const days = player.progress?.attributes[school] ?? 0
@@ -192,6 +195,7 @@ export function Stage({
     lastMove = useRef(Date.now())
   const rotate = (d) => {
     lastMove.current = Date.now()
+    chat(null)
     setLine('')
     setPose('idle')
     setCast(null)
@@ -200,6 +204,7 @@ export function Stage({
   }
   function react(kind, text) {
     lastMove.current = Date.now()
+    chat(null)
     setDirection(1)
     setAction({ kind })
     setCast(techniques.some((t) => t.id === kind) ? { kind, id: Date.now() } : null)
@@ -226,11 +231,34 @@ export function Stage({
         direction === 1 &&
         !drag.current
       ) {
-        setAction({ kind: Math.random() < 0.68 ? vibe.pose : 'rest' })
+        const beat = idleBeat.current++
+        if (!player.gear.pet && beat % 3 === 0) {
+          setPose('happy')
+          chat({ lines: campExchange(player, vibe, beat / 3), reply: false })
+        } else setAction({ kind: beat % 3 === 1 ? vibe.pose : 'rest' })
       }
     }, 11800)
     return () => clearInterval(interval)
-  }, [camp, direction, vibe.pose])
+  }, [camp, direction, vibe.pose, player])
+  useEffect(() => {
+    if (!exchange) return
+    const id = setTimeout(() => {
+      if (
+        exchange.reply ||
+        document.hidden ||
+        document.querySelector('dialog') ||
+        drag.current ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        chat(null)
+        if (!exchange.reply) setPose('idle')
+      } else {
+        setAction({ kind: 'greet' })
+        chat({ ...exchange, reply: true })
+      }
+    }, 2350)
+    return () => clearTimeout(id)
+  }, [exchange])
   useEffect(() => () => clearTimeout(timer.current), [])
   function turn(dir) {
     return (
@@ -366,6 +394,15 @@ export function Stage({
           <span role="status" className="speech">
             {line}
           </span>
+        )}
+        {exchange && (
+          <>
+            <span key={String(exchange.reply)} className="speech banter">
+              <strong>{exchange.reply ? player.name : player.dragon.name}</strong>
+              {exchange.lines[Number(exchange.reply)]}
+            </span>
+            <img aria-hidden alt="" className="kindred" src="/art/heart.webp" />
+          </>
         )}
       </div>
       {controls && (

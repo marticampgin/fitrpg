@@ -458,6 +458,7 @@ export function Log() {
           return
         }
         open('reward', {
+          trails: next.routes.flatMap((r, i) => (r.available > u.routes[i].available ? [i] : [])),
           level: p.level > u.progress.level,
           looks: p.attributes.flatMap((n, i) =>
             rankFor(n) > rankFor(u.progress.attributes[i]) ? [i] : [],

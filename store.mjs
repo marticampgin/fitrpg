@@ -1,5 +1,6 @@
 import { appearance, formFor, rankFor, paths } from './client/src/evolution.js'
 import { signature, scenes } from './client/src/techniques.js'
+import { trailState, crossings } from './client/src/trails.js'
 import { companion, scales, canWear } from './client/src/bond.js'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID, randomBytes } from 'node:crypto'
@@ -254,6 +255,7 @@ export function createStore(path) {
     return {
       ...profile(u),
       dragon: companion(u, progress),
+      ...trailState(u, progress),
       scene: u.scene || 'auto',
       signature: signature(u, progress),
       autoMove: u.signature == null || !progress.attributes[u.signature],
@@ -358,6 +360,28 @@ export function createStore(path) {
           assert(rank <= rankFor(s.progress.attributes[track]), 'Train more days to wear this look.')
           u.look = { track, rank }
         }
+        break
+      }
+      case 'travel': {
+        current()
+        const track = choose(b.track, [0, 1, 2])
+        const { step, available, fork } = s.routes[track]
+        assert(
+          b.step === step + 1 && step < available,
+          'Unlock the next crossing by training this trait.',
+        )
+        u.routes ??= {}
+        u.routes[track] = { step: b.step, fork: step === 1 ? choose(b.fork, [0, 1]) : fork }
+        u.lastTrail = track
+        break
+      }
+      case 'vista': {
+        const track = choose(b.track, [null, 0, 1, 2])
+        assert(
+          track === null || s.routes[track].step === crossings.length,
+          'Finish this adventure first.',
+        )
+        u.vista = track
         break
       }
       case 'camp':
