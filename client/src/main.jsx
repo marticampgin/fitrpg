@@ -1,0 +1,73 @@
+import {Capacitor,CapacitorHttp} from '@capacitor/core'
+import {createRoot} from 'react-dom/client'
+import {useEffect,useRef,useState} from 'react'
+import {Tent,Dumbbell,ScrollText,Users,Store,Bell} from 'lucide-react'
+import {Context,Camp,Character,Icon,Button,useApp} from './ui'
+import {Training,Log,WorkoutDay} from './training'
+import {Clan,Social} from './clan'
+import {Collection,Profile,Challenges} from './journey'
+import './style.css'
+import './panels.css'
+
+const zone=Intl.DateTimeFormat().resolvedOptions().timeZone
+export async function request(action,data={}){
+ if(Capacitor.isNativePlatform()){
+ const host=import.meta.env.VITE_API_URL||'https://localhost:5173'
+ const {status,data:payload}=await CapacitorHttp.post({url:new URL('/api/game',host).href,headers:{'Content-Type':'application/json'},data:{...data,zone,action}})
+ if(status>=400)throw new Error(payload.error||'Could not reach the server.')
+ return payload
+ }
+ const response=await fetch('/api/game',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...data,zone,action})})
+ let result=await response.json()
+ if(!response.ok)throw Object.assign(new Error(result.error),{status:response.status})
+ return result
+}
+function Header(){
+ const {go,open,u,page}=useApp()
+ return <header><button className="brand" onClick={()=>go('Camp')}>
+ <svg viewBox="0 0 76 42" fill="none" stroke="currentColor" strokeLinejoin="miter" aria-hidden><path d="M1 36 11 28 14 29 22 20 32 30M44 30 55 20 63 29 66 28 75 36M9 35 21 22 18 30 15 29M66 35 55 22 58 30 62 29" strokeWidth="2.1"/><path fill="currentColor" stroke="none" d="M38 1 41.5 6 39.5 8 39.5 19 47 18 48 22 40 22 40 35 38 41 36 35 36 22 28 22 29 18 36.5 19 36.5 8 34.5 6Z"/></svg>Waybound</button>
+ <nav>{Object.entries({Camp:Tent,Training:Dumbbell,Quests:ScrollText,Clan:Users,Shop:Store}).map(([name,I])=><button key={name} onClick={()=>go(name)} className={page===name?'active':''} aria-current={page===name?'page':undefined}><I/>{name}</button>)}</nav>
+ <div className="tools"><button className="wallet" aria-label={u.progress.coins+' coins, open shop'} onClick={()=>go('Shop')}><Icon id="coin" size="1.38em"/>{u.progress.coins.toLocaleString('en-US')}</button>
+ <button aria-label="Notifications" className="bell" onClick={()=>open('inbox')}><Bell size="1.48em"/>{u.inbox.length>0&&<i/>}</button>
+ <button onClick={()=>open('profile')} aria-label="Profile and account"><Character player={u} portrait/></button></div></header>
+}
+function App(){
+ const [u,setU]=useState(null),[page,setPage]=useState('Camp'),[modal,modalSet]=useState(null),[error,setError]=useState(''),[toast,setToast]=useState(''),[busy,setBusy]=useState(false)
+ const timer=useRef(),generation=useRef(0),working=useRef(false)
+ function notify(message){clearTimeout(timer.current);setToast(message);timer.current=setTimeout(()=>setToast(''),3200)}
+ function close(){modalSet(null);setError('')}
+ function open(type,params={}){setError('');modalSet({type,...params})}
+ function go(p){setPage(p);close();window.scrollTo(0,0)}
+ async function send(action,data={},after){
+ if(working.current)return
+ working.current=true;generation.current++;setBusy(true);setError('')
+ try{
+ const result=await request(action,{revision:u?.revision,...data})
+ setU(result)
+ if(after)after(result)
+ else close()
+ return result
+ }catch(e){let message=e instanceof TypeError?'Connection lost. Try again when online.':e.message;setError(message);if(u&&!modal)notify(message)}
+ finally{working.current=false;setBusy(false)}
+ }
+ useEffect(()=>{send('state')},[])
+ useEffect(()=>{
+ if(!u||modal)return
+ async function sync(){if(document.hidden||working.current)return
+ let n=generation.current
+ try{let next=await request('state')
+ if(n===generation.current&&next.id===u.id)setU(next)
+ else if(n===generation.current)location.reload()}catch{}}
+ const id=setInterval(sync,20000)
+ window.addEventListener('focus',sync)
+ return ()=>{clearInterval(id);window.removeEventListener('focus',sync);generation.current++}
+ },[u?.id,modal])
+ if(!u)return <div className="splash"><Icon id="fire" size={92}/>{error?<><p>{error}</p><Button onClick={()=>send('state')}>Try again</Button></>:<h2>Waybound</h2>}</div>
+ const View={Camp,Training,Quests:Challenges,Clan,Shop:Collection}[page]
+ let Panel=({log:Log,day:WorkoutDay,backpack:Collection,quest:Challenges,inbox:Social,person:Social,friends:Social,join:Social})[modal?.type]||Profile
+ return <Context.Provider value={{u,page,go,open,close,modal,send,request,busy,error,setError,notify}}>
+ <Header/><main key={page}><View/></main>{modal&&<Panel key={modal.type+(modal.repeatId||"")}/>}{toast&&<div role="status" className="toast">{toast}</div>}
+ </Context.Provider>
+}
+createRoot(document.getElementById('root')).render(<App/>)
+
