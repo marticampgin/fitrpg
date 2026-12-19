@@ -340,7 +340,7 @@ export function Quest({ q }) {
   )
 }
 export function Camp() {
-  const { go, u } = useApp()
+  const { go, u, open } = useApp()
   return (
     <>
       <Hero />
@@ -351,6 +351,11 @@ export function Camp() {
             <Link onClick={() => go('Training')}>View training</Link>
           </div>
           <Week />
+          <button className="reportLink" onClick={() => open('report')}>
+            <Icon id="art/journal" size={24} />
+            Training report<span>Weekly recap</span>
+            <img src="/art/arrow.webp" width="12" className="east" alt="" />
+          </button>
         </section>
         <section>
           <div className="spread">

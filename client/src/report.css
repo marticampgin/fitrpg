@@ -1,0 +1,435 @@
+.reportLink {
+  width: 100%;
+  padding: 0.46em 0.35em;
+  gap: 0.56em;
+  color: var(--gold);
+  font: 1.16rem var(--serif);
+  border-bottom: 1px solid var(--line);
+  min-height: 44px;
+}
+.reportLink span {
+  margin-left: auto;
+  color: var(--muted);
+  font: 0.86rem var(--sans);
+}
+.reportLink:hover span {
+  color: var(--ink);
+}
+.campContent .reportLink {
+  margin-top: 0.8em;
+  border-block: 1px solid var(--line);
+}
+dialog:has(.almanac) {
+  width: min(100%, 690px);
+  max-height: calc(97dvh - env(safe-area-inset-top));
+}
+dialog:has(.almanac) .sheetHead {
+  padding-block: 0.75em;
+}
+dialog:has(.almanac) .inside {
+  padding-bottom: calc(1.3em + env(safe-area-inset-bottom));
+}
+.almanac.stack {
+  gap: 0.7em;
+}
+.almanac .tabs + .tabs {
+  min-height: 38px;
+  gap: 0;
+  background: #0b0f26;
+  border-bottom: 1px solid var(--line);
+}
+.almanac .tabs + .tabs button {
+  background: none;
+  clip-path: none;
+  box-shadow: none;
+  padding: 0.55em 0.2em;
+  color: var(--muted);
+  font-size: 1.12em;
+}
+.almanac .tabs + .tabs button:before {
+  display: none;
+}
+.almanac .tabs + .tabs button[aria-pressed='true'] {
+  color: var(--gold);
+  text-shadow: none;
+  box-shadow: inset 0 -3px var(--gold);
+}
+.almanac .dates {
+  margin: 0 auto -0.5em;
+  width: 100%;
+  grid-template-columns: 38px 1fr 38px;
+}
+.almanac .dates h3 {
+  font-size: 1.37em;
+}
+.almanac .dates button {
+  height: 36px;
+}
+.vsDate {
+  text-align: center;
+}
+.reportHero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  isolation: isolate;
+  border-block: 2px solid #e8ad52;
+  position: relative;
+  padding: 0.9em 5%;
+  background:
+    linear-gradient(90deg, #090e28f0, #0e0e245c 54%, transparent 80%),
+    url(/art/yard.webp) center/cover;
+  text-shadow: 0 2px 3px #0e0c23;
+}
+.reportHero .drake {
+  width: 25%;
+  max-width: 128px;
+  position: absolute;
+  bottom: 6%;
+  right: 14%;
+}
+.reportHero h3 {
+  font-size: 2.17em;
+  line-height: 1.1;
+  margin: 0.06em 0 0.22em;
+}
+.reportHero small {
+  color: var(--gold);
+  font: 1.18em var(--serif);
+}
+.reportHero > div > div,
+.reportHero span,
+.reportSum {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+}
+.reportHero span {
+  font: 1.16em var(--serif);
+  gap: 0.29em;
+}
+.almanac p {
+  font-size: 0.96em;
+  line-height: 1.35;
+}
+.runningTotal {
+  margin: 0 0 0.4em;
+  padding: 0.75em 0.83em;
+}
+.runningTotal select {
+  width: auto;
+  max-width: 52%;
+  padding: 0.42em 0.56em;
+  font: 1em var(--serif);
+  color: var(--gold);
+}
+.reportSum {
+  font-size: 0.98em;
+  margin: 0.45em 0;
+}
+.reportSum strong {
+  color: var(--mint);
+  font-size: 1.66em;
+}
+.reportSum b {
+  margin-left: auto;
+}
+.runningTotal .trend {
+  height: clamp(162px, 23vh, 220px);
+}
+.runningTotal .legend {
+  margin: 0.5em 0;
+}
+.runningTotal > small {
+  font-size: 0.82em;
+  display: block;
+  margin-top: 0.4em;
+}
+.reportDrill {
+  border-top: 1px solid var(--line);
+  padding-top: 0.6em;
+  margin-top: 0.6em;
+}
+.reportDrill .spread strong {
+  font-size: 1.3em;
+  color: var(--mint);
+}
+.metricPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) minmax(0, 0.84fr);
+  gap: 0.36em;
+  align-items: center;
+  text-align: right;
+  font-size: 0.92em;
+  line-height: 1.15;
+  padding: 0.74em 0.1em;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.metricPair span:first-child {
+  text-align: left;
+}
+.metricPair strong {
+  font: 600 1em var(--sans);
+  color: var(--mint);
+}
+.metricPair.headings {
+  font: 1.1em var(--serif);
+  padding: 0.38em 0.08em;
+  color: var(--gold);
+  background: #ffffff07;
+}
+.headings strong,
+.headings small {
+  font: inherit;
+  color: inherit;
+}
+.almanac .comparison {
+  gap: 0.7em;
+}
+.comparison .pair select {
+  padding-inline: 0.4em;
+  font-size: 0.94em;
+}
+.comparison .pair .link {
+  font-size: 1.04em;
+}
+.comparison .spread .link {
+  flex: none;
+}
+.trail button {
+  display: flex;
+  gap: 0.65em;
+  padding: 0.85em 0.12em;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  align-items: start;
+}
+.trail button > div {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.trail strong {
+  font-size: 1.38em;
+}
+.trail .spread {
+  gap: 0.43em;
+  margin-bottom: 0.3em;
+}
+.trail .spread span {
+  font-size: 0.92em;
+  text-align: right;
+}
+.trail .spread small {
+  flex: none;
+}
+.trail b {
+  color: var(--mint);
+}
+.workload {
+  margin-top: 0.5em;
+}
+.workload p {
+  margin: 0.48em 0;
+  font-size: 0.88em;
+}
+.loadTotal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  padding: 0.45em 0;
+}
+.loadTotal strong {
+  font-size: 1.55em;
+  color: var(--gold);
+}
+.loadTotal small {
+  font-size: 0.84em;
+  text-align: right;
+}
+.workload button:not(.link) {
+  display: block;
+  width: 100%;
+  padding: 0.6em 0;
+  border-top: 1px solid var(--line);
+}
+.workload .spread {
+  gap: 0.6em;
+  margin-bottom: 0.16em;
+}
+.workload .spread small {
+  flex: none;
+}
+.workload button .spread > span {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.workload button .spread > div {
+  flex: 1;
+  background: #2c3457;
+  height: 9px;
+}
+.workload button .spread i {
+  height: 100%;
+  display: block;
+  background: hsl(calc(173 - var(--score) * 18) 82% 66%);
+  box-shadow: inset 0 2px #ffffff42;
+  transform-origin: left;
+  animation: stretchBar 0.44s ease-out;
+}
+@keyframes stretchBar {
+  from {
+    transform: scaleX(0);
+  }
+}
+.workload .spread b {
+  font: 1.08em var(--serif);
+  min-width: 3.3em;
+  text-align: right;
+}
+.workload summary {
+  color: var(--gold);
+  padding: 0.85em 0;
+  cursor: pointer;
+}
+.workload .movement,
+.movement {
+  display: flex !important;
+}
+.movement small {
+  display: block;
+  color: var(--muted);
+}
+.movement span {
+  overflow-wrap: anywhere;
+}
+.movement strong {
+  flex: none;
+}
+@media (max-width: 720px) {
+  .campContent .reportLink {
+    margin-top: 0;
+  }
+  .reportLink {
+    font-size: 1.08rem;
+    min-height: 41px;
+    padding: 0.26em 0.4em;
+  }
+  .reportLink span {
+    font-size: 0.84rem;
+  }
+  .almanac h3 {
+    font-size: 1.36em;
+  }
+  .almanac .reportHero h3 {
+    font-size: 1.85em;
+  }
+  .almanac .tabs + .tabs button {
+    font-size: 1.05em;
+  }
+  .runningTotal {
+    padding: 0.68em 0.53em;
+  }
+  .almanac .reportHero {
+    padding: 0.66em 0.82em;
+  }
+  .almanac .metricPair {
+    font-size: 0.84em;
+  }
+  .almanac .headings {
+    font-size: 1.04em;
+  }
+  .almanac .link {
+    font-size: 1.07em;
+  }
+  .almanac .dates h3 {
+    font-size: 1.28em;
+  }
+  .almanac .spread > small {
+    font-size: 0.84em;
+  }
+}
+@media (max-width: 375px) {
+  .reportLink {
+    gap: 0.3em;
+    font-size: 1.02rem;
+  }
+  .reportLink span {
+    font-size: 0.76rem;
+  }
+  .almanac .dates h3 {
+    font-size: 1.17em;
+  }
+  .almanac.stack {
+    font-size: 0.94em;
+  }
+  .almanac .reportHero .drake {
+    right: 9%;
+  }
+}
+
+.muscleMap {
+  border: 1px solid #525b7a;
+  background: radial-gradient(ellipse at 50% 30%, #222c50, #10132c 75%);
+  padding: 1em 0.82em 0.72em;
+}
+.muscleFigures {
+  display: flex;
+  justify-content: center;
+  gap: 12%;
+  text-align: center;
+}
+.muscleFigures > div {
+  width: min(39%, 116px);
+  display: grid;
+  gap: 0.32em;
+}
+.muscleFigures svg {
+  width: 100%;
+  overflow: visible;
+}
+.muscleFigures g[role] {
+  cursor: pointer;
+  stroke-width: 0.7px;
+  transition: fill 0.26s;
+}
+.muscleFigures g[aria-pressed='true'],
+.muscleFigures g[role]:hover,
+.muscleFigures g[role]:focus-visible {
+  stroke: #ffcc43;
+  stroke-width: 1.28px;
+  outline: none;
+}
+.muscleScale {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.14em;
+  padding: 0.6em;
+}
+.muscleScale i {
+  width: 1.4em;
+  height: 0.65em;
+}
+.muscleScale small {
+  margin: 0 0.36em;
+}
+.anatomyFocus {
+  border-top: 1px solid var(--line);
+  padding-top: 0.6em;
+}
+.anatomyFocus h3 {
+  color: var(--gold);
+}
+.anatomyFocus span {
+  font-size: 0.92em;
+  color: var(--mint);
+}
+.coverageNote {
+  font-size: 0.84em;
+  color: var(--gold);
+}

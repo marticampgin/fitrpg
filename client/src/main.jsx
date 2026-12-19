@@ -1,6 +1,7 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
+import { Report } from './report.jsx'
 import { Companion } from './companion'
 import { Growth } from './growth'
 import { Context, Camp, Character, Icon, Button, useApp } from './ui'
@@ -14,6 +15,7 @@ import './panels.css'
 import './pixel.css'
 import './digest.css'
 import './session.css'
+import './report.css'
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 export async function request(action, data = {}) {
@@ -213,6 +215,7 @@ function App() {
   let Panel =
     {
       growth: Growth,
+      report: Report,
       companion: Companion,
       log: Log,
       live: LiveWorkout,

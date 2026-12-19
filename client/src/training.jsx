@@ -588,6 +588,11 @@ export function Log() {
               </small>
             </>
           )}
+          {edit && u.workouts.length > 1 && (
+            <button className="link" onClick={() => open('report', { compare: edit.id })}>
+              Compare workouts
+            </button>
+          )}
           {text && <p className="transcript">“{text}”</p>}
           <Field
             label="Workout name"

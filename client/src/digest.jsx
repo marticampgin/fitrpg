@@ -15,6 +15,7 @@ import {
   performance,
   delta,
 } from './analytics'
+import { MuscleMap } from './muscle-map'
 import { Trend } from './trend'
 
 const yearDate = (d) => stamp(d, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -110,17 +111,24 @@ function Mix({ list, filter, set }) {
   )
 }
 function Muscles({ data }) {
+  const [active, choose] = useState(null)
   const rows = exposure(data.current),
     before = exposure(data.prior)
   return (
     <div className="stack anatomy">
       <h3>Muscle exposure</h3>
+      <MuscleMap {...{ rows, before, active, choose }} />
       <small>
         Each distinct exercise per workout adds 1 point for its primary muscle group and ½ for its
         secondary group. This estimates exposure only.
       </small>
       {rows.map((r) => (
-        <details key={r.name}>
+        <details
+          key={r.name}
+          onToggle={(e) => {
+            if (e.currentTarget.open) choose(r.name)
+          }}
+        >
           <summary>
             <strong>{r.name}</strong>
             <Bar val={r.score} max={rows[0].score || 1} />
@@ -466,6 +474,14 @@ export function TrainingView({ History }) {
             </button>
           </div>
           <Summary data={data} />
+          <button
+            className="reportLink"
+            onClick={() => open('report', { offset: period === 0 ? offset : 0 })}
+          >
+            <Icon id="art/journal" size={24} />
+            Training report<span>Bests & comparisons</span>
+            <img src="/art/arrow.webp" width="12" className="east" alt="" />
+          </button>
           <Volume {...{ data, period, index, select: setIndex, metric, choose, History }} />
           <Mix
             list={data.current}
