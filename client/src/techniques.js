@@ -1,3 +1,4 @@
+import { appearance } from './evolution.js'
 export const scenes = { auto: 'Auto', morning: 'Morning', glade: 'Sunset', moon: 'Night' }
 export const lightAt = (scene, hour) =>
   scene === 'auto' ? (hour < 6 || hour >= 21 ? 'moon' : hour >= 16 ? 'glade' : 'morning') : scene
@@ -26,5 +27,6 @@ export const techniques = [
 ]
 export function signature(u, p) {
   if (u.signature != null && p.attributes[u.signature]) return u.signature
-  return p.days ? p.attributes.indexOf(Math.max(...p.attributes)) : null
+  const look = appearance(p, u.look)
+  return look.rank ? look.track : p.days ? p.attributes.indexOf(Math.max(...p.attributes)) : null
 }

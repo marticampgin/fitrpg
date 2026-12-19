@@ -55,6 +55,8 @@ export function suggestions(workouts, track) {
 const voices = [
   {
     name: 'Steadfast',
+    trick: 'Ember toss',
+    chant: 'Catch this spark!',
     pose: 'forge',
     pet: 'happy',
     line: 'One more log for the fire.',
@@ -63,6 +65,8 @@ const voices = [
   },
   {
     name: 'Adventurous',
+    trick: 'Tailwind',
+    chant: 'Catch me if you can!',
     pose: 'scout',
     pet: 'soar',
     line: 'Race you to the ridge?',
@@ -71,6 +75,8 @@ const voices = [
   },
   {
     name: 'Serene',
+    trick: 'Petal float',
+    chant: 'Light as a leaf…',
     pose: 'settle',
     pet: 'sleep',
     line: 'Breathe with me.',
@@ -79,6 +85,8 @@ const voices = [
   },
   {
     name: 'Versatile',
+    trick: 'Starlight',
+    chant: 'A bit of everything!',
     pose: 'greet',
     pet: 'happy',
     line: 'Let’s try a new trail.',
@@ -224,9 +232,14 @@ export function fireside(u) {
       : v.last === u.today
         ? 'We did it, ' + name + '!'
         : v.line
-  const first = { Walk: 'walk', Run: 'run', Swim: 'swim', Cycling: 'ride', Yoga: 'yoga session' }[
-    a.name
-  ]
+  const first = {
+    __proto__: null,
+    Walk: 'walk',
+    Run: 'run',
+    Swim: 'swim',
+    Cycling: 'ride',
+    Yoga: 'yoga session',
+  }[a.name]
   const story = back
     ? name + ' saved your spot by the fire. I still remember our last outing.'
     : hard

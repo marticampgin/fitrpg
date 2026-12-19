@@ -119,7 +119,8 @@ export function Companion() {
   const shown = tab === 1 ? (selected ?? unlockedForm) : u.dragon.form
   const locked = shown > unlockedForm
   const active = trick ? tricks[trick.i] : null
-  const dialog = active?.[3] || (tab === 1 && locked ? 'One day…' : v.reply)
+  const special = trick?.i === 5
+  const dialog = special ? v.chant : active?.[3] || (tab === 1 && locked ? 'One day…' : v.reply)
   const available = tricks.slice(0, Math.min(5, tier + 2))
   function save(follow) {
     send('companion', { name: draft.trim(), hue: color, follow, form: selected }, () => {
@@ -130,7 +131,7 @@ export function Companion() {
   }
   return (
     <Sheet title="Companion">
-      <div className={'den trick' + (trick?.i ?? '')}>
+      <div className={'den trick' + (trick?.i ?? '') + (special ? ' talent talent' + v.index : '')}>
         <Motes />
         <div className="drakeSpeech" role="status">
           {dialog}
@@ -141,9 +142,17 @@ export function Companion() {
           aria-label={'Pet ' + name}
           onClick={() => perform(0)}
         >
-          <Drake form={shown} pose={active?.[2]} hue={tab === 1 ? color : hue} />
+          <Drake form={shown} pose={special ? v.pet : active?.[2]} hue={tab === 1 ? color : hue} />
         </button>
-        {trick && (
+        {special && (
+          <div className="talentFx" aria-hidden key={'show' + trick.id}>
+            <span className="spriteFx" style={{ '--strip': (v.index * 100) / 3 + '%' }} />
+            {Array.from({ length: 12 }, (_, i) => (
+              <i key={i} style={{ '--n': i }} />
+            ))}
+          </div>
+        )}
+        {trick && !special && (
           <div key={'fx' + trick.id} className="trickArt" aria-hidden>
             {trick.i === 3 ? (
               <div className="flames" />
@@ -161,7 +170,7 @@ export function Companion() {
           </div>
         )}
         <div className="denName">
-          <h2>{name}</h2>
+          <h2 className={name.length > 9 ? 'longName' : ''}>{name}</h2>
           <strong>{forms[shown].name}</strong>
         </div>
       </div>
@@ -173,7 +182,14 @@ export function Companion() {
           </button>
         ))}
       </div>
-      <Tabs options={['Bond', 'Look', 'Memories']} value={tab} set={setTab} />
+      <Tabs
+        options={['Bond', 'Look', 'Memories']}
+        value={tab}
+        set={(i) => {
+          play(null)
+          setTab(i)
+        }}
+      />
       {tab === 0 ? (
         <>
           <div className="spread">
@@ -191,6 +207,26 @@ export function Companion() {
             </small>
           ) : (
             <small>Every bond milestone reached.</small>
+          )}
+          {v.trick && (
+            <button
+              className="techSelect talentControl"
+              onClick={() => {
+                perform(5)
+                document.querySelector('dialog')?.scrollTo(0, 0)
+              }}
+            >
+              <i className="spiritIcon">
+                <i className="spriteFx" style={{ '--strip': (v.index * 100) / 3 + '%' }} />
+              </i>
+              <span>
+                <strong>Watch {v.trick}</strong>
+                <small>
+                  {v.index === 3 ? 'Mixed training' : tracks[v.index]} · {name}’s favorite trick lately
+                </small>
+              </span>
+              <img width="13" className="east" src="/art/arrow.webp" alt="" />
+            </button>
           )}
           <button className="inspect nextForm" onClick={() => setTab(1)}>
             <span>

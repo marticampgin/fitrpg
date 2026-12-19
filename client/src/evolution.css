@@ -49,7 +49,7 @@
   scale: 0.5 1;
 }
 .pinions.rear {
-  translate: -50% -48%;
+  translate: -50% -63%;
   scale: 0.93 0.9;
 }
 .plume {
@@ -127,6 +127,11 @@
 .stage .turn img {
   object-fit: contain;
 }
+/* Keep WebKit from deriving a wider scene from min-height and aspect-ratio. */
+dialog .showcase:not(.gallery),
+dialog .den {
+  width: 100%;
+}
 .showcase .turn.west {
   left: -19%;
 }
@@ -150,6 +155,12 @@
   left: -24%;
   width: 32%;
   bottom: 4%;
+}
+.character[data-frame='15'] .pauldron,
+.character[data-frame='14'] .pauldron {
+  rotate: 38deg;
+  width: 15%;
+  translate: -59% -59%;
 }
 .campStage .actor:before {
   left: 24%;
@@ -272,6 +283,14 @@
 }
 
 /* Character sheet */
+@media (max-width: 720px) {
+  dialog:has(.identity) {
+    max-height: calc(97dvh - env(safe-area-inset-top));
+  }
+  dialog:has(.identity) .inside {
+    padding-bottom: calc(1.3em + env(safe-area-inset-bottom));
+  }
+}
 .sheetHead:has(.link) {
   gap: 10px;
   padding-block: 1.16em 0.4em;
@@ -409,7 +428,25 @@
   background: linear-gradient(to right, #ffa522, #ffdb5b var(--done), #515876 var(--done));
   z-index: -1;
 }
+.evolveSteps button + button:before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: 28px;
+  width: 7px;
+  height: 7px;
+  rotate: 45deg;
+  background: #777f99;
+  box-shadow: 0 0 0 1px #10142b;
+}
+.evolveSteps button + .earned:before {
+  background: #fff4af;
+  box-shadow:
+    0 0 0 1px #c47418,
+    0 0 7px #ffae26;
+}
 .evolveSteps button {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -428,7 +465,7 @@
   filter: grayscale(0.65);
 }
 .evolveSteps .earned span > * {
-  filter: drop-shadow(0 1px 5px #ffae2744);
+  filter: drop-shadow(0 1px 5px #ffae2780);
 }
 .evolveSteps button[aria-pressed='true'] span {
   outline: 2px solid var(--gold);
@@ -673,7 +710,7 @@
   animation-delay: 0.45s;
 }
 .trial .campDrake {
-  left: -19%;
+  left: -29%;
   bottom: 3%;
   width: 33%;
 }
@@ -818,9 +855,6 @@
 .trial .stage:has(.casting) .turn {
   visibility: hidden;
 }
-.trial .campDrake {
-  left: -29%;
-}
 .trial .pinions,
 .yard .pinions {
   width: 95%;
@@ -855,5 +889,198 @@
 @media (prefers-reduced-motion: reduce) {
   .hearth p {
     animation: none;
+  }
+}
+.sheetHead h2[tabindex] {
+  outline: none;
+}
+.denName h2.longName {
+  font-size: clamp(18px, 5vw, 25px);
+}
+.talentControl {
+  margin-bottom: -10px;
+}
+.talentControl span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.talent {
+  --glint: #ffb635;
+}
+.talentFx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  isolation: isolate;
+}
+.talentFx .spriteFx {
+  position: absolute;
+  top: 34%;
+  left: 29%;
+  width: 24%;
+  filter: drop-shadow(0 1px 5px var(--glint));
+  animation:
+    wingbeat 0.52s steps(4) infinite,
+    drakeToss 2.7s ease both;
+}
+.talentFx > i {
+  position: absolute;
+  left: 45%;
+  top: 46%;
+  width: 1.55%;
+  aspect-ratio: 1;
+  background: #fffae7;
+  box-shadow: 0 0 6px var(--glint);
+  rotate: calc(var(--n) * 30deg);
+  opacity: 0;
+  animation: drakeGlitter 1.65s ease calc(0.3s + 0.063s * var(--n));
+}
+.talent1 {
+  --glint: #72e8ff;
+}
+.den .playDrake .drake.soar {
+  animation: denFlight 1.05s ease-in-out infinite alternate;
+  scale: 0.91;
+}
+@keyframes denFlight {
+  from {
+    translate: 3% -1%;
+  }
+  to {
+    translate: 6% -14%;
+  }
+}
+.talent1 .drakeSpeech {
+  max-width: 35%;
+  left: 4%;
+}
+.talent1 .playDrake .drake.soar {
+  animation: none;
+  scale: 0.86;
+}
+.talent1 .playDrake {
+  animation: drakeDive 2.65s ease both;
+}
+.talent1 .talentFx .spriteFx {
+  animation:
+    wingbeat 0.42s steps(4) infinite,
+    drakeFollow 2.65s ease both;
+}
+.talent2 {
+  --glint: #faa3ff;
+}
+.talent2 .playDrake {
+  animation: drakeFloat 2.65s ease both;
+}
+.talent2 .talentFx .spriteFx {
+  width: 49%;
+  left: 42%;
+  top: 32%;
+  animation:
+    spiritFrames 1.2s steps(3) both,
+    drakeBloom 2.75s ease both;
+}
+.talent3 .talentFx .spriteFx {
+  animation:
+    spiritFrames 1.15s steps(3) 2,
+    drakeToss 2.7s ease both;
+}
+@keyframes drakeToss {
+  0%,
+  100% {
+    opacity: 0;
+    translate: 70% 22%;
+    scale: 0.25;
+  }
+  36%,
+  68% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1.22;
+  }
+}
+@keyframes drakeGlitter {
+  22%,
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-1600%) scale(0.1);
+    opacity: 0;
+  }
+}
+@keyframes drakeDive {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 13% 5%;
+  }
+  60% {
+    translate: -8% -10%;
+  }
+  80% {
+    translate: 3% 6%;
+  }
+}
+@keyframes drakeFollow {
+  0%,
+  100% {
+    opacity: 0;
+    translate: 165% -10%;
+    scale: 0.5;
+  }
+  32% {
+    opacity: 1;
+    translate: 68% 32%;
+  }
+  65% {
+    opacity: 1;
+    translate: -20% -4%;
+  }
+}
+@keyframes drakeFloat {
+  40%,
+  70% {
+    translate: 0 -16%;
+  }
+}
+@keyframes drakeBloom {
+  0%,
+  100% {
+    scale: 0.05;
+    opacity: 0;
+  }
+  50%,
+  75% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .den .playDrake .drake.soar {
+    animation: none;
+  }
+  .talent .playDrake,
+  .talent .talentFx .spriteFx,
+  .talentFx > i {
+    animation: none;
+    background-position-x: 66.667%;
+  }
+}
+@media (max-width: 375px) {
+  .signatureLine {
+    gap: 4px;
+  }
+  .signatureLine .link {
+    font-size: 1.04em;
+  }
+  .signatureLine h3 {
+    font-size: 1.24em;
+  }
+  .evolveSteps button span {
+    width: 53px;
+    height: 60px;
   }
 }

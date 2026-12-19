@@ -29,6 +29,22 @@ Tap the campfire to preview the lighting and choose a signature move. Auto follo
 
 Tap Pip, the little dragon in camp. Visit **Look** to give your companion a name and choose scales. Pet the dragon or send it to sleep. New tricks and milestones arrive after 1, 4, 10, 20 and 50 distinct training days. **Memories** lets you revisit training and pick a favorite workout.
 
+## Evolve through training
+
+Open **Character → Path**. Select a trait to see your progress, then tap a milestone to preview it on the rotating Knight or Ranger. **Wear this look** pins an earned stage. **Original outfit** hides path gear. **Automatic** follows the highest lifetime trait and wears its latest stage. If two traits tie, Strength comes first, then Endurance and Agility. Regular gear and dyes stay equipped underneath. The heart follows your active look until you explicitly equip a move. Select **Follow outfit** at the campfire to restore that behavior.
+
+| Training path | 1 day | 5 days | 15 days | 30 days |
+| --- | --- | --- | --- | --- |
+| Strength · Vanguard | Ruby clasp | Flameguard and Phoenix | Phoenix wings | Solar wings |
+| Endurance · Pathfinder | Sky clasp | Galeguard and Frost falcon | Falcon wings | Storm wings |
+| Agility · Winddancer | Lotus clasp | Dawnguard and Lotus bloom | Petal wings | Moon wings |
+
+At five days in a trait, its spirit joins the matching signature move. Day 30 adds glowing wings and a burst of light. Training dates can be nonconsecutive. A mixed session can advance several paths. Changes to past logs recalculate the eligible stages. Tap **Train** on a path to start from a recent exercise or an editable starter set. The live view tells you which point and milestone you can earn before you save.
+
+**By the fire** draws on your latest workout, pinned memory, earlier bests and first session. Use **Tell me more** to cycle through available stories and tap the date to check the source. These lines come from local templates and workout measurements. They never quote private notes. Personality and Pip’s favorite trick follow the leading trait across the last eight distinct training days. A tie gives a versatile personality. Taking a break costs no progress.
+
+A dragon starts as a Hatchling, gains a scarf and a longer tail as a Fledgling after 10 total training days, and becomes a Guardian at 30. Open **Bond** to play the current trick. Use **Look** to preview or keep an earlier form, or select **Auto grow** to follow your training history. Save your choice. The same form follows you into the training yard, workout review celebration and reports.
+
 ## Train live
 
 1. Open **Training → Train now** or **Log workout → Start live workout**. Start from an exercise, a routine or a prior session.

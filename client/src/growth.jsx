@@ -311,17 +311,13 @@ function Path({ u, track, choose, preview, tryOn, wear, showTraits }) {
                 ? 'You mixed traits on your first day.'
                 : 'Your first day included ' + tracks[v.index] + '.'
               : v.index === 3
-                ? 'Several traits share the lead across your last ' +
-                  v.days +
-                  ' training ' +
-                  (v.days === 1 ? 'day.' : 'days.')
+                ? 'Several traits share the lead across your last ' + v.days + ' training days.'
                 : tracks[v.index] +
                   ' appeared on ' +
                   v.high +
                   ' of your last ' +
                   v.days +
-                  ' training ' +
-                  (v.days === 1 ? 'day.' : 'days.')}{' '}
+                  ' training days.'}{' '}
           {v.days > 0 ? 'We take our cues from your eight most recent training days.' : ''}
         </p>
       </div>
@@ -351,7 +347,8 @@ function Path({ u, track, choose, preview, tryOn, wear, showTraits }) {
           {u.look.follow ? 'Automatic' : 'Chosen'}
         </strong>
         <p>
-          Automatic wears your highest reward in your strongest trait. Tap a milestone to try it on.
+          Automatic follows your strongest trait. Tap a milestone to preview it or choose an earned
+          look.
         </p>
         <div className="pair">
           <Button plain small disabled={u.look.follow || busy} onClick={() => wear(null)}>
@@ -405,7 +402,7 @@ export function Growth() {
         <strong>
           {preview !== null
             ? 'Preview · ' + prizes[track][preview - 1]
-            : 'Lv. ' + p.level + ' · ' + p.focus}
+            : 'Lv. ' + p.level + ' · ' + u.focus}
         </strong>
         <Tabs
           options={['Path', 'Traits', 'Perks', 'History', 'Bond']}

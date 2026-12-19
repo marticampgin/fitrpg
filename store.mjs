@@ -1,4 +1,4 @@
-import { appearance, formFor, rankFor } from './client/src/evolution.js'
+import { appearance, formFor, rankFor, paths } from './client/src/evolution.js'
 import { signature, scenes } from './client/src/techniques.js'
 import { companion, scales, canWear } from './client/src/bond.js'
 import { DatabaseSync } from 'node:sqlite'
@@ -206,6 +206,7 @@ export function createStore(path) {
     function profile(member) {
       let { id, name, avatar, gear, hair, skin, status, handle, title, dyes, crests } = member
       let p = progression(member, stats)
+      const look = appearance(p, member.look)
       return {
         id,
         name,
@@ -216,13 +217,13 @@ export function createStore(path) {
         handle,
         dyes,
         crests,
-        look: appearance(p, member.look),
+        look,
         perk: p.perks.includes(member.perk) ? member.perk : null,
         title: p.titles.includes(title) ? title : 'Wanderer',
         gear: Object.fromEntries(Object.entries(gear).filter(([, id]) => p.owned.includes(id))),
         level: p.level,
         titles: p.titles,
-        focus: p.focus,
+        focus: look.rank ? paths[look.track] : p.focus,
         shared: member.workouts
           .filter((w) => w.shared)
           .sort((a, b) => b.date.localeCompare(a.date))
@@ -255,6 +256,7 @@ export function createStore(path) {
       dragon: companion(u, progress),
       scene: u.scene || 'auto',
       signature: signature(u, progress),
+      autoMove: u.signature == null || !progress.attributes[u.signature],
       contacts,
       progress,
       workouts,

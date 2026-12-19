@@ -15,6 +15,17 @@ test('camp controls stay reachable beside the fire and rotation preserves earned
     await expect(hero.locator('.pinions')).toHaveCount(1)
   }
 })
+test('campfire and companion scenes fit the narrowest phone sheet', async ({ page: p }) => {
+  await p.setViewportSize({ width: 320, height: 680 })
+  await p.goto('/')
+  const sheet = p.locator('dialog')
+  for (const name of ['Camp light and moves', 'Visit Pip']) {
+    await click(p, name)
+    await expect(sheet).toBeVisible()
+    await expect.poll(() => sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    await click(sheet, 'Close')
+  }
+})
 test('preview, wear and reset a look, revisit earlier dragon forms', async ({ page: p }) => {
   await p.goto('/')
   const sheet = p.locator('dialog'),
@@ -31,12 +42,16 @@ test('preview, wear and reset a look, revisit earlier dragon forms', async ({ pa
   await click(sheet, 'Close')
   await p.reload()
   await expect(hero).toHaveAttribute('data-path', '2')
+  await expect(p.locator('.rank')).toContainText('Winddancer')
+  await expect(p.getByRole('button', { name: 'Perform Lotus veil' })).toBeVisible()
   await expect(hero.locator('.pauldron')).toBeVisible()
   await expect(hero.locator('.pinions')).toHaveCount(0)
   await click(p, 'Character')
   await click(sheet, 'Automatic')
   await expect(sheet.locator('.pinions')).toBeVisible()
   await click(sheet, 'Bond')
+  await sheet.locator('.talentControl').click()
+  await expect(sheet.locator('.talentFx')).toBeVisible()
   await click(sheet, 'Look')
   await sheet.locator('.forms button').nth(1).click()
   await click(sheet, 'Save companion')
@@ -96,4 +111,12 @@ test('learned spirits follow the active move, including a held pose in reduced m
   await click(p, 'Character')
   await p.locator('.techSelect').click()
   await expect(p.locator('.trial .apparition .spriteFx')).toHaveCSS('animation-name', 'none')
+  const sheet = p.locator('dialog')
+  await sheet.locator('.movesGrid button').last().click()
+  await click(sheet, 'Save & equip')
+  await expect(p.getByRole('button', { name: 'Perform Lotus veil' })).toBeVisible()
+  await click(p, 'Camp light and moves')
+  await click(sheet, 'Follow outfit')
+  await click(sheet, 'Save settings')
+  await expect(p.getByRole('button', { name: 'Perform Sunblade' })).toBeVisible()
 })

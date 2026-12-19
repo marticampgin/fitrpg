@@ -86,6 +86,7 @@ export function Sheet({ title, children, action }) {
   useEffect(() => {
     const el = ref.current
     el.showModal()
+    el.querySelector('.sheetHead h2[tabindex]')?.focus({ preventScroll: true })
     document.body.style.overflow = 'hidden'
     return () => {
       el.close()
@@ -106,7 +107,7 @@ export function Sheet({ title, children, action }) {
     >
       <div className="inside">
         <div className="spread sheetHead">
-          <h2>{title}</h2>
+          <h2 tabIndex={action ? -1 : undefined}>{title}</h2>
           {action}
           <button aria-label="Close" onClick={close}>
             <Icon id="art/close" size={18} />
@@ -178,7 +179,7 @@ export function Hero() {
           </button>
           <div className="rank">
             <strong>Lv. {p.level}</strong>
-            {p.focus}
+            {u.focus}
           </div>
           <div className="xpLine">
             <Bar gold val={p.xp} max={p.target} />

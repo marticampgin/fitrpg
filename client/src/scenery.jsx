@@ -23,6 +23,10 @@ export function Scenery() {
   const { u, send, modal, busy, open } = useApp()
   const [time, set] = useState(u.scene || 'auto')
   const [selected, choose] = useState(modal.track ?? u.signature ?? 0)
+  const defaultMove = u.look.rank
+    ? u.look.track
+    : u.progress.attributes.indexOf(Math.max(...u.progress.attributes))
+  const [auto, follow] = useState(u.autoMove && modal.track == null)
   const [demo, play] = useState(() => (modal.play ? { kind: techniques[selected].id } : null))
   const light = useLight(time)
   const move = techniques[selected]
@@ -44,9 +48,23 @@ export function Scenery() {
         value={Object.keys(scenes).indexOf(time)}
         set={(i) => set(Object.keys(scenes)[i])}
       />
-      <div className="spread">
+      <div className="spread signatureLine">
         <h3>Signature move</h3>
-        <Icon id="art/heart" size={24} />
+        <button
+          className="link"
+          aria-pressed={auto}
+          disabled={!u.progress.days}
+          aria-label="Follow outfit"
+          onClick={() => {
+            if (!auto) {
+              choose(defaultMove)
+              play({ kind: techniques[defaultMove].id })
+            }
+            follow(!auto)
+          }}
+        >
+          {auto ? '✓ ' : ''}Follow outfit
+        </button>
       </div>
       <div className="movesGrid">
         {techniques.map((m, i) => (
@@ -55,6 +73,7 @@ export function Scenery() {
             aria-pressed={i === selected}
             onClick={() => {
               choose(i)
+              follow(false)
               play({ kind: m.id })
             }}
           >
@@ -99,9 +118,14 @@ export function Scenery() {
         <Button
           small
           disabled={busy || (!has && time === u.scene)}
-          onClick={() => send('camp', { scene: time, signature: has ? selected : u.signature })}
+          onClick={() =>
+            send('camp', {
+              scene: time,
+              signature: auto ? null : has ? selected : u.autoMove ? null : u.signature,
+            })
+          }
         >
-          {has ? 'Save & equip' : 'Save light'}
+          {has ? (auto ? 'Save settings' : 'Save & equip') : 'Save light'}
         </Button>
       </div>
     </Sheet>
