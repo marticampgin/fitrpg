@@ -35,3 +35,7 @@ Row 4: cute sitting red fox companion facing left ; snowy owl companion ; hoveri
 ## lodge
 
 Extract standalone wide 2:1 full bleed crisp pixel art environment from the third screen, the picturesque stone lodge with blue tree banner, warm light and gardens, waterfalls and castle on left in background. Remove all UI and people. No text. Sharp detailed game pixel art.
+
+## flames
+
+Game production asset, animated flame sprite sheet for THIS pixel art campfire. On transparent background, a wide landscape 3:1 sheet containing SIX equally spaced distinct frames of the SAME animated orange and yellow flame, a perfect regular 3-column x 2-row grid (three frames on top, three on bottom, frames occupy identical cells). Only the BRIGHT FLAMES, no logs, no coals, no campfire base, no particles, no smoke, no scenery or other elements. Each individual flame shape is narrow and upright, twice as tall as wide, centered horizontally in its cell with the base at the bottom of its cell and top near the cell's top. Same scale, width and white-hot base in each cell. Each cel has different leading tongues of flame. Hand animated lively loop. Crisp blocky chunky pixels, 32-bit vibrant orange edges, amber and yellow, cream white core. No outlines. No borders, text, frame numbers, lines, or grids.

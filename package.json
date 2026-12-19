@@ -1,21 +1,20 @@
 {
   "name": "waybound",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Mobile fitness journal and cooperative pixel-art RPG",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test tests/*.test.js",
     "dev": "node server.mjs",
     "build": "vite build",
-    "start": "node server.mjs --prod"
+    "start": "node server.mjs --prod",
+    "e2e": "npm run build && playwright test",
+    "ios": "npm run build && cap sync ios",
+    "lint": "oxlint client/src tests server.mjs store.mjs interpreter.mjs"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/marticampgin/fitrpg.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "type": "module",
   "bugs": {
     "url": "https://github.com/marticampgin/fitrpg/issues"
@@ -35,8 +34,12 @@
     "@capacitor/cli": "^9.2.0",
     "@playwright/test": "^1.66.1",
     "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.98.0",
     "prettier": "^3.10.3",
-    "sharp": "^0.35.6",
     "vite": "^8.4.4"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24.14.0"
   }
 }

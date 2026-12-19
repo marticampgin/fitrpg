@@ -1,180 +1,513 @@
-import {DatabaseSync} from 'node:sqlite'
-import {randomUUID,randomBytes} from 'node:crypto'
-import {day,monday,shift,clanStats,progression,entry,templates,item,categories,groups,exercise,duration} from './client/src/game.js'
-export function assert(ok,message='Invalid request',status=400){if(!ok)throw Object.assign(new Error(message),{status})}
-const string=(v,n=60)=>{assert(typeof v==='string'&&v.trim()&&v.trim().length<=n,'Check the name or text length.');return v.trim()}
-const num=(x,max=1000000)=>{assert(Number.isFinite(x)&&x>=0&&x<=max,'Check your measurements.');return x}
-const choose=(v,options)=>{assert(options.includes(v),'Choose a valid option.');return v}
-export function cleanItems(items,partial=false){
- assert(Array.isArray(items)&&items.length&&items.length<=60,'Add at least one exercise.')
- return items.map(a=>{
- let known=exercise(a.name)
- const {name,category,type,primary,secondary}=known||a
- assert(Array.isArray(a.reps)&&a.reps.length<=60&&a.reps.every(n=>Number.isInteger(n)&&(partial?n>=0:n>0)&&n<1000000),'Enter reps for each set.')
- const reps=['weight','reps'].includes(type)?a.reps:[]
- assert(partial||(type==='time'?a.minutes>0:type==='distance'?a.km>0||a.minutes>0:reps.length),'Fill in the exercise measurements.')
- return {name:string(name),category:choose(category,categories),type:choose(type,['time','reps','weight','distance']),primary:choose(primary,groups),secondary:choose(secondary||'',[...groups,'']),reps,kg:num(a.kg),km:num(a.km),minutes:num(a.minutes,1440)}
- })
+import { DatabaseSync } from 'node:sqlite'
+import { randomUUID, randomBytes } from 'node:crypto'
+import {
+  day,
+  monday,
+  shift,
+  clanStats,
+  progression,
+  entry,
+  templates,
+  item,
+  categories,
+  groups,
+  exercise,
+  duration,
+} from './client/src/game.js'
+export function assert(ok, message = 'Invalid request', status = 400) {
+  if (!ok) throw Object.assign(new Error(message), { status })
 }
-function makeUser(handle,zone,demo=false){
- const u={id:randomUUID(),handle,name:handle,zone,demo,avatar:'hero',hair:'natural',skin:0,status:'Hidden',goal:4,title:'Wanderer',clan:null,joined:null,workouts:[],routines:templates,friends:[],inbox:[],gear:{},purchased:[],dyes:{},revision:0}
- if(demo){
- u.name='Kael';u.clan='demo-'+u.id
- let today=day(zone),first=monday(today)
- let dates=[0,2,4].map(n=>shift(first,n)).filter(d=>d<=today)
- for(let i=1;dates.length<54;i++)for(let n of i<=8?[0,1,3,5]:[0,2,4])if(dates.length<54)dates.push(shift(first,n-i*7))
- u.workouts=dates.map((date,i)=>{
- let name=['Push-ups','Run','Yoga','Deadlift','Cycling','Pull-ups','Walk','Stretching','Squats'][i%9],a=entry(name,2)
- if(a.type==='distance')a.km=+(3+(54-i)/15).toFixed(1)
- if(a.type==='weight')a.kg=60-i/2
- if(a.reps.length)a.reps=[12,10,8].map(n=>n+Math.floor((54-i)/10))
- else a.minutes=45
- return {id:randomUUID(),date,name,items:[a],minutes:45,clan:u.clan,shared:false,owner:u.id}
- })
- }
- return u
+const string = (v, n = 60) => {
+  assert(typeof v === 'string' && v.trim() && v.trim().length <= n, 'Check the name or text length.')
+  return v.trim()
 }
-function notice(u,from,type,text='',extra={}){
- u.inbox=[{id:randomUUID(),from:from.id,name:from.name,type,text,time:Date.now(),...extra},...u.inbox].slice(0,100)
+const num = (x, max = 1000000) => {
+  assert(Number.isFinite(x) && x >= 0 && x <= max, 'Check your measurements.')
+  return x
 }
-export function createStore(path){
- const db=new DatabaseSync(path)
- db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,handle TEXT UNIQUE COLLATE NOCASE,secret TEXT,body TEXT);CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,uid TEXT,expires INTEGER);CREATE TABLE IF NOT EXISTS clans(id TEXT PRIMARY KEY,code TEXT UNIQUE,body TEXT); CREATE TABLE IF NOT EXISTS submissions(uid TEXT,id TEXT,PRIMARY KEY(uid,id));')
- const one=(sql,...args)=>db.prepare(sql).get(...args)
- const run=(sql,...args)=>db.prepare(sql).run(...args)
- const get=id=>JSON.parse(one('SELECT body FROM users WHERE id=?',id)?.body||'null')
- const clan=id=>id?JSON.parse(one('SELECT body FROM clans WHERE id=?',id)?.body||'null'):null
- const setClan=c=>run('UPDATE clans SET body=? WHERE id=?',JSON.stringify(c),c.id)
- const save=u=>run('UPDATE users SET body=? WHERE id=?',JSON.stringify(u),u.id)
- function create(handle,secret,zone,demo=false){
- try{day(zone)}catch{assert(false,'Unknown time zone.')}
- let u=makeUser(handle,zone,demo)
- assert(!one('SELECT id FROM users WHERE handle=?',handle),'That username is taken.',409)
- run('INSERT INTO users VALUES(?,?,?,?)',u.id,handle,secret,JSON.stringify(u))
- if(demo)run('INSERT INTO clans VALUES(?,?,?)',u.clan,u.id,JSON.stringify({name:'Pinewatch',id:u.clan,owner:u.id,members:[u.id],messages:[],code:u.id}))
- return u
- }
- function state(u){
- const today=day(u.zone),c=clan(u.clan)
- let peers={},stats={}
- function loadClan(id){
- if(!id||stats[id])return
- const group=clan(id)
- if(!group)return
- let entries=group.members.flatMap(uid=>{
- const member=uid===u.id?u:get(uid)
- peers[uid]=member
- return member.workouts.filter(w=>w.clan===id)
- })
- if(u.demo)for(let i=0;i<4;i++)entries.push({owner:'guide'+i,date:today})
- stats[id]=clanStats(entries,today)
- }
- loadClan(u.clan)
- for(let id of u.friends)peers[id]??=get(id)
- for(let w of u.workouts)loadClan(w.clan)
- let progress=progression(u,stats)
- function profile(member){
- let {id,name,avatar,gear,hair,skin,status,handle,title,dyes}=member
- let p=progression(member,stats)
- return {id,name,avatar,hair,skin,status,handle,dyes,title:p.titles.includes(title)?title:'Wanderer',gear:Object.fromEntries(Object.entries(gear).filter(([,id])=>p.owned.includes(id))),level:p.level,titles:p.titles,focus:p.focus,shared:member.workouts.filter(w=>w.shared).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10)}
- }
- const {workouts,routines,inbox,goal,friends,revision,zone,demo}=u
- let contacts=[...new Set([...(c?.members||[]),...friends])].filter(id=>id!==u.id).map(id=>profile(peers[id]))
- if(u.demo)contacts.push(...['Lysa','Borin','Elen'].map((name,i)=>({name,id:'guide'+i,handle:'guide',avatar:i===1?'hero':'scout',hair:['natural','copper','black'][i],gear:{cape:['violet','crimson',null][i]},level:8+i,shared:[],titles:['Trailblazer'],title:'Trailblazer',status:'Guide'})))
- return {...profile(u),contacts,progress,workouts,routines,inbox,goal,friends,revision,zone,demo,today,clan:c?{...c,code:c.owner===u.id?c.code:undefined,...stats[c.id]}:null}
- }
- function action(u,b){
- const s=state(u),c=clan(u.clan)
- const social=()=>assert(!u.demo,'Create an account to connect with other players.')
- const target=()=>{social();let v=get(b.uid);assert(v&&!v.demo&&v.id!==u.id,'Player unavailable.');return v}
- const owner=()=>{social();assert(c&&c.owner===u.id,'Only the clan founder can do this.',403)}
- const current=()=>assert(b.revision===u.revision,'This page changed on another device. Refresh before editing.',409)
- switch(b.action){
- case 'log':case 'edit':{
- let id=string(b.id)
- assert(/^[a-z0-9-]{8,60}$/i.test(id))
- const old=u.workouts.find(w=>w.id===id)
- if(b.action==='log'){
- if(one('SELECT id FROM submissions WHERE uid=? AND id=?',u.id,id))return s
- run('INSERT INTO submissions VALUES(?,?)',u.id,id)
- assert(!old)
- }else{current();assert(old,'Workout no longer exists.')}
- const items=cleanItems(b.items),date=string(b.date)
- assert(/^\d{4}-\d\d-\d\d$/.test(date)&&date>='1900-01-01'&&date<=s.today&&shift(date,0)===date,'Choose a valid date up to today.')
- assert(!u.workouts.some(w=>w.id!==id&&w.date===date&&JSON.stringify(w.items)===JSON.stringify(items))||b.repeat===true,'This workout is already in your history for that day.',422)
- const w={id,owner:u.id,items,date,name:string(b.name),minutes:num(b.minutes||duration(items),1440),shared:b.shared===true,clan:old?old.clan:u.clan&&(!u.joined||date>=u.joined)?u.clan:null}
- if(old&&u.joined&&date<u.joined)w.clan=null
- u.workouts=[w,...u.workouts.filter(w=>w.id!==id)];break
- }
- case 'delete':current();u.workouts=u.workouts.filter(w=>w.id!==b.id);break
- case 'routine':{
- const name=string(b.name)
- u.routines=[{name,items:cleanItems(b.items)},...u.routines.filter(x=>x.name!==name)].slice(0,100);break}
- case 'removeRoutine':u.routines=u.routines.filter(x=>x.name!==b.name);break
- case 'profile':{
- u.name=string(b.name,16);u.avatar=choose(b.avatar,['hero','scout']);u.hair=choose(b.hair,['natural','black','gold','copper','silver']);u.skin=choose(b.skin,[0,1,2,3]);u.status=choose(b.status,['Hidden','Available','Training','Resting']);u.title=choose(b.title,s.progress.titles);break}
- case 'goal':u.goal=choose(b.goal,[1,2,3,4,5,6,7]);break
- case 'buy':{
- const it=item(b.key)
- assert(it?.price&&!s.progress.owned.includes(b.key)&&s.progress.coins>=it.price,'Check your balance and backpack.')
- u.purchased.push(it.id);break}
- case 'equip':{
- assert(s.progress.owned.includes(b.key),'Unlock this item first.',403)
- const slot=item(b.key).slot
- if(b.on)u.gear[slot]=b.key
- else delete u.gear[slot]
- break}
- case 'dye':assert(s.progress.owned.includes(b.key)&&['cape','armor'].includes(item(b.key).slot));u.dyes[b.key]=num(b.hue,360);break
- case 'request':{
- social()
- let v=get(one('SELECT id FROM users WHERE handle=?',string(b.handle))?.id||'')
- assert(v&&!v.demo&&v.id!==u.id&&!u.friends.includes(v.id),'Check that username against your friends.')
- assert(!v.inbox.some(n=>n.type==='friend'&&n.from===u.id),'Request already sent.')
- notice(v,u,'friend');save(v);break}
- case 'friend':{
- const v=target()
- assert(u.inbox.some(n=>n.type==='friend'&&n.from===v.id))
- if(!u.friends.includes(v.id)){u.friends.push(v.id);v.friends.push(u.id)}
- u.inbox=u.inbox.filter(n=>n.from!==v.id||n.type!=='friend')
- v.inbox=v.inbox.filter(n=>n.from!==u.id||n.type!=='friend')
- notice(v,u,'accepted');save(v);break}
- case 'removeFriend':{
- const v=target()
- u.friends=u.friends.filter(id=>id!==v.id);v.friends=v.friends.filter(id=>id!==u.id);save(v);break}
- case 'train':case 'invite':{
- const v=target()
- assert(u.friends.includes(v.id)||c?.members.includes(v.id),'Connect first.',403)
- if(b.action==='invite')owner()
- assert(!v.inbox.some(n=>n.from===u.id&&n.type===b.action&&Date.now()-n.time<60000),'Just sent. Try again in a minute.')
- notice(v,u,b.action,b.action==='invite'?c.name:'',b.action==='invite'?{code:c.code}:{});save(v);break}
- case 'dismiss':u.inbox=u.inbox.filter(n=>n.id!==b.id);break
- case 'createClan':case 'join':{
- social();assert(!c,'Leave your current clan first.')
- if(b.action==='createClan'){
- const id=randomUUID(),code=randomBytes(6).toString('hex')
- run('INSERT INTO clans VALUES(?,?,?)',id,code,JSON.stringify({id,code,name:string(b.name,28),owner:u.id,members:[u.id],messages:[]}))
- u.clan=id
- }else{
- let g=clan(one('SELECT id FROM clans WHERE code=?',string(b.code).toLowerCase())?.id)
- assert(g&&!g.id.startsWith('demo-')&&g.members.length<50,'Check your invitation code.')
- g.members.push(u.id);setClan(g);u.clan=g.id
- }
- u.joined=s.today;break}
- case 'rename':owner();c.name=string(b.name,28);setClan(c);break
- case 'leave':social();assert(c);assert(c.owner!==u.id||c.members.length===1,'The founder must stay while others are members.')
- c.members=c.members.filter(id=>id!==u.id);if(!c.members.length)run('DELETE FROM clans WHERE id=?',c.id)
- else setClan(c)
- u.clan=null;u.joined=null;break
- case 'chat':social();assert(c);c.messages.unshift({name:u.name,text:string(b.text,500),time:Date.now(),items:b.items?cleanItems(b.items):undefined});c.messages=c.messages.slice(0,80);setClan(c);break
- default:assert(false)
- }
- u.revision++;save(u)
- return state(u)
- }
- function transaction(fn){
- db.exec('BEGIN IMMEDIATE')
- try{let result=fn();db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}
- }
- return {get,one,run,create,state,action,transaction,db}
+const choose = (v, options) => {
+  assert(options.includes(v), 'Choose a valid option.')
+  return v
 }
-
+export function validCrest(value) {
+  return (
+    Array.isArray(value) &&
+    value.length === 9 &&
+    value.every((row) => typeof row === 'string' && /^[01]{9}$/.test(row))
+  )
+}
+export function cleanItems(items, partial = false) {
+  assert(Array.isArray(items) && items.length && items.length <= 60, 'Add at least one exercise.')
+  return items.map((a) => {
+    let known = exercise(a.name)
+    const { name, category, type, primary, secondary } = known || a
+    assert(
+      Array.isArray(a.reps) &&
+        a.reps.length <= 60 &&
+        a.reps.every((n) => Number.isInteger(n) && (partial ? n >= 0 : n > 0) && n < 1000000),
+      'Enter reps for each set.',
+    )
+    const reps = ['weight', 'reps'].includes(type) ? a.reps : []
+    assert(
+      partial ||
+        (type === 'time'
+          ? a.minutes > 0
+          : type === 'distance'
+            ? a.km > 0 || a.minutes > 0
+            : reps.length),
+      'Fill in the exercise measurements.',
+    )
+    return {
+      name: string(name),
+      category: choose(category, categories),
+      type: choose(type, ['time', 'reps', 'weight', 'distance']),
+      primary: choose(primary, groups),
+      secondary: choose(secondary || '', [...groups, '']),
+      reps,
+      kg: num(a.kg),
+      km: num(a.km),
+      minutes: num(a.minutes, 1440),
+    }
+  })
+}
+function makeUser(handle, zone, demo = false) {
+  const u = {
+    id: randomUUID(),
+    handle,
+    name: handle,
+    zone,
+    demo,
+    avatar: 'hero',
+    hair: 'natural',
+    skin: 0,
+    status: 'Hidden',
+    goal: 4,
+    title: 'Wanderer',
+    clan: null,
+    joined: null,
+    workouts: [],
+    routines: templates,
+    friends: [],
+    inbox: [],
+    gear: {},
+    purchased: [],
+    dyes: {},
+    crests: {},
+    revision: 0,
+  }
+  if (demo) {
+    u.name = 'Kael'
+    u.clan = 'demo-' + u.id
+    let today = day(zone),
+      first = monday(today)
+    let dates = [0, 2, 4].map((n) => shift(first, n)).filter((d) => d <= today)
+    for (let i = 1; dates.length < 54; i++)
+      for (let n of i <= 8 ? [0, 1, 3, 5] : [0, 2, 4])
+        if (dates.length < 54) dates.push(shift(first, n - i * 7))
+    u.workouts = dates.map((date, i) => {
+      let name = [
+          'Push-ups',
+          'Run',
+          'Yoga',
+          'Deadlift',
+          'Cycling',
+          'Pull-ups',
+          'Walk',
+          'Stretching',
+          'Squats',
+        ][i % 9],
+        a = entry(name, 2)
+      if (a.type === 'distance') a.km = +(3 + (54 - i) / 15).toFixed(1)
+      if (a.type === 'weight') a.kg = 60 - i / 2
+      if (a.reps.length) a.reps = [12, 10, 8].map((n) => n + Math.floor((54 - i) / 10))
+      else a.minutes = 45
+      return {
+        id: randomUUID(),
+        date,
+        name,
+        items: [a],
+        minutes: 45,
+        clan: u.clan,
+        shared: false,
+        owner: u.id,
+      }
+    })
+  }
+  return u
+}
+function notice(u, from, type, text = '', extra = {}) {
+  u.inbox = [
+    { id: randomUUID(), from: from.id, name: from.name, type, text, time: Date.now(), ...extra },
+    ...u.inbox,
+  ].slice(0, 100)
+}
+export function createStore(path) {
+  const db = new DatabaseSync(path)
+  db.exec(
+    'PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,handle TEXT UNIQUE COLLATE NOCASE,secret TEXT,body TEXT);CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,uid TEXT,expires INTEGER);CREATE TABLE IF NOT EXISTS clans(id TEXT PRIMARY KEY,code TEXT UNIQUE,body TEXT); CREATE TABLE IF NOT EXISTS submissions(uid TEXT,id TEXT,PRIMARY KEY(uid,id));',
+  )
+  const one = (sql, ...args) => db.prepare(sql).get(...args)
+  const run = (sql, ...args) => db.prepare(sql).run(...args)
+  const get = (id) => JSON.parse(one('SELECT body FROM users WHERE id=?', id)?.body || 'null')
+  const clan = (id) =>
+    id ? JSON.parse(one('SELECT body FROM clans WHERE id=?', id)?.body || 'null') : null
+  const setClan = (c) => run('UPDATE clans SET body=? WHERE id=?', JSON.stringify(c), c.id)
+  const save = (u) => run('UPDATE users SET body=? WHERE id=?', JSON.stringify(u), u.id)
+  function create(handle, secret, zone, demo = false) {
+    try {
+      day(zone)
+    } catch {
+      assert(false, 'Unknown time zone.')
+    }
+    let u = makeUser(handle, zone, demo)
+    assert(!one('SELECT id FROM users WHERE handle=?', handle), 'That username is taken.', 409)
+    run('INSERT INTO users VALUES(?,?,?,?)', u.id, handle, secret, JSON.stringify(u))
+    if (demo)
+      run(
+        'INSERT INTO clans VALUES(?,?,?)',
+        u.clan,
+        u.id,
+        JSON.stringify({
+          name: 'Pinewatch',
+          id: u.clan,
+          owner: u.id,
+          members: [u.id],
+          messages: [],
+          code: u.id,
+        }),
+      )
+    return u
+  }
+  function state(u) {
+    const today = day(u.zone),
+      c = clan(u.clan)
+    let peers = {},
+      stats = {}
+    function loadClan(id) {
+      if (!id || stats[id]) return
+      const group = clan(id)
+      if (!group) return
+      let entries = group.members.flatMap((uid) => {
+        const member = uid === u.id ? u : get(uid)
+        peers[uid] = member
+        return member.workouts.filter((w) => w.clan === id)
+      })
+      if (u.demo) for (let i = 0; i < 4; i++) entries.push({ owner: 'guide' + i, date: today })
+      stats[id] = clanStats(entries, today)
+    }
+    loadClan(u.clan)
+    for (let id of u.friends) peers[id] ??= get(id)
+    for (let w of u.workouts) loadClan(w.clan)
+    let progress = progression(u, stats)
+    function profile(member) {
+      let { id, name, avatar, gear, hair, skin, status, handle, title, dyes, crests } = member
+      let p = progression(member, stats)
+      return {
+        id,
+        name,
+        avatar,
+        hair,
+        skin,
+        status,
+        handle,
+        dyes,
+        crests,
+        title: p.titles.includes(title) ? title : 'Wanderer',
+        gear: Object.fromEntries(Object.entries(gear).filter(([, id]) => p.owned.includes(id))),
+        level: p.level,
+        titles: p.titles,
+        focus: p.focus,
+        shared: member.workouts
+          .filter((w) => w.shared)
+          .sort((a, b) => b.date.localeCompare(a.date))
+          .slice(0, 10),
+      }
+    }
+    const { workouts, routines, inbox, goal, friends, revision, zone, demo } = u
+    let contacts = [...new Set([...(c?.members || []), ...friends])]
+      .filter((id) => id !== u.id)
+      .map((id) => profile(peers[id]))
+    if (u.demo)
+      contacts.push(
+        ...['Lysa', 'Borin', 'Elen'].map((name, i) => ({
+          name,
+          id: 'guide' + i,
+          handle: 'guide',
+          avatar: i === 1 ? 'hero' : 'scout',
+          hair: ['natural', 'copper', 'black'][i],
+          gear: { cape: ['violet', 'crimson', null][i] },
+          level: 8 + i,
+          shared: [],
+          titles: ['Trailblazer'],
+          title: 'Trailblazer',
+          status: 'Guide',
+        })),
+      )
+    return {
+      ...profile(u),
+      contacts,
+      progress,
+      workouts,
+      routines,
+      inbox,
+      goal,
+      friends,
+      revision,
+      zone,
+      demo,
+      today,
+      clan: c ? { ...c, code: c.owner === u.id ? c.code : undefined, ...stats[c.id] } : null,
+    }
+  }
+  function action(u, b) {
+    const s = state(u),
+      c = clan(u.clan)
+    const social = () => assert(!u.demo, 'Create an account to connect with other players.')
+    const target = () => {
+      social()
+      let v = get(b.uid)
+      assert(v && !v.demo && v.id !== u.id, 'Player unavailable.')
+      return v
+    }
+    const owner = () => {
+      social()
+      assert(c && c.owner === u.id, 'Only the clan founder can do this.', 403)
+    }
+    const current = () =>
+      assert(
+        b.revision === u.revision,
+        'This page changed on another device. Refresh before editing.',
+        409,
+      )
+    switch (b.action) {
+      case 'log':
+      case 'edit': {
+        let id = string(b.id)
+        assert(/^[a-z0-9-]{8,60}$/i.test(id))
+        const old = u.workouts.find((w) => w.id === id)
+        if (b.action === 'log') {
+          if (one('SELECT id FROM submissions WHERE uid=? AND id=?', u.id, id)) return s
+          run('INSERT INTO submissions VALUES(?,?)', u.id, id)
+          assert(!old)
+        } else {
+          current()
+          assert(old, 'Workout no longer exists.')
+        }
+        const items = cleanItems(b.items),
+          date = string(b.date)
+        assert(
+          /^\d{4}-\d\d-\d\d$/.test(date) &&
+            date >= '1900-01-01' &&
+            date <= s.today &&
+            Number.isFinite(Date.parse(date)) &&
+            shift(date, 0) === date,
+          'Choose a valid date up to today.',
+        )
+        assert(
+          !u.workouts.some(
+            (w) => w.id !== id && w.date === date && JSON.stringify(w.items) === JSON.stringify(items),
+          ) || b.repeat === true,
+          'This workout is already in your history for that day.',
+          422,
+        )
+        const w = {
+          id,
+          owner: u.id,
+          items,
+          date,
+          name: string(b.name),
+          minutes: num(b.minutes || duration(items), 1440),
+          shared: b.shared === true,
+          clan: old ? old.clan : u.clan && (!u.joined || date >= u.joined) ? u.clan : null,
+        }
+        if (old && u.joined && date < u.joined) w.clan = null
+        u.workouts = [w, ...u.workouts.filter((w) => w.id !== id)]
+        break
+      }
+      case 'delete':
+        current()
+        u.workouts = u.workouts.filter((w) => w.id !== b.id)
+        break
+      case 'routine': {
+        const name = string(b.name)
+        u.routines = [
+          { name, items: cleanItems(b.items) },
+          ...u.routines.filter((x) => x.name !== name),
+        ].slice(0, 100)
+        break
+      }
+      case 'removeRoutine':
+        u.routines = u.routines.filter((x) => x.name !== b.name)
+        break
+      case 'profile': {
+        u.name = string(b.name, 16)
+        u.avatar = choose(b.avatar, ['hero', 'scout'])
+        u.hair = choose(b.hair, ['natural', 'black', 'gold', 'copper', 'silver'])
+        u.skin = choose(b.skin, [0, 1, 2, 3])
+        u.status = choose(b.status, ['Hidden', 'Available', 'Training', 'Resting'])
+        u.title = choose(b.title, s.progress.titles)
+        break
+      }
+      case 'goal':
+        u.goal = choose(b.goal, [1, 2, 3, 4, 5, 6, 7])
+        break
+      case 'buy': {
+        const it = item(b.key)
+        assert(
+          it?.price && !s.progress.owned.includes(b.key) && s.progress.coins >= it.price,
+          'Check your balance and backpack.',
+        )
+        u.purchased.push(it.id)
+        break
+      }
+      case 'equip': {
+        assert(s.progress.owned.includes(b.key), 'Unlock this item first.', 403)
+        const slot = item(b.key).slot
+        if (b.on) u.gear[slot] = b.key
+        else delete u.gear[slot]
+        break
+      }
+      case 'dye':
+        assert(s.progress.owned.includes(b.key) && ['cape', 'armor'].includes(item(b.key).slot))
+        u.dyes[b.key] = num(b.hue, 360)
+        u.crests ??= {}
+        if (b.crest) {
+          assert(validCrest(b.crest), 'Check the embroidery.')
+          u.crests[b.key] = b.crest
+        } else delete u.crests[b.key]
+        break
+      case 'request': {
+        social()
+        let v = get(one('SELECT id FROM users WHERE handle=?', string(b.handle))?.id || '')
+        assert(
+          v && !v.demo && v.id !== u.id && !u.friends.includes(v.id),
+          'Check that username against your friends.',
+        )
+        assert(!v.inbox.some((n) => n.type === 'friend' && n.from === u.id), 'Request already sent.')
+        notice(v, u, 'friend')
+        save(v)
+        break
+      }
+      case 'friend': {
+        const v = target()
+        assert(u.inbox.some((n) => n.type === 'friend' && n.from === v.id))
+        if (!u.friends.includes(v.id)) {
+          u.friends.push(v.id)
+          v.friends.push(u.id)
+        }
+        u.inbox = u.inbox.filter((n) => n.from !== v.id || n.type !== 'friend')
+        v.inbox = v.inbox.filter((n) => n.from !== u.id || n.type !== 'friend')
+        notice(v, u, 'accepted')
+        save(v)
+        break
+      }
+      case 'removeFriend': {
+        const v = target()
+        u.friends = u.friends.filter((id) => id !== v.id)
+        v.friends = v.friends.filter((id) => id !== u.id)
+        save(v)
+        break
+      }
+      case 'train':
+      case 'invite': {
+        const v = target()
+        assert(u.friends.includes(v.id) || c?.members.includes(v.id), 'Connect first.', 403)
+        if (b.action === 'invite') owner()
+        assert(
+          !v.inbox.some((n) => n.from === u.id && n.type === b.action && Date.now() - n.time < 60000),
+          'Just sent. Try again in a minute.',
+        )
+        notice(
+          v,
+          u,
+          b.action,
+          b.action === 'invite' ? c.name : '',
+          b.action === 'invite' ? { code: c.code } : {},
+        )
+        save(v)
+        break
+      }
+      case 'dismiss':
+        u.inbox = u.inbox.filter((n) => n.id !== b.id)
+        break
+      case 'createClan':
+      case 'join': {
+        social()
+        assert(!c, 'Leave your current clan first.')
+        if (b.action === 'createClan') {
+          const id = randomUUID(),
+            code = randomBytes(6).toString('hex')
+          run(
+            'INSERT INTO clans VALUES(?,?,?)',
+            id,
+            code,
+            JSON.stringify({
+              id,
+              code,
+              name: string(b.name, 28),
+              owner: u.id,
+              members: [u.id],
+              messages: [],
+            }),
+          )
+          u.clan = id
+        } else {
+          let g = clan(one('SELECT id FROM clans WHERE code=?', string(b.code).toLowerCase())?.id)
+          assert(g && !g.id.startsWith('demo-') && g.members.length < 50, 'Check your invitation code.')
+          g.members.push(u.id)
+          setClan(g)
+          u.clan = g.id
+        }
+        u.joined = s.today
+        break
+      }
+      case 'rename':
+        owner()
+        c.name = string(b.name, 28)
+        setClan(c)
+        break
+      case 'leave':
+        social()
+        assert(c)
+        assert(
+          c.owner !== u.id || c.members.length === 1,
+          'The founder must stay while others are members.',
+        )
+        c.members = c.members.filter((id) => id !== u.id)
+        if (!c.members.length) run('DELETE FROM clans WHERE id=?', c.id)
+        else setClan(c)
+        u.clan = null
+        u.joined = null
+        break
+      case 'chat':
+        social()
+        assert(c)
+        c.messages.unshift({
+          name: u.name,
+          text: string(b.text, 500),
+          time: Date.now(),
+          items: b.items ? cleanItems(b.items) : undefined,
+        })
+        c.messages = c.messages.slice(0, 80)
+        setClan(c)
+        break
+      default:
+        assert(false)
+    }
+    u.revision++
+    save(u)
+    return state(u)
+  }
+  function transaction(fn) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      let result = fn()
+      db.exec('COMMIT')
+      return result
+    } catch (e) {
+      db.exec('ROLLBACK')
+      throw e
+    }
+  }
+  return { get, one, run, create, state, action, transaction, db }
+}

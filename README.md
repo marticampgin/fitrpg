@@ -1,0 +1,88 @@
+# Waybound
+
+A mobile-first training journal with a cooperative fantasy world. Log activity in your own words, inspect the sets and distances, then save. The first training day unlocks a wearable reward. In a private clan, one training day counts as one contribution regardless of volume.
+
+## Local development
+
+Use Node 24.14 or newer and npm. No API credentials are required.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [the camp](http://127.0.0.1:5173). The server binds to loopback by default. Change `PORT` or `HOST` in the server environment as needed. Run `npm run build` then `npm start` to serve the compiled client and API together. A static file server alone cannot run the game.
+
+- **Explore** with Kael, the seeded demo character. Each new browser session without a cookie gets an isolated world. The guide characters use sample activity. Purchases, logs and changes in this demo do not carry over to an account.
+- **Start fresh** from the portrait at the upper right. Choose Create account or sign in, register a username and password, and customize a Knight or Ranger. The introduction and Field Notes remain available in the portrait menu.
+- **Try logging** with “Four sets of pull-ups: 20, 15, 12 and 10 repetitions. Three sets of dips with 20 repetitions each, followed by a three-kilometer easy run.” Verify the proposed entries. Add total minutes when time is unknown. Use Manual to add a custom movement. Save a named routine to reuse its entries. Select a history row to repeat, change or remove a workout.
+- **Try a group** in two separate browser profiles with two registered accounts. Use Clan → Friends, send a request by username and accept it under the bell. Create a clan and invite a friend from their profile, or share the private code. Activity is private unless you enable sharing for a workout. Clan totals still count private training days.
+- **Try equipment** in Shop and Backpack. Equip a cosmetic or companion, then open the camp to see the result. Dye previews do not spend currency.
+
+## Checks
+
+```sh
+npm run lint
+npm test
+npx playwright install chromium
+npm run e2e
+```
+
+Set `CHROME=1` in the shell to use an installed Google Chrome instead of downloading Chromium. Playwright builds the client and starts its own server on port 5182 with a temporary in-memory database. Tests cover two accounts, selective sharing, a private clan, login and persistent gear, manual and interpreted workouts, duplicate detection, records, reduced motion and responsive layouts. The unit suite includes a loopback fake AI provider and reopens a temporary SQLite file.
+
+## Architecture and data
+
+React and Vite serve a single touch-first UI. Capacitor keeps the artwork, motion, controls and interaction logic shared with iOS. A separate SwiftUI implementation would duplicate the visual system. A web-only app would leave less room for native health and wearable adapters. The [art direction and Imagegen prompts](docs/art-direction.md) document how the artwork was made. Runtime illustrations are local WebP assets in [client/public](client/public). Sprites use aligned masks for hair, skin, armor and cape. The campfire runs a six-frame loop. The app respects reduced motion.
+
+Express exposes one JSON endpoint, `POST /api/game`. [The store](store.mjs) owns authorization, validation and SQLite transactions. The server stores salted scrypt password hashes and hashes of random session tokens. HTTP-only cookies expire after 30 days. The local database defaults to `data/waybound.sqlite` and can be changed with `DATABASE`. Keep it and its WAL files private. The database and generated builds are ignored by Git. Protect backups as sensitive data.
+
+The client refreshes on focus and every 20 seconds outside open sheets. Workout edits use revision checks. New drafts are kept in session storage in the current tab and can be resumed after a refresh. A working connection is needed to load state and save. This version has no background offline queue. For real deployments use HTTPS, set `SECURE_COOKIES=1`, preserve the Host header and run the compiled server behind an appropriate reverse proxy.
+
+The single-process backend uses SQLite WAL and one JSON document per player or clan. The store is intended for small-group trials. For larger communities split histories and contributions into indexed rows, add paginated reads, shared rate limits, monitoring, retention and deletion workflows, account recovery and tested backup restoration. No hosted deployment is included.
+
+## Progression and trust
+
+[Shared rules](client/src/game.js) run on the server against validated records. Only saved training changes progression. Client requests cannot choose reward amounts. A permanent submission ID prevents network retries from paying twice, including after deletion. Identical sessions on the same day require confirmation. Purchases debit the server catalog price once. Deleting training recalculates eligible unlocks and spendable coins. Purchased items stay owned and further earnings first cover any shortfall.
+
+| Activity | Reward |
+| --- | --- |
+| First workout on a local date | 140 XP, 20 coins and up to one attribute point per discipline |
+| First day ever | Glacier plate, Trailblazer and access to the Sunken Gate |
+| Fourth distinct day in a Monday week | 100 XP, 30 coins and Flamekeeper |
+| Fifth distinct day ever | 200 XP, 60 coins, Vale wisp and Riftwalker |
+| Ten member-days in a clan week | 100 XP, 50 coins and a crown for participants |
+| Twelfth distinct day in a calendar quarter | 80 coins and the chapter title |
+
+Activity dates use the account time zone captured during registration. Clan progress is computed from current members and their eligible logs, so leaving or deleting a record can change past outcomes. The hall levels every five member-days. A fox, a wisp and a victory owl appear as it evolves. Strength, endurance and agility describe participation. Muscle exposure gives a full count to each entry's primary group and a half to its secondary group.
+
+All sessions are self-reported, including historical logs. This supports private cooperation only. No prize competition or device verification is implemented. A future health adapter should import stable external identifiers with source metadata and retain this confirmation step. Separate corroborated event eligibility from the ordinary journal.
+
+## Optional AI and voice
+
+The built-in English parser runs locally. It handles common sets, time, distance and weight patterns and can miss unrecognized activities or ambiguous phrasing. Compare the transcript with the proposed entries before saving. Voice uses the browser speech recognition API where available. Browser or OS dictation may send audio to its own provider. Keyboard dictation and manual entry remain available.
+
+For an optional local or hosted chat-completions-compatible provider, set the following **server environment variables** before starting Node.
+
+| Variable | Value |
+| --- | --- |
+| `AI_ENDPOINT` | Full trusted endpoint URL, including its chat completions path |
+| `AI_MODEL` | Model identifier understood by that endpoint |
+| `AI_TOKEN` | Optional bearer token, kept on the server |
+
+With a provider enabled, users can opt in to interpretation for one workout or enter an embroidery theme in Backpack → Dye. Only the submitted text and a task-specific schema go to the provider. The response is constrained to draft measurements or a dye hue and a nine-by-nine stitch pattern. The accepted cosmetic is saved once and redrawn on the garment. Invalid output falls back to local parsing or manual dye selection. The adapter limits time and output tokens. Review provider data handling and usage costs before enabling it. Full image regeneration and live provider quality were not tested.
+
+## iOS
+
+The [native project](ios/App) includes app artwork, microphone usage strings and a Capacitor HTTP client. Use a Mac with Xcode, Node and a reachable HTTPS instance of the server. Export `VITE_API_URL` as its HTTPS origin before building the web bundle. This is a public address, never a secret.
+
+```sh
+npm ci
+npm run ios
+npx cap open ios
+```
+
+Choose the signing team and bundle identifier, then run on an iPhone 17 simulator and device. Check safe areas, dictation permission, cookie persistence on relaunch and reconnect behavior. On the Windows development host the web build and `npx cap copy ios` succeeded. The Swift package link step requires symlink support and the Xcode build remains unverified. HealthKit and Apple Watch are future integrations.
+
+## Field Notes
+
+The optional essays link to [parkrun’s history](https://magazine.parkrun.com/twenty-years-and-just-getting-started/) and [the Journal of Olympic History on Tokyo’s shared high-jump gold](https://library.olympics.com/digitalCollection/DigitalCollectionAttachmentDownloadHandler.ashx?documentId=3156837&parentDocumentId=1447375&skipCopyright=true&skipWatermark=true#page=2). Each labels its editorial reflection separately.
