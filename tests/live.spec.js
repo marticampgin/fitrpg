@@ -69,3 +69,30 @@ test('time a movement, pause a lap, swap it and explicitly discard', async ({ pa
   await expect(p.locator('nav')).toBeVisible()
   await expect(p.locator('.liveChip')).toHaveCount(0)
 })
+test('a failed live save retains the review and a retry creates one session', async ({
+  page: p,
+  context,
+}) => {
+  await p.goto('/')
+  await click(p, 'Training')
+  await click(p, 'Train now')
+  await p.locator('.planName').first().click()
+  await click(p, 'Complete set 1')
+  await click(p, 'Finish workout')
+  await p.getByLabel('Workout name').fill('Recovery check')
+  await p.getByLabel('Private note').fill('Remember the last set')
+  await context.setOffline(true)
+  try {
+    await click(p, 'Save workout')
+    await expect(p.getByRole('alert')).toContainText('Connection lost')
+  } finally {
+    await context.setOffline(false)
+  }
+  await p.reload()
+  await click(p, 'Return to live workout')
+  await expect(p.getByLabel('Private note')).toHaveValue('Remember the last set')
+  await click(p, 'Save workout')
+  await click(p, 'Done')
+  await click(p, 'Training')
+  await expect(p.locator('.history').filter({ hasText: 'Recovery check' })).toHaveCount(1)
+})

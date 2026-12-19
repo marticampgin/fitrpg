@@ -25,6 +25,19 @@ Drag across the adventurer, use the gold arrows or focus the character and press
 
 Select Strength, Endurance or Agility to see which training contributed. Each trait earns at most one point per training day. At 3 and 12 distinct days, a trait unlocks a cosmetic effect. Choose one under Perks. History traces level changes, firsts and unlocks back to individual days. Editing or removing sessions recalculates those milestones.
 
+Tap the campfire to preview the lighting and choose a signature move. Auto follows the device clock, with morning at 06:00, sunset at 16:00 and night at 21:00. Earn a Strength, Endurance or Agility point to learn Sunblade, Sky leap or Lotus veil respectively. Tap the heart to perform your chosen move.
+
+Tap Pip, the little dragon in camp. Visit **Look** to give your companion a name and choose scales. Pet the dragon or send it to sleep. New tricks and milestones arrive after 1, 4, 10, 20 and 50 distinct training days. **Memories** lets you revisit training and pick a favorite workout.
+
+## Train live
+
+1. Open **Training → Train now** or **Log workout → Start live workout**. Start from an exercise, a routine or a prior session.
+2. Check the last performance, edit reps and weight, or time a movement. Mark a set complete to start the rest timer. Extend or skip rest, swap movements and add sets as needed. The limit is 60 sets.
+3. **Pause** freezes the workout, rest and exercise clocks. **Minimize** leaves the clock in its current state. Return to the session from the live workout button. Elapsed time includes rest and excludes pauses.
+4. **Finish workout** opens a review of completed sets. Consecutive sets at the same weight in one exercise are grouped together. Check the minutes, optionally rate effort from 1 to 10 and add a private note. Effort and notes stay private even if you share the workout. Save to update progress, records and rewards.
+
+Live sessions and their reviews are stored in the current browser's local storage under your player ID. After a reload, sign back into the same account if necessary and choose **Return to live workout**. You need a connection to load the app and save. If saving fails, reconnect and retry. Clearing browser data loses an unsaved session. On a shared device, save or discard before leaving.
+
 ## Read the training digest
 
 - **Compare periods** with Week, Month or Year. A partial period compares through the same weekday or calendar date, capped at the shorter month. Completed periods use their full calendars. The legend shows the actual dates included. Tap the date heading to return to the present.
@@ -32,6 +45,15 @@ Select Strength, Endurance or Agility to see which training contributed. Each tr
 - **Filter history** by tapping a discipline. For mixed sessions, minutes without a reliable discipline stay unassigned. With no timed sessions the breakdown counts exercise entries instead. Untimed sessions still count toward workouts, goals and RPG progress.
 - **Track an exercise** in Records. Compare the first and latest entries, the all-time record and up to 24 recent measured sessions. Pace uses matched time and distance for the same exercise. A total workout time can stand in only for a single exercise. Each new record shown after saving compares against prior logs.
 - **Review consistency** over 12 calendar weeks ending with the selected period. Select a day to inspect it. The goal rate compares full weeks with your current goal. Muscles shows estimated exposure from exercise tags, with each primary group weighted 1 and secondary group weighted ½.
+
+### Training report
+
+Open **Training report** from Camp or Training. Check the week to date or a rolling 30, 90 or 365 days. The cumulative chart compares equal spans. Select a point to see the running total and the workouts in that interval. Check the date labels and coverage before interpreting a change.
+
+- **Effort load** adds up minutes multiplied by your own effort rating for each workout with both entries. A 40-minute session rated 6 contributes 240 points. Unrated workouts are omitted from this estimate.
+- **Bests** shows improvements over earlier measured performances. The first entry sets a baseline. Select a record to review the workout.
+- **Compare** suggests a session with similar exercises. Choose either session manually or switch sides. Differences use B as the baseline. Compare totals first, then check the individual movements.
+- **Training → Muscles** shows front and back views. Choose a region to see the contributing exercises and prior period. Each distinct exercise counts once per workout, even when weight changes between sets.
 
 ## Checks
 
@@ -42,7 +64,7 @@ npx playwright install chromium
 npm run e2e
 ```
 
-Set `CHROME=1` in the shell to use an installed Google Chrome instead of downloading Chromium. Playwright builds the client and starts its own server on port 5182 with a temporary in-memory database. Tests cover two accounts, selective sharing, a private clan, login and persistent gear, manual and interpreted workouts, duplicate detection, records, reduced motion and responsive layouts. The unit suite includes a loopback fake AI provider and reopens a temporary SQLite file.
+Set `CHROME=1` in the shell to use an installed Google Chrome instead of downloading Chromium. Playwright builds the client and starts its own server on port 5182 with a temporary in-memory database. Tests cover two accounts, selective sharing, a private clan, login and persistent gear, manual and interpreted workouts, duplicate detection, records, companion development, live timers, failed-save recovery, chart interactions, reduced motion and responsive layouts. The unit suite includes a loopback fake AI provider and reopens a temporary SQLite file.
 
 ## Architecture and data
 
@@ -50,7 +72,7 @@ React and Vite serve a single touch-first UI. Capacitor keeps the artwork, motio
 
 Express exposes one JSON endpoint, `POST /api/game`. [The store](store.mjs) owns authorization, validation and SQLite transactions. The server stores salted scrypt password hashes and hashes of random session tokens. HTTP-only cookies expire after 30 days. The local database defaults to `data/waybound.sqlite` and can be changed with `DATABASE`. Keep it and its WAL files private. The database and generated builds are ignored by Git. Protect backups as sensitive data.
 
-The client refreshes on focus and every 20 seconds outside open sheets. Workout edits use revision checks. New drafts are kept in session storage in the current tab and can be resumed after a refresh. A working connection is needed to load state and save. This version has no background offline queue. For real deployments use HTTPS, set `SECURE_COOKIES=1`, preserve the Host header and run the compiled server behind an appropriate reverse proxy.
+The client refreshes on focus and every 20 seconds outside open sheets. Workout edits use revision checks. Ordinary log drafts use session storage in the current tab. Live sessions use local storage as described above. A working connection is needed to load state and save. This version has no background offline queue. For real deployments use HTTPS, set `SECURE_COOKIES=1`, preserve the Host header and run the compiled server behind an appropriate reverse proxy.
 
 The single-process backend uses SQLite WAL and one JSON document per player or clan. The store is intended for small-group trials. For larger communities split histories and contributions into indexed rows, add paginated reads, shared rate limits, monitoring, retention and deletion workflows, account recovery and tested backup restoration. No hosted deployment is included.
 
@@ -67,7 +89,7 @@ The single-process backend uses SQLite WAL and one JSON document per player or c
 | Ten member-days in a clan week | 100 XP, 50 coins and a crown for participants |
 | Twelfth distinct day in a calendar quarter | 80 coins and the chapter title |
 
-Activity dates use the account time zone captured during registration. Clan progress is computed from current members and their eligible logs, so leaving or deleting a record can change past outcomes. The hall levels every five member-days. A fox, a wisp and a victory owl appear as it evolves. Strength, endurance and agility describe participation. Muscle exposure gives a full count to each entry's primary group and a half to its secondary group.
+Activity dates use the account time zone captured during registration. Clan progress is computed from current members and their eligible logs, so leaving or deleting a record can change past outcomes. The hall levels every five member-days. A fox, a wisp and a victory owl appear as it evolves. Strength, endurance and agility describe participation. Muscle exposure gives a full count to each distinct exercise’s primary group and a half to its secondary group per workout.
 
 All sessions are self-reported, including historical logs. This supports private cooperation only. No prize competition or device verification is implemented. A future health adapter should import stable external identifiers with source metadata and retain this confirmation step. Separate corroborated event eligibility from the ordinary journal.
 
