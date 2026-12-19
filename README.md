@@ -19,6 +19,20 @@ Open [the camp](http://127.0.0.1:5173). The server binds to loopback by default.
 - **Try a group** in two separate browser profiles with two registered accounts. Use Clan → Friends, send a request by username and accept it under the bell. Create a clan and invite a friend from their profile, or share the private code. Activity is private unless you enable sharing for a workout. Clan totals still count private training days.
 - **Try equipment** in Shop and Backpack. Equip a cosmetic or companion, then open the camp to see the result. Dye previews do not spend currency.
 
+## Meet your character
+
+Drag across the adventurer, use the gold arrows or focus the character and press the left and right arrow keys. The Knight and Ranger each use a 16-frame sprite atlas. Five illustrated directions plus mirrored views give eight angles. Tap to interact, or open Character for Wave, Rest and Cheer. Reduced motion keeps voluntary poses and turns while stopping idle loops and ambient animation.
+
+Select Strength, Endurance or Agility to see which training contributed. Each trait earns at most one point per training day. At 3 and 12 distinct days, a trait unlocks a cosmetic effect. Choose one under Perks. History traces level changes, firsts and unlocks back to individual days. Editing or removing sessions recalculates those milestones.
+
+## Read the training digest
+
+- **Compare periods** with Week, Month or Year. A partial period compares through the same weekday or calendar date, capped at the shorter month. Completed periods use their full calendars. The legend shows the actual dates included. Tap the date heading to return to the present.
+- **Explore volume** by time, workout count, distance, repetitions, weight lifted or sets. Select a chart point by touch, drag or arrow keys to inspect both periods and open the underlying workouts. The weight metric sums the entered weight times the reps for each set.
+- **Filter history** by tapping a discipline. For mixed sessions, minutes without a reliable discipline stay unassigned. With no timed sessions the breakdown counts exercise entries instead. Untimed sessions still count toward workouts, goals and RPG progress.
+- **Track an exercise** in Records. Compare the first and latest entries, the all-time record and up to 24 recent measured sessions. Pace uses matched time and distance for the same exercise. A total workout time can stand in only for a single exercise. Each new record shown after saving compares against prior logs.
+- **Review consistency** over 12 calendar weeks ending with the selected period. Select a day to inspect it. The goal rate compares full weeks with your current goal. Muscles shows estimated exposure from exercise tags, with each primary group weighted 1 and secondary group weighted ½.
+
 ## Checks
 
 ```sh

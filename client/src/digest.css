@@ -1,0 +1,540 @@
+.training {
+  max-width: 1340px;
+  padding-top: 1.55rem;
+}
+.training > .spread {
+  margin-bottom: 1.1rem;
+}
+.reports {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  gap: 2%;
+  align-items: start;
+}
+.trainingLog,
+.digest {
+  min-width: 0;
+  scroll-margin: 90px;
+}
+.reportBox {
+  position: relative;
+  isolation: isolate;
+  clip-path: var(--edge);
+  background: #535d82;
+  padding: 0.85rem 1rem;
+  margin-top: 0.7rem;
+  overflow-wrap: anywhere;
+}
+.reportBox:before {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  background: linear-gradient(110deg, #161c3b, #0d112a 65%);
+  clip-path: inherit;
+  z-index: -1;
+}
+.dates {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  margin: 0.2rem auto;
+  max-width: 25rem;
+}
+.dates button {
+  height: 44px;
+}
+.dates button:nth-child(2) {
+  opacity: 1;
+  color: var(--ink);
+  font-size: 0.87em;
+}
+.dates .east:active {
+  transform: scaleX(-1) scale(0.93);
+}
+.training .metrics {
+  border: 0;
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  font-size: 1.14rem;
+  margin-top: 0;
+  padding: 0.74em 0.2em;
+}
+.training .metrics > div {
+  align-content: start;
+  text-align: center;
+  justify-items: center;
+  gap: 0.18em;
+}
+.training .metrics strong {
+  font-size: 1.53em;
+}
+.training .metrics small {
+  font: 400 0.78em/1.1 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.clockIcon {
+  color: var(--gold);
+  height: 1.38em;
+  shape-rendering: crispEdges;
+}
+.training .metrics b {
+  margin-left: 0.22em;
+}
+.rise {
+  color: var(--mint);
+}
+.fall {
+  color: #ffa799;
+}
+.training select {
+  width: auto;
+  min-width: 0;
+  padding: 0.38em 0.56em;
+  font-size: 0.95em;
+  color: var(--ink);
+  font-weight: 500;
+  min-height: 38px;
+}
+.training .pair select {
+  width: 100%;
+}
+.volume select {
+  max-width: 52%;
+  color: var(--gold);
+  font: 1.09em var(--serif);
+  padding: 0.22em 0.4em;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  font-size: 0.91em;
+  margin: 0.48em 0 0.76em;
+  flex-wrap: wrap;
+}
+.legend span {
+  margin-right: auto;
+  color: var(--muted);
+}
+.legend small {
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+}
+.legend small:before {
+  content: '';
+  height: 0;
+  width: 1.4em;
+  border-top: 3px solid var(--mint);
+}
+.legend small:last-child:before {
+  border-top: 2px dashed var(--gold);
+}
+.trend {
+  touch-action: pan-y;
+  height: clamp(162px, 15vw, 260px);
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.trend text {
+  font: 500 clamp(13px, 1vw, 18px) var(--sans);
+  fill: #e2e4f0;
+  font-variant-numeric: tabular-nums;
+}
+.trend svg,
+.breakdown {
+  animation: reportIn 0.32s ease-out;
+}
+@keyframes reportIn {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+.volume p,
+.volume > small {
+  font-size: 0.88em;
+  margin-top: 0.56em;
+  display: block;
+  line-height: 1.28;
+}
+.detailTrend {
+  margin-top: 0.7em;
+}
+.detailTrend > .spread button {
+  width: 40px;
+  height: 40px;
+}
+.detailTrend > div + div {
+  border-top: 1px solid var(--line);
+  padding: 0.62em 0;
+}
+.detailTrend > div:nth-child(2) .spread {
+  color: var(--mint);
+}
+.detailTrend > div:nth-child(3) .spread {
+  color: var(--gold);
+}
+.detailTrend strong {
+  font-size: 1.25em;
+}
+.breakdown {
+  display: grid;
+  grid-template-columns: 31% 1fr;
+  gap: 6%;
+  align-items: center;
+  margin-top: 0.63em;
+}
+.ring {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  width: 100%;
+  max-width: 8.75em;
+  justify-self: center;
+  box-shadow: 0 0 0 2px #090e23;
+}
+.ring div {
+  width: 73%;
+  height: 73%;
+  border-radius: 50%;
+  background: #101531;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.ring strong {
+  font-size: 1.41em;
+  max-width: 90%;
+}
+.ring div {
+  flex-direction: column;
+}
+.breakdown button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto 1fr 2.7em 4.1em;
+  gap: 0.6em;
+  text-align: left;
+  padding: 0.45em 0;
+  font: 1.19em var(--serif);
+}
+.breakdown button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.breakdown button + button {
+  border-top: 1px solid var(--line);
+}
+.breakdown button:is([aria-pressed='true'], :enabled:hover) {
+  color: var(--gold);
+}
+.breakdown span,
+.breakdown strong {
+  text-align: right;
+}
+.breakdown i {
+  width: 0.76em;
+  height: 0.76em;
+  box-shadow: inset 0 2px #fff5;
+}
+.logbook {
+  padding: 0.32em 1em;
+}
+.logbook .stack {
+  padding: 0.75em 0;
+  gap: 0.85em;
+}
+.training .history:last-child {
+  border-bottom: 0;
+}
+.training .history {
+  padding: 0.85rem 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.history > div {
+  min-width: 0;
+}
+.training .history:hover strong {
+  color: var(--gold);
+}
+.history .east {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.training .history > span {
+  font-size: 0.96em;
+}
+.training .history small {
+  line-height: 1.25;
+}
+.goalLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.94em 0.5em;
+}
+.goalLine select {
+  max-width: 52%;
+}
+.goalLine h3 {
+  font-size: 1.27em;
+}
+.inspect,
+.recordTop {
+  display: flex;
+  justify-content: space-between;
+  text-align: left;
+  padding: 0.66em 0;
+  gap: 0.6em;
+  width: 100%;
+  color: var(--gold);
+  font-size: 1em;
+}
+.inspect strong {
+  margin-left: auto;
+  font-size: 1.3em;
+}
+.recordTop > div {
+  flex: 1;
+}
+.recordTop strong {
+  font-size: 1.6em;
+}
+.recordTop {
+  border-block: 1px solid var(--line);
+  color: var(--ink);
+}
+.recordTop strong {
+  color: var(--gold);
+}
+.record p {
+  font-size: 0.92em;
+}
+.anatomy summary {
+  display: grid;
+  grid-template-columns: 30% auto 2.4em 3.6em;
+  gap: 0.45em;
+  align-items: center;
+  cursor: pointer;
+  text-align: right;
+}
+.anatomy summary strong {
+  text-align: left;
+  font-size: 1.18em;
+}
+.anatomy details {
+  padding: 0.45em 0;
+  border-top: 1px solid var(--line);
+}
+.anatomy summary:hover,
+.anatomy details[open] strong {
+  color: var(--gold);
+}
+.anatomy p {
+  margin-top: 0.43em;
+}
+@media (min-width: 951px) {
+  .logbook {
+    max-height: 68vh;
+    overflow-y: auto;
+    scrollbar-color: #586387 #0e132b;
+    scrollbar-width: thin;
+  }
+}
+@media (max-width: 950px) {
+  .training {
+    max-width: 680px;
+  }
+  .reports {
+    display: block;
+  }
+  .trainingLog {
+    margin-top: 0.8em;
+  }
+}
+@media (max-width: 720px) {
+  .training {
+    width: 95%;
+    padding-top: 0.6rem;
+  }
+  .training > .spread {
+    margin: 0 0.4rem 0.65rem;
+  }
+  .reportBox {
+    padding: 0.58rem 0.76rem;
+    margin-top: 0.52rem;
+  }
+  .logbook {
+    padding: 0.15em 0.76em;
+  }
+  .training h3 {
+    font-size: 1.36rem;
+  }
+  .dates {
+    margin: 0;
+  }
+  .dates h3 {
+    font-size: 1.18rem;
+  }
+  .training .metrics {
+    font-size: 1.04em;
+    padding-block: 0.47em;
+  }
+  .training .metrics strong {
+    font-size: 1.54em;
+  }
+  .training .metrics small {
+    font-size: 0.8em;
+  }
+  .training .metrics b {
+    margin-left: 0.1em;
+  }
+  .volume select {
+    font-size: 1rem;
+  }
+  .legend {
+    font-size: 0.89em;
+    gap: 0.63em;
+    margin: 0.25rem 0 0.34rem;
+  }
+  .legend small {
+    font-size: 0.86em;
+  }
+  .legend small:before {
+    width: 0.91em;
+  }
+  .trend {
+    height: clamp(140px, 36vw, 194px);
+  }
+  .volume p {
+    font-size: 0.86em;
+  }
+  .breakdown {
+    gap: 4%;
+    margin-top: 0.38rem;
+  }
+  .breakdown button {
+    font-size: 1.05em;
+    grid-template-columns: auto 1fr 2.1em 3.19em;
+    gap: 0.38em;
+    padding: 0.5em 0;
+  }
+  .ring strong {
+    font-size: 1.21em;
+  }
+  .ring small {
+    font-size: 0.77em;
+  }
+  .training .history {
+    gap: 0.47rem;
+    padding: 0.72rem 0;
+  }
+  .training .history strong {
+    font-size: 1.22em;
+  }
+  .trainingLog {
+    margin-top: 0.64em;
+  }
+  .goalLine h3 {
+    font-size: 1.13em;
+  }
+}
+@media (max-width: 385px) {
+  .legend {
+    gap: 0.25rem;
+    font-size: 0.82em;
+  }
+  .training .metrics {
+    font-size: 0.92em;
+  }
+  .reportBox {
+    padding-inline: 0.56rem;
+  }
+  .training h3 {
+    font-size: 1.21rem;
+  }
+  .breakdown button {
+    font-size: 0.96em;
+    gap: 0.22em;
+  }
+  .ring strong {
+    font-size: 1.03em;
+  }
+}
+
+.consistency {
+  margin-top: 0;
+}
+.calendar {
+  display: grid;
+  grid-template-columns: 2em repeat(12, minmax(0, 1fr));
+  margin: 0.65em 0;
+  gap: 2px;
+}
+.calendar > div {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 2px;
+}
+.calendar small {
+  align-self: center;
+}
+.calendar button {
+  height: clamp(22px, 1.58vw, 32px);
+  width: 100%;
+  border: 1px solid #ffffff0f;
+  border-radius: 0;
+}
+.calendar button:disabled {
+  background: transparent;
+}
+.calendar button:enabled:hover,
+.calendar button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -1px;
+  transform: scale(1.08);
+}
+.scale {
+  display: flex;
+  align-items: center;
+  gap: 0.22em;
+}
+.scale i {
+  height: 0.76em;
+  width: 0.76em;
+}
+.consistency [data-level='0'] {
+  background: #282f50;
+}
+.consistency [data-level='1'] {
+  background: #9082c7;
+}
+.consistency [data-level='2'] {
+  background: #126771;
+}
+.consistency [data-level='3'] {
+  background: #18b59f;
+}
+.consistency [data-level='4'] {
+  background: #87ffdb;
+}
+.consistency p {
+  font-size: 0.92em;
+  line-height: 1.28;
+  margin-top: 0.7em;
+}
+@media (max-width: 720px) {
+  .calendar button {
+    height: 25px;
+  }
+  .scale {
+    font-size: 0.76em;
+  }
+}

@@ -212,17 +212,61 @@ export function season(date) {
     end: ['March', 'June', 'September', 'December'][i],
   }
 }
-export const tracks=['Strength','Endurance','Agility']
-export function trackOf(a){return a.category==='Cardio'?1:a.category==='Mobility'?2:0}
-export const perks=[
- {key:'ember',name:'Emberguard',icon:'fire',track:0,need:3,effect:'Sparks spiral around your boots.'},
- {key:'tide',name:'Tidewalker',icon:'art/crystal',track:1,need:3,effect:'A trail of blue stars follows you.'},
- {key:'bloom',name:'Nightbloom',icon:'lotus',track:2,need:3,effect:'Violet petals drift through camp.'},
- {key:'sunrise',name:'Dawnkeeper',icon:'art/star',track:0,need:12,effect:'Golden sunlight glints on your armor.'},
- {key:'frost',name:'First snow',icon:'owl',track:1,need:12,effect:'Snow falls across the clearing.'},
- {key:'aurora',name:'Aurora',icon:'wisp',track:2,need:12,effect:'The northern lights appear over camp.'},
+export const tracks = ['Strength', 'Endurance', 'Agility']
+export function trackOf(a) {
+  return a.category === 'Cardio' ? 1 : a.category === 'Mobility' ? 2 : 0
+}
+export const perks = [
+  {
+    key: 'ember',
+    name: 'Emberguard',
+    icon: 'fire',
+    track: 0,
+    need: 3,
+    effect: 'Sparks spiral around your boots.',
+  },
+  {
+    key: 'tide',
+    name: 'Tidewalker',
+    icon: 'art/crystal',
+    track: 1,
+    need: 3,
+    effect: 'A trail of blue stars follows you.',
+  },
+  {
+    key: 'bloom',
+    name: 'Nightbloom',
+    icon: 'lotus',
+    track: 2,
+    need: 3,
+    effect: 'Violet petals drift through camp.',
+  },
+  {
+    key: 'sunrise',
+    name: 'Dawnkeeper',
+    icon: 'art/star',
+    track: 0,
+    need: 12,
+    effect: 'Golden sunlight glints on your armor.',
+  },
+  {
+    key: 'frost',
+    name: 'First snow',
+    icon: 'owl',
+    track: 1,
+    need: 12,
+    effect: 'Snow falls across the clearing.',
+  },
+  {
+    key: 'aurora',
+    name: 'Aurora',
+    icon: 'wisp',
+    track: 2,
+    need: 12,
+    effect: 'The northern lights appear over camp.',
+  },
 ]
-export const levelCost=level=>Math.min(1000,level*140)
+export const levelCost = (level) => Math.min(1000, level * 140)
 export function progression(user, clans = {}) {
   const byDay = new Map(),
     weekly = {},
@@ -234,8 +278,7 @@ export function progression(user, clans = {}) {
   for (let w of user.workouts) {
     if (w.clan && clans[w.clan]?.weeks[monday(w.date)] >= 10) bossDays.add(w.date)
     if (!byDay.has(w.date)) byDay.set(w.date, new Set())
-    for (let a of w.items)
-      byDay.get(w.date).add(trackOf(a))
+    for (let a of w.items) byDay.get(w.date).add(trackOf(a))
   }
   let xp = 0,
     coins = 0,
@@ -298,7 +341,7 @@ export function progression(user, clans = {}) {
     attributes,
     flames,
     wins,
-    perks:perks.filter(p=>attributes[p.track]>=p.need).map(p=>p.key),
+    perks: perks.filter((p) => attributes[p.track] >= p.need).map((p) => p.key),
     totalXP: Object.values(xpByDay).reduce((n, x) => n + x, 0),
   }
 }

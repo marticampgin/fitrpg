@@ -222,8 +222,7 @@ input::placeholder {
 }
 .pick,
 .history,
-.item,
-.exposure {
+.item {
   display: flex;
   align-items: center;
   gap: 0.8em;
@@ -400,35 +399,6 @@ input::placeholder {
   animation: prize 0.65s cubic-bezier(0.21, 1.58, 0.5, 1) both;
   filter: drop-shadow(0 2px 18px #ffb13c55);
 }
-.chart {
-  height: 158px;
-  display: flex;
-  gap: 0.6em;
-  align-items: end;
-  justify-content: space-evenly;
-}
-.chart > div {
-  display: grid;
-  gap: 0.4em;
-  justify-items: center;
-  flex: 1;
-  min-width: 0;
-  font-size: 0.9em;
-}
-.chart > div > div {
-  width: 67%;
-  max-width: 46px;
-  background: linear-gradient(#63efd2, #1d9e91);
-  border-radius: 4px 4px 0 0;
-  animation: rise 0.52s ease-out;
-  transform-origin: bottom;
-}
-.exposure {
-  padding: 0.51em 0;
-}
-.exposure span {
-  width: 5em;
-}
 .transcript {
   overflow-wrap: anywhere;
 }
@@ -509,11 +479,9 @@ input::placeholder {
   .item .btn {
     font-size: 0.85em;
   }
-  .chart > div {
-    font-size: 0.79em;
-  }
+
   .lodge {
-    margin: -1.4rem -5.5vw 0;
+    margin: -1.4rem -5vw 0;
     border-radius: 0;
   }
   .two {

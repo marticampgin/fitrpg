@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useRef } from 'react'
-import {Check,Lock} from 'lucide-react'
-import {monday,minutes,shift,tracks} from './game'
-import {Stage,Aura} from './actor'
-export {Character} from './actor'
+import { Check, Lock } from 'lucide-react'
+import { monday, minutes, shift, tracks } from './game'
+import { Stage, Aura } from './actor'
+export { Character } from './actor'
 export const Context = createContext(null)
 export const useApp = () => useContext(Context)
 export function Icon({ id, size = 48 }) {
@@ -14,7 +14,7 @@ export function Link({ children, onClick }) {
   return (
     <button className="link" onClick={onClick}>
       {children}
-      <img className="east" alt="" width="12" src="/art/arrow.webp"/>
+      <img className="east" alt="" width="12" src="/art/arrow.webp" />
     </button>
   )
 }
@@ -52,7 +52,7 @@ export function Row({ children, onClick }) {
   return (
     <button className="row" onClick={onClick}>
       {children}
-      <img className="east" alt="" width="14" src="/art/arrow.webp"/>
+      <img className="east" alt="" width="14" src="/art/arrow.webp" />
     </button>
   )
 }
@@ -104,7 +104,7 @@ export function Sheet({ title, children }) {
         <div className="spread sheetHead">
           <h2>{title}</h2>
           <button aria-label="Close" onClick={close}>
-            <Icon id="art/close" size={18}/>
+            <Icon id="art/close" size={18} />
           </button>
         </div>
         {error && (
@@ -136,26 +136,80 @@ export function Motes({ n = 24 }) {
     </div>
   )
 }
-export function Hero(){
- const {u,open}=useApp(),p=u.progress
- return <section className="camp">
- <div className="world"><div className="flames"/><div className="firelight"/><div className="water"/><div className="embers"><Motes n={12}/></div></div>
- <Motes/><Aura perk={u.perk}/>
- <Stage key={u.id} player={u} camp/>
- <div className="heroInfo">
- <div className="heroName">
- <button className="editName" onClick={()=>open('character')}><h1 style={u.name.length>6?{fontSize:u.name.length>10?'1.65em':'2.2em'}:undefined}>{u.name}</h1><Icon id="art/pencil" size="1.25em"/></button>
- <div className="rank"><strong>Lv. {p.level}</strong>{p.focus}</div>
- <div className="xpLine"><Bar gold val={p.xp} max={p.target}/><span>{p.xp} / {p.target.toLocaleString('en-US')} XP</span></div>
- </div>
- <div className="statsRows">{tracks.map((label,i)=><button onClick={()=>open('growth',{track:i})} key={label}><Icon id={['sword','boot','lotus'][i]} size="1.85em"/>{label}<strong>{p.attributes[i]}</strong></button>)}</div>
- <Button onClick={()=>open('log')}><span aria-hidden>+</span> Log workout</Button>
- </div>
- <button className="characterBook pixel" onClick={()=>open('growth')}><Icon id="art/journal" size="1.45em"/>Character</button>
- <aside className="campTools">
- {[['bag','Backpack'],['crystal','Perks'],['history','History']].map(([id,label],i)=><button className="pixel" key={id} onClick={()=>i?open('growth',{tab:i}):open('backpack')}><Icon id={'art/'+id} size="2.64em"/>{label}</button>)}
- </aside>
- </section>
+export function Hero() {
+  const { u, open } = useApp(),
+    p = u.progress
+  return (
+    <section className="camp">
+      <div className="world">
+        <div className="flames" />
+        <div className="firelight" />
+        <div className="water" />
+        <div className="embers">
+          <Motes n={12} />
+        </div>
+      </div>
+      <Motes />
+      <Aura perk={u.perk} />
+      <Stage key={u.id} player={u} camp />
+      <div className="heroInfo">
+        <div className="heroName">
+          <button className="editName" onClick={() => open('character')}>
+            <h1
+              style={
+                u.name.length > 6 ? { fontSize: u.name.length > 10 ? '1.65em' : '2.2em' } : undefined
+              }
+            >
+              {u.name}
+            </h1>
+            <Icon id="art/pencil" size="1.25em" />
+          </button>
+          <div className="rank">
+            <strong>Lv. {p.level}</strong>
+            {p.focus}
+          </div>
+          <div className="xpLine">
+            <Bar gold val={p.xp} max={p.target} />
+            <span>
+              {p.xp} / {p.target.toLocaleString('en-US')} XP
+            </span>
+          </div>
+        </div>
+        <div className="statsRows">
+          {tracks.map((label, i) => (
+            <button onClick={() => open('growth', { track: i })} key={label}>
+              <Icon id={['sword', 'boot', 'lotus'][i]} size="1.85em" />
+              {label}
+              <strong>{p.attributes[i]}</strong>
+            </button>
+          ))}
+        </div>
+        <Button onClick={() => open('log')}>
+          <span aria-hidden>+</span> Log workout
+        </Button>
+      </div>
+      <button className="characterBook pixel" onClick={() => open('growth')}>
+        <Icon id="art/journal" size="1.45em" />
+        Character
+      </button>
+      <aside className="campTools">
+        {[
+          ['bag', 'Backpack'],
+          ['crystal', 'Perks'],
+          ['history', 'History'],
+        ].map(([id, label], i) => (
+          <button
+            className="pixel"
+            key={id}
+            onClick={() => (i ? open('growth', { tab: i }) : open('backpack'))}
+          >
+            <Icon id={'art/' + id} size="2.64em" />
+            {label}
+          </button>
+        ))}
+      </aside>
+    </section>
+  )
 }
 export function weekData(u, start = monday(u.today), end = shift(start, 7)) {
   const list = u.workouts.filter((w) => w.date >= start && w.date < end)

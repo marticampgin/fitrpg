@@ -1,6 +1,6 @@
-import {Stage,Aura} from './actor'
+import { Stage, Aura } from './actor'
 import { useState } from 'react'
-import { BookOpen, UserRound, Shield, Users, LogIn, Lock, Sparkles, Backpack } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import {
   Character,
   Icon,
@@ -17,7 +17,7 @@ import {
   useApp,
   Motes,
 } from './ui'
-import { item, inventory, season,perks } from './game'
+import { item, inventory, season, perks, tracks } from './game'
 export function Challenges() {
   const { u, open, modal, go } = useApp()
   const q = modal?.q
@@ -68,7 +68,7 @@ export function Challenges() {
           </div>
           {!u.clan && (
             <Row onClick={() => go('Clan')}>
-              <Users />
+              <Icon id="art/shield" size={25} />
               Join a clan for weekly quests
             </Row>
           )}
@@ -151,7 +151,8 @@ export function Collection() {
   const art = (
     <div className="showcase">
       <Motes />
-      <Aura perk={preview.perk}/><Stage player={preview} />
+      <Aura perk={preview.perk} />
+      <Stage player={preview} />
     </div>
   )
   const list = (
@@ -168,7 +169,7 @@ export function Collection() {
                 placeholder="Moonlit lake"
               />
               <Button disabled={thinking || !theme} plain onClick={paint}>
-                <Sparkles size={16} />
+                <Icon id="art/star" size={18} />
                 {thinking ? 'Drawing…' : 'Create'}
               </Button>
             </div>
@@ -283,7 +284,7 @@ export function Collection() {
       <div className="spread">
         <h2>Shop</h2>
         <Link onClick={() => open('backpack')}>
-          <Backpack size={19} /> Backpack
+          <Icon id="art/bag" size={26} /> Backpack
         </Link>
       </div>
       <div className="two shop">
@@ -477,7 +478,35 @@ export function Profile() {
         <Sheet title={modal.level ? 'Level ' + p.level + ' reached' : 'Workout saved'}>
           <div className="celebrate center">
             <Motes />
-            <div className="showcase victory"><Stage player={u} celebrate/></div>{modal.perks?.map(k=><strong key={k}>{perks.find(x=>x.key===k)?.name} unlocked</strong>)}
+            <div className="showcase victory">
+              <Stage player={u} celebrate />
+            </div>
+            {modal.gains?.some((n) => n > 0) && (
+              <div className="traitGains">
+                {modal.gains.map(
+                  (n, i) =>
+                    n > 0 && (
+                      <strong key={i}>
+                        <Icon id={['sword', 'boot', 'lotus'][i]} size={23} />+{n} {tracks[i]}
+                      </strong>
+                    ),
+                )}
+              </div>
+            )}
+            {modal.records?.map((r) => (
+              <div key={r.name} className="newRecord">
+                <Icon id="art/star" size={28} />
+                <div>
+                  <strong>New record · {r.name}</strong>
+                  <small>
+                    {r.label} · {r.old} → {r.value}
+                  </small>
+                </div>
+              </div>
+            ))}
+            {modal.perks?.map((k) => (
+              <strong key={k}>{perks.find((x) => x.key === k)?.name} unlocked</strong>
+            ))}
             <h2 className="goldText">{modal.xp > 0 ? '+' + modal.xp + ' XP' : 'Training recorded'}</h2>
             <p>
               {modal.coins > 0 ? '+' + modal.coins + ' coins' : 'Each training day earns rewards once.'}
@@ -514,27 +543,30 @@ export function Profile() {
           </div>
           {u.demo && (
             <Button onClick={() => open('auth')}>
-              <LogIn size={20} />
+              <Icon id="art/scroll" size={24} />
               Create account or sign in
             </Button>
           )}
           <Row onClick={() => open('character')}>
-            <UserRound />
+            <Icon id="art/pencil" size={25} />
             Edit character and availability
           </Row>
           <Row onClick={() => open('growth')}>
-            <Shield />
+            <Icon id="art/crystal" size={25} />
             Attributes
           </Row>
           <Row onClick={() => open('friends')}>
-            <Users />
+            <Icon id="art/shield" size={25} />
             Friends
           </Row>
           <Row onClick={() => open('notes')}>
-            <BookOpen />
+            <Icon id="art/journal" size={25} />
             Field Notes
           </Row>
-          <Row onClick={() => open('intro')}>Revisit introduction</Row>
+          <Row onClick={() => open('intro')}>
+            <Icon id="art/tent" size={25} />
+            Revisit introduction
+          </Row>
           <small>
             Workouts use {u.zone} time. Only sessions you share are visible to friends and clan members.
           </small>

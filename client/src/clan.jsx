@@ -1,7 +1,7 @@
-import {Stage} from './actor'
+import { Stage } from './actor'
 import { useState } from 'react'
 import { detail } from './game'
-import { Dumbbell, Pencil, Users, Send, Copy } from 'lucide-react'
+import { Send, Copy } from 'lucide-react'
 import { Character, Icon, Link, Button, Sheet, Row, Field, Quest, quests, useApp, Motes } from './ui'
 
 function Person({ v }) {
@@ -22,7 +22,7 @@ function Person({ v }) {
           small
           onClick={() => send('train', { uid: v.id }, () => notify('Training invitation sent'))}
         >
-          <Dumbbell size={17} />
+          <Icon id="art/dumbbell" size={22} />
           Go train
         </Button>
       )}
@@ -55,7 +55,7 @@ export function Clan() {
             <h2>{c?.name || 'Clan hall'}</h2>
             {isOwner && !u.demo && (
               <button aria-label="Manage clan" onClick={() => open('join')}>
-                <Pencil size={20} />
+                <Icon id="art/pencil" size={22} />
               </button>
             )}
           </div>
@@ -90,7 +90,7 @@ export function Clan() {
           <div className="spread">
             <h2>{c ? 'Members' : 'Friends'}</h2>
             <Link onClick={() => open('friends')}>
-              <Users size={19} />
+              <Icon id="art/shield" size={22} />
               {c ? 'Friends' : 'Add friend'}
             </Link>
           </div>

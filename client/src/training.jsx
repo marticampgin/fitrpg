@@ -1,18 +1,8 @@
+import { newRecords } from './analytics'
+import { TrainingView } from './digest'
 import { useEffect, useRef, useState } from 'react'
-import {
-  Mic,
-  Pencil,
-  Dumbbell,
-  Trash2,
-  Dices,
-  Plus,
-  ChevronLeft,
-  ChevronRight,
-  Check,
-  Save,
-  RotateCcw,
-} from 'lucide-react'
-import { Bar, Button, Tabs, Sheet, Row, Select, Field, Summary, weekData, useApp } from './ui'
+import { Trash2, Plus, Check, Save, RotateCcw } from 'lucide-react'
+import { Icon, Button, Tabs, Sheet, Row, Select, Field, useApp } from './ui'
 import {
   categories,
   catalog,
@@ -22,11 +12,33 @@ import {
   detail,
   duration,
   roulette,
-  shift,
-  monday,
   minutes,
-  distinct,
 } from './game'
+function Dices({ size = 24 }) {
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges">
+      <path fill="#dc8137" d="M2 3h12v1h1v9h-1v1h-1v1H3v-1H1V4h1Z" />
+      <path fill="#ffe395" d="M2 1h11v1h1v10h-1v1H2v-1H1V2h1Z" />
+      <path fill="#472039" d="M3 3h2v2H3zm7 0h2v2h-2zM3 9h2v2H3zm7 0h2v2h-2zM6 6h3v2H6z" />
+    </svg>
+  )
+}
+function Mic({ size = 24 }) {
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges">
+      <path
+        fill="#442339"
+        d="M6 1h4v1h1v7h-1v1H6V9H5V2h1ZM3 6h1v4h2v1h4v-1h2V6h1v5h-2v1H9v2h2v1H5v-1h2v-2H5v-1H3Z"
+      />
+      <path fill="#ffce55" d="M6 2h4v7H6Z" />
+      <path fill="#fff3ba" d="M6 2h2v6H6Z" />
+      <path
+        fill="currentColor"
+        d="M8 3h2v1H8Zm0 2h2v1H8ZM2 6h2v4h2v1h4v-1h2V6h2v4h-1v1h-2v1H9v2h2v1H5v-1h2v-2H5v-1H3v-1H2Z"
+      />
+    </svg>
+  )
+}
 const format = (d) =>
   new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 function History({ list }) {
@@ -45,7 +57,9 @@ function History({ list }) {
               {format(w.date)}
               <small>{w.minutes ? minutes(w.minutes) : ''}</small>
             </span>
-            <ChevronRight size={17} />
+            <span className="east">
+              <Icon id="art/arrow" size={12} />
+            </span>
           </button>
         ))}
     </div>
@@ -62,177 +76,8 @@ export function WorkoutDay() {
     </Sheet>
   )
 }
-function Chart({ points, unit }) {
-  const max = Math.max(1, ...points.map((d) => d.n))
-  return (
-    <div className="chart">
-      {points.map((d, i) => (
-        <div key={i} title={d.key + ' · ' + d.n + ' ' + unit}>
-          <small>{d.n || ''}</small>
-          <div style={{ height: Math.max(2, Math.round((92 * d.n) / max)) }} />
-          <small>{d.key}</small>
-        </div>
-      ))}
-    </div>
-  )
-}
-function Records() {
-  const { u } = useApp(),
-    [name, setName] = useState(''),
-    [mode, setMode] = useState('')
-  const names = distinct(u.workouts.flatMap((w) => w.items.map((a) => a.name))).sort()
-  const selected = names.includes(name) ? name : names[0]
-  if (!selected) return <p>Save a workout to see your personal records.</p>
-  const all = u.workouts
-    .flatMap((w) => w.items.filter((a) => a.name === selected).map((a) => ({ ...a, date: w.date })))
-    .sort((a, b) => a.date.localeCompare(b.date))
-  const modes = {
-    'Best set': (a) => Math.max(0, ...a.reps),
-    'Total reps': (a) => a.reps.reduce((s, n) => s + n, 0),
-    'Weight (kg)': (a) => a.kg,
-    'Distance (km)': (a) => a.km,
-    'Duration (min)': (a) => a.minutes,
-  }
-  let metrics = Object.keys(modes).filter((k) => all.some((a) => modes[k](a)))
-  let key = metrics.includes(mode) ? mode : metrics[0]
-  const data = all.map((a) => ({ key: format(a.date), n: modes[key](a) }))
-  return (
-    <div className="stack">
-      <div className="pair">
-        <Select label="Exercise" value={selected} set={setName} options={names} />
-        <Select label="Metric" value={key} set={setMode} options={metrics} />
-      </div>
-      <h3>Personal record · {Math.max(...data.map((x) => x.n))}</h3>
-      <Chart points={data.slice(-6)} unit={key} />
-      <small>Most recent sessions · all time</small>
-    </div>
-  )
-}
 export function Training() {
-  const { u, open, send } = useApp(),
-    [period, setPeriod] = useState(0),
-    [offset, setOffset] = useState(0),
-    [tab, setTab] = useState(0)
-  const month = (n) =>
-    new Date(Date.UTC(+u.today.slice(0, 4), +u.today.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 10)
-  const start = period ? month(offset) : shift(monday(u.today), offset * 7),
-    end = period ? month(offset + 1) : shift(start, 7)
-  const data = weekData(u, start, end),
-    { list, dates } = data
-  const points = Array.from({ length: period ? 5 : 7 }, (_, i) => {
-    const d = shift(start, i * (period ? 7 : 1))
-    return {
-      key: period ? d.slice(8) : 'MTWTFSS'[i],
-      n: list
-        .filter((w) => w.date >= d && w.date < shift(d, period ? 7 : 1))
-        .reduce((s, w) => s + w.minutes, 0),
-    }
-  }).filter((_, i) => !period || shift(start, i * 7) < end)
-  const exposure = groups.map((g) => ({
-    g,
-    n: list
-      .flatMap((w) => w.items)
-      .reduce((s, a) => s + (a.primary === g ? 1 : a.secondary === g ? 0.5 : 0), 0),
-  }))
-  return (
-    <div className="page wrap">
-      <div className="spread">
-        <h2>Training</h2>
-        <Button small onClick={() => open('log')}>
-          <Plus size={18} />
-          Log workout
-        </Button>
-      </div>
-      <div className="two">
-        <section className="stack">
-          <Tabs
-            options={['Week', 'Month']}
-            value={period}
-            set={(i) => {
-              setPeriod(i)
-              setOffset(0)
-            }}
-          />
-          <div className="spread">
-            <button aria-label="Previous period" onClick={() => setOffset(offset - 1)}>
-              <ChevronLeft />
-            </button>
-            <h3>
-              {format(start)} – {format(shift(end, -1))}, {shift(end, -1).slice(0, 4)}
-            </h3>
-            <button
-              disabled={offset === 0}
-              aria-label="Next period"
-              onClick={() => setOffset(offset + 1)}
-            >
-              <ChevronRight />
-            </button>
-          </div>
-          <Summary {...data} />
-          {points.some((p) => p.n) ? (
-            <Chart points={points} unit="minutes" />
-          ) : (
-            <Chart
-              points={points.map((p, i) => ({
-                ...p,
-                n: list.filter(
-                  (w) =>
-                    w.date >= shift(start, i * (period ? 7 : 1)) &&
-                    w.date < shift(start, (i + 1) * (period ? 7 : 1)),
-                ).length,
-              }))}
-              unit="sessions"
-            />
-          )}
-          <small>
-            {!points.some((p) => p.n)
-              ? 'Sessions · add minutes to chart active time'
-              : period
-                ? 'Minutes per 7 days starting on the date shown'
-                : 'Minutes per day'}
-          </small>
-          <label>
-            Weekly training goal
-            <select value={u.goal} onChange={(e) => send('goal', { goal: +e.target.value })}>
-              {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                <option key={n} value={n}>
-                  {n} {n === 1 ? 'day' : 'days'} a week
-                </option>
-              ))}
-            </select>
-          </label>
-          {!period && (
-            <p>
-              {dates.length} of {u.goal} days completed
-            </p>
-          )}
-        </section>
-        <section className="stack">
-          <Tabs options={['History', 'Records', 'Muscles']} value={tab} set={setTab} />
-          {tab === 0 ? (
-            <History list={list} />
-          ) : tab === 1 ? (
-            <Records />
-          ) : (
-            <>
-              <h3>Estimated training exposure</h3>
-              {exposure.map((x) => (
-                <div key={x.g} className="exposure">
-                  <span>{x.g}</span>
-                  <Bar val={x.n} max={Math.max(1, ...exposure.map((y) => y.n))} />
-                  {x.n}
-                </div>
-              ))}
-              <p>
-                Each exercise counts once for its main muscle group and half for its secondary group.
-                This estimate does not measure muscle activation or growth.
-              </p>
-            </>
-          )}
-        </section>
-      </div>
-    </div>
-  )
+  return <TrainingView History={History} />
 }
 function NumberField({ label, value, set, step = 'any' }) {
   return (
@@ -583,7 +428,12 @@ export function Log() {
           level: p.level > u.progress.level,
           xp: p.totalXP - u.progress.totalXP,
           coins: p.coins - u.progress.coins,
-          perks:p.perks.filter(k=>!u.progress.perks.includes(k)),
+          gains: p.attributes.map((n, i) => n - u.progress.attributes[i]),
+          records: newRecords(
+            u.workouts,
+            next.workouts.find((w) => w.id === id),
+          ),
+          perks: p.perks.filter((k) => !u.progress.perks.includes(k)),
           unlocks: p.owned.filter((x) => !u.progress.owned.includes(x)),
         })
       },
@@ -611,7 +461,7 @@ export function Log() {
                 <Mic size={19} /> Describe
               </>,
               <>
-                <Pencil size={18} /> Manual
+                <Icon id="art/pencil" size={19} /> Manual
               </>,
             ]}
             value={0}
@@ -641,7 +491,7 @@ export function Log() {
           )}
           <Button disabled={thinking || !text.trim()} onClick={review}>
             {thinking ? 'Reading…' : 'Review workout'}
-            <ChevronRight size={20} />
+            <span aria-hidden>›</span>
           </Button>
           {draft && (
             <Row
@@ -667,7 +517,7 @@ export function Log() {
                   start(r.items)
                 }}
               >
-                <Dumbbell size={19} />
+                <Icon id="art/dumbbell" size={25} />
                 {r.name}
               </Row>
               <button

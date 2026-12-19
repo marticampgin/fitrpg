@@ -1,4 +1,4 @@
-@import '@fontsource-variable/source-serif-4';
+
 @import '@fontsource-variable/source-sans-3';
 :root {
   color-scheme: dark;
@@ -9,7 +9,7 @@
   --muted: #c0c6d9;
   --mint: #53e0c3;
   --line: #ffffff33;
-  --serif: 'Source Serif 4 Variable', Georgia, serif;
+  --serif: 'Jersey 25', Georgia, serif;
   --sans: 'Source Sans 3 Variable', sans-serif;
   font: 400 clamp(16px, 1.26vw, 20px)/1.35 var(--sans);
   color: var(--ink);

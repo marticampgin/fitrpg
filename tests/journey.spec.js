@@ -142,3 +142,87 @@ test('purchase, manual, roulette, records, editorial, layout and reduced motion'
     }
   }
 })
+test('live hero turns, reacts and remembers the ranger and a perk', async ({ page: p }) => {
+  await p.goto('/')
+  const actor = p.locator('.camp .actor'),
+    figure = actor.locator('.character')
+  await expect(figure).toHaveAttribute('data-facing', 'Front left')
+  await expect(figure).not.toHaveAttribute('data-frame', '1')
+  for (const facing of [
+    'Left',
+    'Back left',
+    'Back',
+    'Back right',
+    'Right',
+    'Front right',
+    'Front',
+    'Front left',
+  ]) {
+    await click(p, 'Rotate left')
+    await expect(figure).toHaveAttribute('data-facing', facing)
+  }
+  const box = await actor.boundingBox()
+  const x = box.x + box.width * 0.5,
+    y = box.y + box.height * 0.52
+  await p.mouse.move(x, y)
+  await p.mouse.down()
+  await p.mouse.move(x + box.width / 6, y, { steps: 5 })
+  await p.mouse.up()
+  await expect(figure).toHaveAttribute('data-facing', 'Front')
+  await expect(p.locator('.speech')).toHaveCount(0)
+  await actor.press('ArrowLeft')
+  await expect(figure).toHaveAttribute('data-facing', 'Front left')
+  await actor.click()
+  await expect(p.locator('.speech')).toBeVisible()
+  await expect(figure).toHaveAttribute('data-frame', '10')
+  await click(p, 'Perks')
+  const dialog = p.locator('dialog')
+  await dialog.locator('.perkRow').filter({ hasText: 'Nightbloom' }).getByRole('button').click()
+  await expect(dialog.locator('.aura.bloom')).toBeVisible()
+  await click(dialog, 'History')
+  await expect(dialog.locator('.chronicle')).toContainText('Level')
+  await click(dialog, 'Edit character')
+  await click(p, 'Ranger')
+  await click(p, 'Save character')
+  await closed(p)
+  await p.reload()
+  await expect(actor.locator('.scoutFigure')).toBeVisible()
+  await expect(p.locator('.camp .aura.bloom')).toBeVisible()
+  await click(p, 'Rotate right')
+  await expect(figure).toHaveAttribute('data-facing', 'Front')
+})
+test('inspect periods, records, discipline filters, muscle details and training calendar', async ({
+  page: p,
+}) => {
+  await p.goto('/')
+  await click(p, 'Training')
+  const chart = p.locator('.volume .trend')
+  await chart.press('Home')
+  await expect(p.locator('.detailTrend .history').first()).toBeVisible()
+  await p.locator('.detailTrend .history').first().click()
+  await expect(p.getByLabel('Workout name')).toBeVisible()
+  await click(p, 'Close')
+  await click(p, 'Clear selection')
+  await click(p, 'Year')
+  await p.getByLabel('Chart metric').selectOption({ label: 'Weight lifted' })
+  await expect(chart).toHaveAttribute('aria-valuemax', '12')
+  await click(p, 'Previous period')
+  await expect(button(p, 'Next period')).toBeEnabled()
+  await click(p, 'Next period')
+  await click(p, 'Week')
+  await p.locator('.breakdown button').first().click()
+  await expect(p.locator('.logbook')).toContainText('Sessions with')
+  await click(p, 'Records')
+  await p.getByRole('combobox', { name: 'Exercise', exact: true }).selectOption({ label: 'Push-ups' })
+  await p.getByRole('combobox', { name: 'Metric', exact: true }).selectOption({ label: 'Repetitions' })
+  await p.locator('.record .trend').press('Home')
+  await p.locator('.record .inspect').click()
+  await expect(p.getByLabel('Workout name')).toHaveValue('Push-ups')
+  await click(p, 'Close')
+  await click(p, 'Muscles')
+  await p.locator('.anatomy summary').first().click()
+  await expect(p.locator('.anatomy details[open]')).toContainText('primary')
+  await expect(p.locator('.calendar button')).toHaveCount(84)
+  await p.locator('.calendar button[data-level="3"]:enabled').first().click()
+  await expect(p.locator('dialog .history')).toBeVisible()
+})
