@@ -11,6 +11,8 @@ test('both wings follow the sprite clock through a leap and cancel together on t
   await expect(hero.locator('.plume')).toHaveCount(2)
   await p.clock.pauseAt(new Date('2026-03-01T10:01:00Z'))
   await click('Cheer')
+  await expect(p.locator('.identity .heroReply')).toBeVisible()
+  await expect(p.locator('.gallery .speech')).toHaveCount(0)
   const read = async (ms, cel) => {
     await p.clock.runFor(ms)
     await expect(hero).toHaveAttribute('data-frame', String(cel))

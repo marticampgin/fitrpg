@@ -151,17 +151,14 @@ function sayings(u) {
   return [
     pin ? 'Remember ' + pin.name.slice(0, 20) + '?' : v.greeting,
     u.dragon.name + ' saved a spot.',
-    v.memory?.length > 26 ? 'Another page in our story!' : v.memory || 'Our story begins!',
+    v.memory?.length > 22
+      ? 'Another page in our story!'
+      : v.memory
+        ? v.memory.replace(' · ', ', ') + '!'
+        : 'Our story begins!',
   ]
 }
-export function Stage({
-  player,
-  camp = false,
-  celebrate = false,
-  controls = false,
-  onCompanion,
-  preview,
-}) {
+export function Stage({ player, camp = false, celebrate = false, caption, onCompanion, preview }) {
   const vibe = temperament(player.workouts || [])
   const [direction, setDirection] = useState(1)
   const [action, setAction] = useState(
@@ -272,7 +269,7 @@ export function Stage({
       </button>
     )
   }
-  return (
+  const view = (
     <>
       <div className={'stage ' + (camp ? 'campStage' : '')} role="group" aria-label="Character view">
         {!celebrate && turn(1)}
@@ -390,7 +387,7 @@ export function Stage({
             <img src="/art/heart.webp" alt="" />
           </button>
         )}
-        {line && (
+        {line && !caption && (
           <span role="status" className="speech">
             {line}
           </span>
@@ -405,7 +402,7 @@ export function Stage({
           </>
         )}
       </div>
-      {controls && (
+      {caption && (
         <div className="emotes" role="group" aria-label="Character actions">
           {['Wave', 'Rest', 'Cheer'].map((label, i) => (
             <button
@@ -420,6 +417,19 @@ export function Stage({
           ))}
         </div>
       )}
+    </>
+  )
+  if (!caption) return view
+  return (
+    <>
+      <div className="showcase gallery">
+        <Aura perk={player.perk} />
+        {view}
+      </div>
+      <h2>{player.name}</h2>
+      <strong role="status" className={line ? 'heroReply' : ''}>
+        {line ? '“' + line + '”' : caption}
+      </strong>
     </>
   )
 }

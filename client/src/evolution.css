@@ -354,12 +354,10 @@ dialog .den {
   font-size: clamp(16px, 4.7vw, 21px);
   padding: 4px 1px;
 }
-.identity .gallery .speech {
-  left: auto;
-  right: 65%;
-  top: 5%;
-  max-width: 72%;
-  font-size: 1rem;
+.identity .heroReply {
+  color: var(--mint);
+  overflow-wrap: anywhere;
+  animation: appear 0.18s steps(4);
 }
 .identity .gallery .turn {
   display: grid;
@@ -554,10 +552,6 @@ dialog .den {
   }
   .identity .gallery .turn.east {
     right: -24%;
-  }
-  .identity .gallery .speech {
-    right: 63%;
-    max-width: 58%;
   }
   .identity .tabs {
     gap: 2px;

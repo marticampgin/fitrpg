@@ -6,7 +6,7 @@ import { crossings, trails } from './trails'
 import { bonds } from './bond'
 import { useState } from 'react'
 import { Bar, Button, Icon, Link, Sheet, Tabs, useApp } from './ui'
-import { Aura, Stage } from './actor'
+import { Stage } from './actor'
 import { tracks, perks, trackOf, levelCost } from './game'
 const symbols = ['sword', 'boot', 'lotus']
 const disciplines = [
@@ -394,21 +394,16 @@ export function Growth() {
   return (
     <Sheet title="Character" action={<Link onClick={() => open('character')}>Edit character</Link>}>
       <div className="identity">
-        <div className="showcase gallery">
-          <Aura perk={u.perk} />
-          <Stage
-            key={track + '-' + preview}
-            player={model}
-            controls
-            onCompanion={() => open('companion')}
-          />
-        </div>
-        <h2>{u.name}</h2>
-        <strong>
-          {preview !== null
-            ? 'Preview · ' + prizes[track][preview - 1]
-            : 'Lv. ' + p.level + ' · ' + u.focus}
-        </strong>
+        <Stage
+          key={track + '-' + preview}
+          player={model}
+          onCompanion={() => open('companion')}
+          caption={
+            preview !== null
+              ? 'Preview · ' + prizes[track][preview - 1]
+              : 'Lv. ' + p.level + ' · ' + u.focus
+          }
+        />
         <Tabs
           options={['Path', 'Traits', 'Perks', 'History', 'Bond']}
           value={tab + 1}
