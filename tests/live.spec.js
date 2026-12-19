@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 const click = (p, name) => p.getByRole('button', { name, exact: true }).click()
 test('resume the live clock, record changing load, skip a set and finish once', async ({ page: p }) => {
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   await click(p, 'Log workout')
   await click(p, 'Start live workout')
   await click(p, 'Choose an exercise')
@@ -48,7 +48,7 @@ test('resume the live clock, record changing load, skip a set and finish once', 
   await expect(row).toContainText('55 kg')
 })
 test('time a movement, pause a lap, swap it and explicitly discard', async ({ page: p }) => {
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   await click(p, 'Training')
   await click(p, 'Train now')
   await p.locator('.planName').filter({ hasText: 'Full Body' }).click()
@@ -73,7 +73,7 @@ test('a failed live save retains the review and a retry creates one session', as
   page: p,
   context,
 }) => {
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   await click(p, 'Training')
   await click(p, 'Train now')
   await p.locator('.planName').first().click()

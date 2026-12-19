@@ -1,4 +1,5 @@
 import { appearance, formFor, rankFor, paths } from './client/src/evolution.js'
+import {palProfile, goods, good, owned, compatible, cost, species, snacks} from './client/src/closet.js'
 import { signature, scenes } from './client/src/techniques.js'
 import { trailState, crossings } from './client/src/trails.js'
 import { companion, scales, canWear } from './client/src/bond.js'
@@ -225,6 +226,7 @@ export function createStore(path) {
         level: p.level,
         titles: p.titles,
         focus: look.rank ? paths[look.track] : p.focus,
+        pal:palProfile(member,p),
         shared: member.workouts
           .filter((w) => w.shared)
           .sort((a, b) => b.date.localeCompare(a.date))
@@ -241,6 +243,7 @@ export function createStore(path) {
         ...['Lysa', 'Borin', 'Elen'].map((name, i) => ({
           name,
           id: 'guide' + i,
+          pal:{kind:['frog','shark','ghost'][i],name:['Lily','Fin','Boo'][i],gear:[['beach','berry','shades','jam','bubbles'],['court','west','lime','skate','sunrays'],['snow','track','phones','sneaks','glitter','dusk']][i]},
           handle: 'guide',
           avatar: i === 1 ? 'hero' : 'scout',
           hair: ['natural', 'copper', 'black'][i],
@@ -254,6 +257,9 @@ export function createStore(path) {
       )
     return {
       ...profile(u),
+      closet:u.pal?.closet||[],
+      outfits:u.pal?.outfits||[null,null,null],
+      snacks:snacks(u,progress),
       dragon: companion(u, progress),
       ...trailState(u, progress),
       scene: u.scene || 'auto',
@@ -350,6 +356,27 @@ export function createStore(path) {
         }
         if (old && u.joined && date < u.joined) w.clan = null
         u.workouts = [w, ...u.workouts.filter((w) => w.id !== id)]
+        break
+      }
+      case 'style': {
+        current()
+        const {gear,kind,name,save} = b
+        assert(Array.isArray(gear)&&gear.length<=goods.length&&compatible(gear),'Check the items in your outfit.')
+        const price=cost(gear,s.closet)
+        assert(price===b.price && price<=s.progress.coins,'Check the price and your balance.')
+        const closet=[...new Set([...s.closet,...gear.filter(id=>good(id).price)])]
+        assert(gear.every(id=>owned(good(id),closet,s.progress.attributes)),'Train more days to use this item.')
+        const outfits=[...s.outfits]
+        if(save!=null) outfits[choose(save,[0,1,2])]=gear
+        u.pal={...u.pal,finish:choose(b.finish??'lowpoly',['lowpoly','pixel','ink']),closet,outfits,name:string(name,14),kind:choose(kind,Object.keys(species)),gear}
+        break
+      }
+      case 'snack': {
+        current()
+        const treats=u.pal?.treats||[]
+        const date=Object.keys(s.progress.xpByDay).find(d=>!treats.includes(d))
+        assert(date,'Each training day earns a snack.')
+        u.pal={...u.pal,treats:[...treats,date]}
         break
       }
       case 'look': {

@@ -3,7 +3,7 @@ const click = (p, name) => p.getByRole('button', { name, exact: true }).click()
 test('camp controls stay reachable beside the fire and rotation preserves earned gear', async ({
   page: p,
 }) => {
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   const hero = p.locator('.campStage .character')
   await expect(hero).toHaveAttribute('data-rank', '3')
   for (const width of [320, 375, 402, 412, 540, 720, 768, 1280]) {
@@ -17,7 +17,7 @@ test('camp controls stay reachable beside the fire and rotation preserves earned
 })
 test('campfire and companion scenes fit the narrowest phone sheet', async ({ page: p }) => {
   await p.setViewportSize({ width: 320, height: 680 })
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   const sheet = p.locator('dialog')
   for (const name of ['Camp light and moves', 'Visit Pip']) {
     await click(p, name)
@@ -27,7 +27,7 @@ test('campfire and companion scenes fit the narrowest phone sheet', async ({ pag
   }
 })
 test('preview, wear and reset a look, revisit earlier dragon forms', async ({ page: p }) => {
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   const sheet = p.locator('dialog'),
     hero = p.locator('.campStage .character')
   await click(p, 'Character')
@@ -68,7 +68,7 @@ test('preview, wear and reset a look, revisit earlier dragon forms', async ({ pa
 test('new player follows an endurance path, earns a clasp and sees the daily limit', async ({
   page: p,
 }) => {
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   await p.locator('.demoStart').click()
   await p.getByLabel('Username').fill('vivaldi')
   await p.getByLabel(/Password/).fill('example pass for testing')
@@ -107,7 +107,7 @@ test('new player follows an endurance path, earns a clasp and sees the daily lim
 test('learned spirits follow the active move, including a held pose in reduced motion', async ({
   page: p,
 }) => {
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   await click(p, 'Perform Sunblade')
   await expect(p.locator('.camp .apparition')).toBeVisible()
   await p.emulateMedia({ reducedMotion: 'reduce' })

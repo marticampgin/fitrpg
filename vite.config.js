@@ -4,5 +4,5 @@ export default defineConfig({
   root: 'client',
   plugins: [react()],
   build: { outDir: '../dist', emptyOutDir: true },
-  server: { fs: { allow: ['client', 'node_modules'] } },
+  server: { fs: { allow: ['.', '../node_modules'] } },
 })

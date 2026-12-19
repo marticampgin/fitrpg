@@ -4,7 +4,7 @@ test('a branching adventure remembers the choice, the camp view and the return t
   page: p,
 }) => {
   await p.setViewportSize({ width: 320, height: 680 })
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   await click(p, 'Adventures')
   await click(p, 'Moonwell')
   await click(p, 'Set out with Pip')
@@ -32,7 +32,7 @@ test('a branching adventure remembers the choice, the camp view and the return t
 test('Pip initiates a camp exchange and manual turns cancel it', async ({ page: p }) => {
   await p.clock.install({ time: new Date('2026-03-01T10:00:00Z') })
   await p.clock.pauseAt(new Date('2026-03-01T10:01:00Z'))
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   await expect(p.locator('.campStage')).toBeVisible()
   await p.clock.runFor(12000)
   await expect(p.locator('.banter strong')).toHaveText('Pip')

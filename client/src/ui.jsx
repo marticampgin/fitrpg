@@ -1,22 +1,76 @@
 import { createContext, useContext, useEffect, useRef } from 'react'
-import { Check, Lock } from 'lucide-react'
+import {
+  Check,
+  Lock,
+  Heart,
+  Bell,
+  Users,
+  Pencil,
+  X,
+  ChevronLeft,
+  Notebook,
+  CalendarDays,
+  Footprints,
+  Star,
+  Leaf,
+  Dumbbell,
+  History,
+  ScrollText,
+  Flame,
+} from 'lucide-react'
 import { monday, minutes, shift, tracks } from './game'
 import { useLight } from './scenery'
 import { Horizon } from './adventure'
 import { Stage, Aura } from './actor'
-export { Character } from './actor'
+import { Character as Avatar } from './actor'
+export function Character(props) {
+  const { classic } = useApp()
+  return classic ? (
+    <Avatar {...props} />
+  ) : (
+    <img className="palFace" src={'/pals/' + (props.player.pal?.kind || 'panda') + '.webp'} alt="" />
+  )
+}
 export const Context = createContext(null)
 export const useApp = () => useContext(Context)
 export function Icon({ id, size = 48 }) {
+  const app = useApp()
+  if (app && !app.classic) {
+    const Glyph =
+      {
+        sword: Dumbbell,
+        boot: Footprints,
+        lotus: Leaf,
+        dumbbell: Dumbbell,
+        heart: Heart,
+        close: X,
+        star: Star,
+        history: History,
+        shield: Users,
+        bell: Bell,
+        pencil: Pencil,
+        arrow: ChevronLeft,
+        journal: Notebook,
+        scroll: ScrollText,
+        tent: CalendarDays,
+        fire: Flame,
+      }[id.replace('art/', '')] || Star
+    return <Glyph size={size} strokeWidth={2.5} aria-hidden="true" />
+  }
   return (
     <img alt="" className="sprite" style={{ width: size, height: size }} src={'/' + id + '.webp'} />
   )
 }
 export function Link({ children, onClick }) {
+  const { classic } = useApp()
   return (
     <button className="link" onClick={onClick}>
       {children}
-      <img className="east" alt="" width="12" src="/art/arrow.webp" />
+      {classic ? (
+        <img className="east" alt="" width="12" src="/art/arrow.webp" />
+      ) : (
+        <ChevronLeft className="east" size={17} />
+      )}
     </button>
   )
 }
@@ -51,10 +105,15 @@ export function Tabs({ options, value, set }) {
   )
 }
 export function Row({ children, onClick }) {
+  const { classic } = useApp()
   return (
     <button className="row" onClick={onClick}>
       {children}
-      <img className="east" alt="" width="14" src="/art/arrow.webp" />
+      {classic ? (
+        <img className="east" alt="" width="14" src="/art/arrow.webp" />
+      ) : (
+        <ChevronLeft className="east" size={17} />
+      )}
     </button>
   )
 }

@@ -4,7 +4,7 @@ test('both wings follow the sprite clock through a leap and cancel together on t
   page: p,
 }) => {
   await p.clock.install({ time: new Date('2026-03-01T10:00:00Z') })
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   const click = (name) => p.getByRole('button', { name, exact: true }).click()
   await click('Character')
   const hero = p.locator('.gallery .character')

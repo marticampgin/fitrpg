@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useApp, Sheet, Icon, Tabs, Link } from './ui'
 import { Drake } from './drake'
+import {Toy} from './toy-view'
 import { Trend } from './trend'
 import { stamp, shortTime, pretty, delta } from './analytics'
 import { shift } from './game'
@@ -260,7 +261,7 @@ function Load({ data }) {
 }
 
 function Overview({ data, setTab }) {
-  const { u } = useApp()
+  const { u,classic } = useApp()
   const [metricKey, choose] = useState('time'),
     [index, select] = useState(null)
   const metric = reportMetrics.find((m) => m.key === metricKey)
@@ -298,7 +299,7 @@ function Overview({ data, setTab }) {
             ))}
           </div>
         </div>
-        <Drake form={u.dragon.form} hue={u.dragon.hue} pose={data.records.length ? 'happy' : 'idle'} />
+        {classic?<Drake form={u.dragon.form} hue={u.dragon.hue} pose={data.records.length ? 'happy' : 'idle'} />:<Toy pal={u.pal} interactive={false}/>}
       </div>
       <p>{insight(data)}</p>
       {data.partial && (

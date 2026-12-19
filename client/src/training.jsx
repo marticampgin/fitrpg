@@ -4,7 +4,7 @@ import { Live } from './live'
 import { newRecords } from './analytics'
 import { TrainingView } from './digest'
 import { useEffect, useRef, useState } from 'react'
-import { Trash2, Plus, Check, Save, RotateCcw } from 'lucide-react'
+import { Dices as DiceIcon, Mic as MicIcon, ChevronRight,Trash2, Plus, Check, Save, RotateCcw } from 'lucide-react'
 import { Icon, Button, Tabs, Sheet, Row, Select, Field, useApp } from './ui'
 import {
   categories,
@@ -18,6 +18,7 @@ import {
   minutes,
 } from './game'
 function Dices({ size = 24 }) {
+ if(!useApp().classic)return <DiceIcon size={size}/>
   return (
     <svg aria-hidden width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges">
       <path fill="#dc8137" d="M2 3h12v1h1v9h-1v1h-1v1H3v-1H1V4h1Z" />
@@ -27,6 +28,7 @@ function Dices({ size = 24 }) {
   )
 }
 function Mic({ size = 24 }) {
+ if(!useApp().classic)return <MicIcon size={size}/>
   return (
     <svg aria-hidden width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges">
       <path
@@ -244,7 +246,7 @@ function Picker({ add }) {
   )
 }
 function Roulette({ start }) {
-  const { u, send, close, notify } = useApp()
+  const { u, send, close, notify,classic } = useApp()
   const [cat, setCategory] = useState('Mixed'),
     [gear, setGear] = useState([]),
     [level, setLevel] = useState('Gentle'),
@@ -307,12 +309,12 @@ function Roulette({ start }) {
                   { text: 'Join my workout · ' + list.map((x) => x.name).join(', '), items: list },
                   () => {
                     close()
-                    notify('Shared with clan')
+                    notify(classic?'Shared with clan':'Shared with club')
                   },
                 )
               }
             >
-              Share routine with clan
+              Share routine with {classic?'clan':'club'}
             </Button>
           )}
         </>
@@ -321,7 +323,7 @@ function Roulette({ start }) {
   )
 }
 export function Log() {
-  const { u, open, modal, send, request, setError, error, busy, session, updateSession } = useApp()
+  const { u, open, modal, send, request, setError, error, busy, session, updateSession,classic } = useApp()
   const { edit } = modal
   const [id, setId] = useState(() => edit?.id || modal.id || crypto.randomUUID()),
     [stage, setStage] = useState(edit || modal.items ? 'review' : 'describe')
@@ -458,6 +460,7 @@ export function Log() {
           return
         }
         open('reward', {
+ workoutId:id,snack:next.snacks.left>u.snacks.left,
           trails: next.routes.flatMap((r, i) => (r.available > u.routes[i].available ? [i] : [])),
           level: p.level > u.progress.level,
           looks: p.attributes.flatMap((n, i) =>
@@ -501,7 +504,7 @@ export function Log() {
           <button className="startLive" onClick={() => open('live')}>
             <Icon id="art/dumbbell" size={30} />
             {session ? 'Resume live workout' : 'Start live workout'}
-            <img src="/art/arrow.webp" className="east" width="13" alt="" />
+            {classic?<img src="/art/arrow.webp" className="east" width="13" alt="" />:<ChevronRight style={{marginLeft:"auto"}}/>}
           </button>
           <Tabs
             options={[
@@ -701,7 +704,7 @@ export function Log() {
           </div>
           <label className="check">
             <input type="checkbox" checked={shared} onChange={() => setShared(!shared)} />
-            Share with friends and clan
+            Share with friends and {classic?'clan':'club'}
           </label>
           {error.includes('already') && (
             <label className="check">
@@ -727,7 +730,7 @@ export function Log() {
               onClick={() => send('favorite', { id: u.dragon.favorite === id ? null : id }, () => {})}
             >
               <Icon id="art/heart" size={22} />
-              {u.dragon.favorite === id ? 'Unpin from camp' : 'Pin memory to camp'}
+              {classic?(u.dragon.favorite === id ? 'Unpin from camp' : 'Pin memory to camp'):(u.dragon.favorite===id?'Unpin favorite':'Pin favorite')}
             </Button>
           )}
           {edit && (

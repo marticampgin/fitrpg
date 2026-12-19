@@ -5,7 +5,7 @@ test('report reveals coverage, records, drill down, side-by-side details and mus
 }) => {
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   await p.locator('.reportLink').click()
   const sheet = p.locator('dialog')
   await click(sheet, '365 days')
@@ -33,7 +33,7 @@ test('report reveals coverage, records, drill down, side-by-side details and mus
 test('new accounts can inspect blank reports and unrated workouts', async ({ page: p }) => {
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   await click(p, 'Profile and account')
   await click(p, 'Create account or sign in')
   await p.getByLabel('Username').fill('newreport')

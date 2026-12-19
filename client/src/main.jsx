@@ -12,6 +12,7 @@ import { readSession } from './session'
 import { Training, Log, WorkoutDay, LiveWorkout } from './training'
 import { Clan, Social } from './clan'
 import { Collection, Profile, Challenges } from './journey'
+import { ClubHome, PepBar, PepPanel, PepShop } from './pep'
 import './style.css'
 import './panels.css'
 import './pixel.css'
@@ -20,6 +21,16 @@ import './session.css'
 import './report.css'
 import './evolution.css'
 import './adventure.css'
+import './pep.css'
+
+const requested = new URLSearchParams(location.search).get('theme')
+const classic = (requested || localStorage.getItem('fitness-theme')) === 'classic'
+document.documentElement.classList.toggle('pep',!classic)
+document.title=classic?'Waybound · Fitness RPG':'Pepstep · Fitness pals'
+function switchTheme(){
+  localStorage.setItem('fitness-theme',classic?'pep':'classic')
+  location.replace(location.pathname)
+}
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 export async function request(action, data = {}) {
@@ -213,11 +224,11 @@ function App() {
             <Button onClick={() => send('state')}>Try again</Button>
           </>
         ) : (
-          <h2>Waybound</h2>
+            <h2>{classic?'Waybound':'pepstep'}</h2>
         )}
       </div>
     )
-  const View = { Camp, Training, Quests: Challenges, Clan, Shop: Collection }[page]
+  const View = { Camp:classic?Camp:ClubHome, Training, Quests: Challenges, Clan, Shop: classic?Collection:PepShop }[page]
   let Panel =
     {
       growth: Growth,
@@ -235,10 +246,13 @@ function App() {
       friends: Social,
       join: Social,
     }[modal?.type] || Profile
+  if(!classic && ['intro','profile','reward','pal','studio','goal','growth','care','member'].includes(modal?.type)) Panel=PepPanel
   return (
     <Context.Provider
       value={{
         u,
+        classic,
+        switchTheme,
         session,
         updateSession,
         page,
@@ -254,7 +268,7 @@ function App() {
         notify,
       }}
     >
-      <Header />
+      {classic?<Header/>:<PepBar/>}
       <main key={page}>
         <View />
       </main>

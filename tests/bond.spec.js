@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 const click = (p, name) => p.getByRole('button', { name, exact: true }).click()
 test('bond memories, tricks, custom scales and private reflections persist', async ({ page: p }) => {
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   await click(p, 'Visit Pip')
   const sheet = p.locator('dialog')
   await click(sheet, 'Fly')
@@ -36,7 +36,7 @@ test('bond memories, tricks, custom scales and private reflections persist', asy
 test('camp scene follows chosen lighting, launches learned moves and respects reduced motion', async ({
   page: p,
 }) => {
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   await click(p, 'Camp light and moves')
   const sheet = p.locator('dialog')
   await click(sheet, 'Night')

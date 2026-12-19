@@ -3,7 +3,7 @@ const button = (p, name) => p.getByRole('button', { name, exact: true })
 const click = (p, name) => button(p, name).click()
 const closed = (p) => expect(p.locator('dialog')).toHaveCount(0)
 async function account(p, handle, login = false) {
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   await click(p, 'Profile and account')
   await click(p, 'Create account or sign in')
   if (login) await click(p, 'Sign in')
@@ -105,7 +105,7 @@ test('purchase, manual, roulette, records, editorial, layout and reduced motion'
   page: p,
 }) => {
   await p.emulateMedia({ reducedMotion: 'reduce' })
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   await click(p, 'Shop')
   await p.locator('.item').filter({ hasText: 'Bramble fox' }).locator('button').click()
   await click(p, 'Equip')
@@ -143,7 +143,7 @@ test('purchase, manual, roulette, records, editorial, layout and reduced motion'
   }
 })
 test('live hero turns, reacts and remembers the ranger and a perk', async ({ page: p }) => {
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   const actor = p.locator('.camp .actor'),
     figure = actor.locator('.character')
   await expect(figure).toHaveAttribute('data-facing', 'Front left')
@@ -194,7 +194,7 @@ test('live hero turns, reacts and remembers the ranger and a perk', async ({ pag
 test('inspect periods, records, discipline filters, muscle details and training calendar', async ({
   page: p,
 }) => {
-  await p.goto('/')
+  await p.goto('/?theme=classic')
   await click(p, 'Training')
   const chart = p.locator('.volume .trend')
   await chart.press('Home')

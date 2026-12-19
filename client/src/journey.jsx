@@ -336,7 +336,7 @@ function Victory({ u, modal }) {
   )
 }
 export function Profile() {
-  const { u, send, open, close, modal, go } = useApp(),
+  const { u, send, open, close, modal, go, switchTheme } = useApp(),
     p = u.progress
   const [player, setPlayer] = useState(u),
     [login, setLogin] = useState(0),
@@ -627,6 +627,7 @@ export function Profile() {
     default:
       return (
         <Sheet title={u.name}>
+          <Button plain onClick={switchTheme}>Switch to Pepstep</Button>
           <div className="line">
             <Character player={u} portrait />
             <div>
