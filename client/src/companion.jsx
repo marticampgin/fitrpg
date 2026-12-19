@@ -1,0 +1,242 @@
+import { useEffect, useRef, useState } from 'react'
+import { useApp, Sheet, Icon, Bar, Button, Tabs, Motes, Field, Link } from './ui'
+import { Drake } from './drake'
+import { bonds, scales, canWear } from './bond'
+import { stamp } from './analytics'
+import { tracks } from './game'
+
+const tricks = [
+  ['Pet', 'heart', 'happy', 'That’s the spot!'],
+  ['Nap', 'tent', 'sleep', 'Five more minutes…'],
+  ['Fly', 'boot', 'soar', 'Look, no hands!'],
+  ['Spark', 'fire', 'happy', 'A little warmer.'],
+  ['Stars', 'star', 'soar', 'Make a wish.'],
+]
+function Story({ u }) {
+  const { open, send } = useApp()
+  const dates = Object.keys(u.progress.xpByDay).sort()
+  const pin = u.workouts.find((w) => w.id === u.dragon.favorite)
+  const [choose, set] = useState(false)
+  const [search, query] = useState('')
+  const visible = [...u.workouts]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .filter((w) =>
+      [w.date, w.name, ...w.items.map((a) => a.name)]
+        .join(' ')
+        .toLowerCase()
+        .includes(search.toLowerCase()),
+    )
+  return (
+    <>
+      <div className="spread">
+        <h3>Camp memory</h3>
+        {u.workouts.length > 0 && (
+          <button className="link" onClick={() => set(!choose)}>
+            {choose ? 'Cancel' : pin ? 'Change' : 'Choose'}
+          </button>
+        )}
+      </div>
+      {choose ? (
+        <>
+          <Field
+            value={search}
+            set={query}
+            label="Find a workout"
+            placeholder="Exercise, workout or date"
+          />
+          <div className="memoryPicker">
+            {visible.map((w) => (
+              <button
+                key={w.id}
+                className="inspect"
+                onClick={() => send('favorite', { id: w.id }, () => set(false))}
+              >
+                <span>{w.name}</span>
+                <small>{stamp(w.date, { dateStyle: 'medium' })}</small>
+              </button>
+            ))}
+          </div>
+          {!visible.length && <small>No matching workouts.</small>}
+        </>
+      ) : pin ? (
+        <>
+          <button className="pinned" onClick={() => open('log', { edit: pin })}>
+            <Icon id="art/heart" size={31} />
+            <span>
+              <strong>{pin.name}</strong>
+              <small>
+                {stamp(pin.date, { dateStyle: 'medium' })}
+                {pin.note ? ' · ' + pin.note : ''}
+              </small>
+            </span>
+          </button>
+          <button className="link" onClick={() => send('favorite', { id: null }, () => {})}>
+            Unpin memory
+          </button>
+        </>
+      ) : (
+        <small>Pin a workout to hear {u.name} remember it when you tap them at camp.</small>
+      )}
+      <h3>Growing together</h3>
+      <div className="bondHistory">
+        {bonds.slice(1).map((b) => {
+          const date = dates[b.days - 1]
+          return (
+            <button key={b.days} disabled={!date} onClick={() => open('day', { date })}>
+              <Icon id={date ? 'art/star' : 'art/history'} size={29} />
+              <div>
+                <strong>{b.name}</strong>
+                <small>{date ? b.story : b.days + ' training days'}</small>
+              </div>
+              <b>{date ? stamp(date, { dateStyle: 'medium' }) : 'Locked'}</b>
+            </button>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+export function Companion() {
+  const { u, send, open, busy } = useApp()
+  const { name, hue, tier } = u.dragon
+  const [tab, setTab] = useState(0),
+    [draft, setName] = useState(name),
+    [color, setColor] = useState(hue)
+  const [trick, play] = useState(null),
+    timer = useRef()
+  useEffect(() => () => clearTimeout(timer.current), [])
+  function perform(i) {
+    clearTimeout(timer.current)
+    play({ i, id: Date.now() })
+    timer.current = setTimeout(() => play(null), i === 1 ? 5600 : 2800)
+  }
+  const next = bonds[tier + 1],
+    p = u.progress
+  const recent = u.workouts.slice().sort((a, b) => b.date.localeCompare(a.date))[0]
+  const active = trick ? tricks[trick.i] : null
+  const dialog =
+    active?.[3] ||
+    (recent
+      ? recent.date === u.today
+        ? 'Another day together!'
+        : 'I remember ' + recent.items[0].name.toLowerCase() + '.'
+      : 'Where shall we go?')
+  const available = tricks.slice(0, Math.min(5, tier + 2))
+  function save(follow) {
+    send('companion', { name: draft.trim(), hue: color, follow }, () => {
+      setTab(0)
+      perform(0)
+      document.querySelector('dialog')?.scrollTo(0, 0)
+    })
+  }
+  return (
+    <Sheet title="Companion">
+      <div className={'den trick' + (trick?.i ?? '')}>
+        <Motes />
+        <div className="drakeSpeech" role="status">
+          {dialog}
+        </div>
+        <button
+          className="playDrake"
+          key={trick?.id}
+          aria-label={'Pet ' + name}
+          onClick={() => perform(0)}
+        >
+          <Drake pose={active?.[2]} hue={tab === 1 ? color : hue} />
+        </button>
+        {trick && (
+          <div key={'fx' + trick.id} className="trickArt" aria-hidden>
+            {trick.i === 3 ? (
+              <div className="flames" />
+            ) : (
+              Array.from({ length: trick.i === 4 ? 15 : 4 }, (_, i) => (
+                <i key={i} style={{ '--n': i, '--x': ((i * 43) % 98) + '%' }}>
+                  {trick.i === 1 ? (
+                    'z'
+                  ) : (
+                    <Icon id={trick.i === 0 ? 'art/heart' : 'art/star'} size={16} />
+                  )}
+                </i>
+              ))
+            )}
+          </div>
+        )}
+        <div className="denName">
+          <h2>{name}</h2>
+          <strong>{bonds[tier].name}</strong>
+        </div>
+      </div>
+      <div className="tricks">
+        {available.map(([label, icon], i) => (
+          <button className="pixel" key={label} onClick={() => perform(i)}>
+            <Icon id={['fire', 'boot'].includes(icon) ? icon : 'art/' + icon} size={25} />
+            {label}
+          </button>
+        ))}
+      </div>
+      <Tabs options={['Bond', 'Look', 'Memories']} value={tab} set={setTab} />
+      {tab === 0 ? (
+        <>
+          <div className="spread">
+            <h3>{bonds[tier].name}</h3>
+            <span>
+              {p.days} {p.days === 1 ? 'day' : 'days'} together
+            </span>
+          </div>
+          <Bar val={p.days} max={next?.days || 50} gold />
+          <p>{bonds[tier].story}</p>
+          {next ? (
+            <small>
+              {next.days - p.days} more training {next.days - p.days === 1 ? 'day' : 'days'} until{' '}
+              {next.name}. Rest days never undo your bond.
+            </small>
+          ) : (
+            <small>Every bond milestone reached.</small>
+          )}
+          {u.gear.pet && (
+            <Button
+              plain
+              onClick={() => send('companion', { name, hue, follow: true }, () => perform(0))}
+            >
+              Bring {name} to camp
+            </Button>
+          )}
+          <div className="spread">
+            <Link onClick={() => open('growth')}>{u.name}’s traits</Link>
+            <Link onClick={() => setTab(2)}>Bond history</Link>
+          </div>
+        </>
+      ) : tab === 1 ? (
+        <>
+          <Field label="Companion name" value={draft} set={setName} maxLength={16} />
+          <div className="scales">
+            {scales.map((scale) => {
+              const unlocked = canWear(p, scale)
+              return (
+                <button
+                  key={scale.name}
+                  disabled={!unlocked}
+                  aria-pressed={scale.hue === color}
+                  onClick={() => setColor(scale.hue)}
+                >
+                  <Drake hue={scale.hue} />
+                  <strong>{scale.name}</strong>
+                  {!unlocked && (
+                    <small>
+                      {scale.need} {tracks[scale.track] || 'days'}
+                    </small>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+          <Button disabled={!draft.trim() || busy} onClick={() => save(false)}>
+            Save companion
+          </Button>
+        </>
+      ) : (
+        <Story u={u} />
+      )}
+    </Sheet>
+  )
+}

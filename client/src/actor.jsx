@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Drake } from './drake'
 import { item, shift, trackOf } from './game'
 
 const directions = [
@@ -192,7 +193,8 @@ export function mood(u) {
   return ['Resolute', 'Adventurous', 'Serene'][trackOf(latest.items[0])]
 }
 function sayings(u) {
-  const w = u.workouts?.slice().sort((a, b) => b.date.localeCompare(a.date))[0]
+  const pin = u.workouts?.find((w) => w.id === u.dragon?.favorite)
+  const w = pin || u.workouts?.slice().sort((a, b) => b.date.localeCompare(a.date))[0]
   const move = w?.items[0]
   if (!move) return ['Good to see you.', 'The fire’s warm. Stay awhile.', 'Where to first?']
   const count = move.reps.reduce((a, b) => a + b, 0)
@@ -203,21 +205,39 @@ function sayings(u) {
       : move.name === 'Yoga'
         ? 'Still feeling that tree pose.'
         : 'We’ve earned this view.'
-  const rest = u.gear?.pet
-    ? 'Room for three by the fire.'
-    : u.progress.focus === 'Winddancer'
-      ? 'I hear the river.'
-      : 'A moment by the fire.'
+  const rest =
+    u.gear?.pet || u.dragon
+      ? 'Room for three by the fire.'
+      : u.progress.focus === 'Winddancer'
+        ? 'I hear the river.'
+        : 'A moment by the fire.'
   return [
-    mood(u) === 'Glad to be back' ? 'I kept the fire lit.' : memory,
+    pin
+      ? 'Remember ' + pin.name.slice(0, 20) + '?'
+      : mood(u) === 'Glad to be back'
+        ? 'I kept the fire lit.'
+        : memory,
     rest,
     'Only ' + (u.progress.target - u.progress.xp) + ' XP to level ' + (u.progress.level + 1) + '!',
   ]
 }
-export function Stage({ player, camp = false, celebrate = false, controls = false }) {
+export function Stage({ player, camp = false, celebrate = false, controls = false, onCompanion }) {
   const [direction, setDirection] = useState(1)
   const [action, setAction] = useState(celebrate ? { kind: 'cheer' } : null)
   const [line, setLine] = useState('')
+  const [pose, setPose] = useState('idle')
+  useEffect(() => {
+    if (!action || !onCompanion) return
+    setPose(
+      action.kind === 'rest'
+        ? 'sleep'
+        : action.kind === 'cheer' && player.dragon?.tier
+          ? 'soar'
+          : 'happy',
+    )
+    const id = setTimeout(() => setPose('idle'), action.kind === 'rest' ? 2920 : 1820)
+    return () => clearTimeout(id)
+  }, [action, !!onCompanion, player.dragon?.tier])
   const drag = useRef(),
     ignoreClick = useRef(false),
     presses = useRef(0),
@@ -226,6 +246,7 @@ export function Stage({ player, camp = false, celebrate = false, controls = fals
   const rotate = (d) => {
     lastMove.current = Date.now()
     setLine('')
+    setPose('idle')
     setAction(null)
     setDirection(((d % 8) + 8) % 8)
   }
@@ -315,6 +336,15 @@ export function Stage({ player, camp = false, celebrate = false, controls = fals
           <Character player={player} direction={direction} action={action} />
         </button>
         {turn(-1)}
+        {onCompanion && !player.gear.pet && (
+          <button
+            className="campDrake"
+            aria-label={'Visit ' + player.dragon.name}
+            onClick={onCompanion}
+          >
+            <Drake pose={pose} hue={player.dragon.hue} />
+          </button>
+        )}
         {camp && direction === 1 && !line && (
           <span className="heart" aria-hidden>
             <img src="/art/heart.webp" alt="" />

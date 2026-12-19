@@ -328,7 +328,9 @@ export function Log() {
     [items, setItems] = useState(edit?.items || modal.items || []),
     [date, setDate] = useState(edit?.date || modal.date || u.today),
     [mins, setMins] = useState(edit?.minutes || modal.mins || 0),
-    [shared, setShared] = useState(edit?.shared || false)
+    [shared, setShared] = useState(edit?.shared || false),
+    [effort, setEffort] = useState(edit?.effort || null),
+    [note, setNote] = useState(edit?.note || '')
   const [listening, setListening] = useState(false),
     [thinking, setThinking] = useState(false),
     [ai, setAi] = useState(false),
@@ -352,9 +354,9 @@ export function Log() {
   useEffect(() => {
     if (!edit && !modal.live && (items.length || text))
       try {
-        sessionStorage.setItem(key, JSON.stringify({ id, name, items, date, mins, text }))
+        sessionStorage.setItem(key, JSON.stringify({ id, name, items, date, mins, text, effort, note }))
       } catch {}
-  }, [items, name, date, mins, text])
+  }, [items, name, date, mins, text, effort, note])
   function move(s) {
     setStage(s)
     setError('')
@@ -417,7 +419,7 @@ export function Log() {
   async function save() {
     await send(
       edit ? 'edit' : 'log',
-      { id, date, items, minutes: mins, shared, name: title, repeat },
+      { id, date, items, minutes: mins, shared, name: title, repeat, effort, note: note.trim() },
       (next) => {
         if (modal.live) updateSession(null)
         else if (!edit)
@@ -431,6 +433,7 @@ export function Log() {
         }
         open('reward', {
           level: p.level > u.progress.level,
+          bond: next.dragon.tier > u.dragon.tier,
           xp: p.totalXP - u.progress.totalXP,
           coins: p.coins - u.progress.coins,
           gains: p.attributes.map((n, i) => n - u.progress.attributes[i]),
@@ -511,6 +514,8 @@ export function Log() {
                 setDate(draft.date)
                 setMins(draft.mins)
                 setText(draft.text)
+                setNote(draft.note || '')
+                setEffort(draft.effort || null)
                 if (draft.items.length) start(draft.items)
               }}
             >
@@ -614,6 +619,43 @@ export function Log() {
             <Plus size={18} />
             Add exercise
           </Row>
+          <div className="reflection">
+            <div className="spread">
+              <h3>Effort</h3>
+              <button className="link" disabled={!effort} onClick={() => setEffort(null)}>
+                {effort ? 'Clear' : 'Optional'}
+              </button>
+            </div>
+            <div className="effort" role="group" aria-label="Session effort">
+              {Array.from({ length: 10 }, (_, i) => (
+                <button
+                  key={i}
+                  style={{ '--score': i }}
+                  aria-label={'Effort ' + (i + 1) + ' of 10'}
+                  aria-pressed={i + 1 === effort}
+                  onClick={() => setEffort(effort === i + 1 ? null : i + 1)}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+            <div className="spread">
+              <small>Easy</small>
+              <small>Moderate</small>
+              <small>Maximal</small>
+            </div>
+            <label>
+              Private note
+              <textarea
+                placeholder="How did it feel?"
+                rows={2}
+                maxLength={300}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </label>
+            <small>Effort and notes stay private, even on shared workouts.</small>
+          </div>
           <label className="check">
             <input type="checkbox" checked={shared} onChange={() => setShared(!shared)} />
             Share with friends and clan
@@ -636,6 +678,15 @@ export function Log() {
             <Save size={17} />
             {saved ? 'Routine saved' : 'Save as routine'}
           </Button>
+          {edit && (
+            <Button
+              plain
+              onClick={() => send('favorite', { id: u.dragon.favorite === id ? null : id }, () => {})}
+            >
+              <Icon id="art/heart" size={22} />
+              {u.dragon.favorite === id ? 'Unpin from camp' : 'Pin memory to camp'}
+            </Button>
+          )}
           {edit && (
             <button
               className="danger"

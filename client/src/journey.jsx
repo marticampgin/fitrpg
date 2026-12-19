@@ -1,3 +1,4 @@
+import { bonds } from './bond'
 import { Stage, Aura } from './actor'
 import { useState } from 'react'
 import { Lock } from 'lucide-react'
@@ -481,6 +482,11 @@ export function Profile() {
             <div className="showcase victory">
               <Stage player={u} celebrate />
             </div>
+            {modal.bond && (
+              <Link onClick={() => open('companion')}>
+                {u.dragon.name} · {bonds[u.dragon.tier].name}
+              </Link>
+            )}
             {modal.gains?.some((n) => n > 0) && (
               <div className="traitGains">
                 {modal.gains.map(

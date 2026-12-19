@@ -75,7 +75,12 @@ export function Trend({ data, metric, index, select, compare = true }) {
   )
   const last = data.length - 1
   const tick = (i) => i === last || (i % every === 0 && (last - i >= every || i === 0))
-  const focus = index ?? data.findLastIndex((d) => d.value != null)
+  const focus =
+    index ??
+    Math.max(
+      0,
+      data.findLastIndex((d) => d.value != null),
+    )
   const describe = (v) => (v == null ? 'No data' : metric.format(v))
   function inspect(e) {
     const t = (e.clientX - e.currentTarget.getBoundingClientRect().left - left) / (right - left)

@@ -64,7 +64,7 @@ export function Drake({ pose = 'idle', hue = 0 }) {
   return (
     <span
       aria-hidden
-      className={'drake ' + pose}
+      className={'drake ' + pose + (hue === 252 ? ' honey' : '')}
       style={{ '--col': frame % 4, '--row': Math.floor(frame / 4), '--hue': hue + 'deg' }}
     />
   )

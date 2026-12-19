@@ -1,6 +1,7 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
+import { Companion } from './companion'
 import { Growth } from './growth'
 import { Context, Camp, Character, Icon, Button, useApp } from './ui'
 import { LiveChip } from './live'
@@ -212,6 +213,7 @@ function App() {
   let Panel =
     {
       growth: Growth,
+      companion: Companion,
       log: Log,
       live: LiveWorkout,
       day: WorkoutDay,

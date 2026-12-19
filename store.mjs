@@ -1,3 +1,4 @@
+import { companion, scales, canWear } from './client/src/bond.js'
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID, randomBytes } from 'node:crypto'
 import {
@@ -125,6 +126,7 @@ function makeUser(handle, zone, demo = false) {
         id: randomUUID(),
         date,
         name,
+        effort: [6, 7, 3, 4, 8, 6, 5, 3][i % 8],
         items: [a],
         minutes: a.minutes || [36, 50, 45, 38, 42, 48, 34, 25, 61, 30, 44][i % 11],
         clan: u.clan,
@@ -221,7 +223,8 @@ export function createStore(path) {
         shared: member.workouts
           .filter((w) => w.shared)
           .sort((a, b) => b.date.localeCompare(a.date))
-          .slice(0, 10),
+          .slice(0, 10)
+          .map(({ id, name, date, minutes, items }) => ({ id, name, date, minutes, items })),
       }
     }
     const { workouts, routines, inbox, goal, friends, revision, zone, demo } = u
@@ -246,6 +249,7 @@ export function createStore(path) {
       )
     return {
       ...profile(u),
+      dragon: companion(u, progress),
       contacts,
       progress,
       workouts,
@@ -319,14 +323,43 @@ export function createStore(path) {
           name: string(b.name),
           minutes: num(b.minutes || duration(items), 1440),
           shared: b.shared === true,
+          effort: choose(b.effort === undefined ? (old?.effort ?? null) : b.effort, [
+            null,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+          ]),
+          note: b.note === undefined ? old?.note || '' : b.note === '' ? '' : string(b.note, 300),
           clan: old ? old.clan : u.clan && (!u.joined || date >= u.joined) ? u.clan : null,
         }
         if (old && u.joined && date < u.joined) w.clan = null
         u.workouts = [w, ...u.workouts.filter((w) => w.id !== id)]
         break
       }
+      case 'companion': {
+        const color = scales.find((t) => t.hue === b.hue)
+        assert(color && canWear(s.progress, color), 'This scale color is still locked.')
+        u.dragon = { name: string(b.name, 16), hue: b.hue }
+        if (b.follow === true) delete u.gear.pet
+        break
+      }
+      case 'favorite':
+        assert(
+          b.id === null || u.workouts.some((w) => w.id === b.id),
+          'Choose a workout from your history.',
+        )
+        u.favorite = b.id
+        break
       case 'delete':
         current()
+        if (u.favorite === b.id) u.favorite = null
         u.workouts = u.workouts.filter((w) => w.id !== b.id)
         break
       case 'routine': {

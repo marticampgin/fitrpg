@@ -151,7 +151,7 @@ export function Hero() {
       </div>
       <Motes />
       <Aura perk={u.perk} />
-      <Stage key={u.id} player={u} camp />
+      <Stage key={u.id} player={u} camp onCompanion={u.dragon ? () => open('companion') : null} />
       <div className="heroInfo">
         <div className="heroName">
           <button className="editName" onClick={() => open('character')}>

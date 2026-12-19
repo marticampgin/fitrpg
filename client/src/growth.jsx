@@ -1,3 +1,4 @@
+import { bonds } from './bond'
 import { useState } from 'react'
 import { Bar, Button, Icon, Link, Sheet, Tabs, useApp } from './ui'
 import { Aura, Stage, mood } from './actor'
@@ -36,6 +37,8 @@ function milestones(u) {
       level++
       entries.unshift('Level ' + level)
     }
+    const bond = bonds.find((b) => b.days === log.length + 1)
+    if (bond) entries.push(u.dragon.name + ' · ' + bond.name)
     if (!log.length) entries.push('Glacier plate earned')
     if (log.length === 4) entries.push('Sunken Gate cleared')
     log.push({
@@ -172,7 +175,11 @@ export function Growth() {
         <strong>{mood(u)}</strong>
         <Link onClick={() => open('character')}>Edit character</Link>
       </div>
-      <Tabs options={['Traits', 'Perks', 'History']} value={tab} set={setTab} />
+      <Tabs
+        options={['Traits', 'Perks', 'History', 'Bond']}
+        value={tab}
+        set={(i) => (i === 3 ? open('companion') : setTab(i))}
+      />
       {tab === 0 ? (
         <Attributes u={u} track={track} setTrack={setTrack} setTab={setTab} />
       ) : tab === 1 ? (

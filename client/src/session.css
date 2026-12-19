@@ -410,3 +410,300 @@ dialog:has(.live) .sheetHead {
     right: 1%;
   }
 }
+.campDrake {
+  position: absolute;
+  width: 24%;
+  left: 5%;
+  bottom: 3.5%;
+  z-index: 2;
+  isolation: isolate;
+}
+.campDrake:before,
+.playDrake:before {
+  content: '';
+  position: absolute;
+  inset: auto 10% 5%;
+  height: 8%;
+  background: #160f2199;
+  filter: blur(3px);
+  border-radius: 50%;
+  z-index: -1;
+}
+.campDrake .drake {
+  transform: scaleX(-1);
+}
+.campDrake:hover {
+  filter: brightness(1.13);
+}
+.den {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, #0d0e2480, transparent 65%),
+    url(/art/glade.webp) 52% 50% / cover;
+  aspect-ratio: 1.75;
+  border-block: 2px solid #e4b058;
+}
+.denName {
+  position: absolute;
+  bottom: 9%;
+  left: 5%;
+  max-width: 42%;
+  overflow-wrap: anywhere;
+  line-height: 1;
+  text-shadow:
+    0 2px 2px #0e0828,
+    0 1px 5px #090315;
+}
+.denName strong {
+  color: var(--gold);
+  font-size: 1.2em;
+}
+.denName h2 {
+  font-size: 1.86em;
+}
+.playDrake {
+  position: absolute;
+  bottom: 10%;
+  width: 43%;
+  right: 12%;
+  isolation: isolate;
+}
+.drakeSpeech {
+  color: #29192a;
+  background: #fff2d6;
+  padding: 0.4em 0.65em;
+  position: absolute;
+  top: 11%;
+  left: 6%;
+  font: 1.14em/1 var(--serif);
+  max-width: 42%;
+  border: 3px solid #211633;
+  box-shadow: 2px 3px #140b29;
+  overflow-wrap: anywhere;
+  z-index: 1;
+}
+.drakeSpeech:after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  right: 13%;
+  background: #fff2d6;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  height: 12px;
+  width: 13px;
+}
+.tricks,
+.scales {
+  display: flex;
+  gap: 0.32em;
+  justify-content: center;
+}
+.tricks button {
+  flex: 1;
+  flex-direction: column;
+  gap: 0.22em;
+  padding: 0.35em 0;
+  max-width: 7rem;
+  min-height: 56px;
+}
+.scales button {
+  display: flex;
+  flex-direction: column;
+  justify-content: start;
+  padding: 0.46em 0;
+  min-width: 0;
+  gap: 0.25em;
+  border: 1px solid #495077;
+  flex: 1;
+}
+.scales button[aria-pressed='true'] {
+  color: var(--gold);
+  border: 2px solid var(--gold);
+  background: #352740;
+}
+.scales button:disabled {
+  opacity: 0.59;
+}
+.scales small {
+  font-size: 0.76em;
+  overflow-wrap: anywhere;
+}
+.trickArt {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+.trickArt .flames {
+  top: 43%;
+  left: 30%;
+  height: 31%;
+  width: 22%;
+  rotate: -72deg;
+}
+.trickArt i {
+  position: absolute;
+  left: var(--x);
+  bottom: 50%;
+  color: #fff7d7;
+  font: 1.33em var(--serif);
+  text-shadow: 1px 2px #110c24;
+  animation: swirl 1.36s ease-out calc(var(--n) * 0.12s) infinite;
+  opacity: 0;
+}
+.trick0 i,
+.trick1 i {
+  left: calc(49% + var(--n) * 3%);
+  bottom: 63%;
+  animation-delay: calc(var(--n) * 0.42s);
+}
+.trick4 {
+  box-shadow: inset 0 2em 3em #472f8a88;
+}
+.trick4 i {
+  animation: stardust 1.3s linear calc(var(--n) * 0.1s) infinite;
+  top: -8%;
+}
+@keyframes swirl {
+  20%,
+  70% {
+    opacity: 1;
+  }
+  to {
+    translate: 8px -60px;
+    opacity: 0;
+  }
+}
+@keyframes stardust {
+  20%,
+  68% {
+    opacity: 1;
+  }
+  to {
+    top: 89%;
+    translate: 18px 0;
+    opacity: 0;
+  }
+}
+.memoryPicker {
+  max-height: 14rem;
+  overflow: auto;
+}
+.memoryPicker button {
+  border-block-end: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.memoryPicker small,
+.bondHistory b {
+  white-space: nowrap;
+  font-size: 0.81em;
+}
+.pinned,
+.bondHistory button {
+  display: flex;
+  text-align: left;
+  width: 100%;
+  padding: 0.9em 0.2em;
+  gap: 0.72em;
+  border-top: 1px solid var(--line);
+}
+.pinned span,
+.bondHistory button div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pinned strong,
+.bondHistory strong {
+  display: block;
+  color: var(--gold);
+  font-size: 1.28em;
+}
+.bondHistory button:disabled strong {
+  color: var(--muted);
+}
+.reflection {
+  display: grid;
+  gap: 0.56em;
+  padding: 1em 0;
+  border-block: 1px solid var(--line);
+}
+.reflection small {
+  font-size: 0.85em;
+}
+.reflection label {
+  margin-top: 0.4em;
+}
+.effort {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+}
+.effort button {
+  font: 1.25em var(--serif);
+  min-height: 43px;
+  background: #232846;
+  --accent: hsl(calc(173 - var(--score) * 18) 82% 66%);
+  border-bottom: 4px solid var(--accent);
+}
+.effort button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #110f29;
+}
+@media (max-width: 720px) {
+  .campDrake {
+    left: 1%;
+    width: 25%;
+  }
+  .den {
+    min-height: 195px;
+  }
+}
+@media (max-width: 375px) {
+  .tricks button,
+  .scales strong {
+    font-size: 0.93em;
+  }
+  .playDrake {
+    width: 47%;
+    right: 6%;
+  }
+  .denName h2 {
+    font-size: 1.58em;
+  }
+  .drakeSpeech {
+    font-size: 1em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trickArt i {
+    opacity: 1;
+  }
+  .trick4 i {
+    top: var(--x);
+  }
+}
+.drake.honey {
+  filter: sepia(1) saturate(3) brightness(1.13) drop-shadow(0 3px 1px #110c32a6);
+}
+@media (max-width: 375px) {
+  .training > .spread {
+    gap: 0.32rem;
+    margin-inline: 0;
+  }
+  .training > .spread h2 {
+    font-size: 1.6rem;
+  }
+  .training > .spread .quickLive {
+    margin-right: 0;
+    gap: 0.22em;
+    padding-inline: 0.57em;
+    white-space: nowrap;
+  }
+  .training > .spread .btn.small {
+    gap: 0.15em;
+    white-space: nowrap;
+    min-height: 2.4em;
+  }
+}
