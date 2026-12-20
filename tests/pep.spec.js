@@ -294,7 +294,7 @@ test('Trail gear mixes with the court kit, swaps wings and persists on the cat',
   await click(p, 'Tops')
   await tile(p, 'Letter jacket').click()
   await click(p, 'Pal')
-  await expect(p.locator('.tiles.pals button')).toHaveCount(2)
+  await expect(p.locator('.tiles.pals button')).toHaveCount(8)
   await expect(tile(p, 'Arctic wolf')).toHaveCount(0)
   await click(p, 'Sets')
   await expect(tile(p, 'Full court')).toHaveCount(1)
@@ -348,6 +348,95 @@ test('Riff reacts to a head tap or a shoe tap, and the cat uses the same outfit'
   await expect(button(p, 'Remove Apex shell')).toBeAttached()
 })
 
+test('The live shop loads only worn skins, previews each move and persists a mixed look', async ({
+  page: p,
+}) => {
+  const requests = []
+  p.on('request', (req) => {
+    if (req.url().endsWith('.glb')) requests.push(req.url().split('/').at(-1))
+  })
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await start(p)
+  await expect(p.locator('.showroom .petModel')).toHaveAttribute('data-rig', 'street')
+  expect(requests).toEqual(['riff.glb'])
+  await click(p, 'Shop')
+  const pal = p.locator('.tryOn .petModel')
+  for (const [set, move] of [
+    ['Orbit', 'bound'],
+    ['Round Table', 'oath'],
+    ['Black Tie', 'tie'],
+  ]) {
+    await tile(p, set).click()
+    await expect(pal).toHaveAttribute('data-rig', 'street')
+    await expect(pal.locator('canvas')).toHaveAttribute('data-pose', move)
+  }
+  await click(p, 'Test jump')
+  await expect(pal.locator('canvas')).toHaveAttribute('data-pose', 'jump')
+  await tile(p, 'Black Tie').click()
+  await expect(pal.locator('canvas')).toHaveAttribute('data-pose', 'tie')
+  await click(p, 'Colors')
+  await click(p, 'Ivory')
+  await click(p, 'Pal')
+  for (const kind of ['dog', 'shark', 'turtle', 'monkey', 'wolf', 'fox']) {
+    await tile(p, kind[0].toUpperCase() + kind.slice(1)).click()
+    await expect(pal).toHaveAttribute('data-kind', kind)
+    await expect(pal).toHaveAttribute('data-rig', 'street')
+    await expect(pal.locator('canvas')).toHaveAttribute('data-pose', 'hello')
+  }
+  await click(p, 'Outfits')
+  await click(p, 'Bottoms')
+  await tile(p, 'Greaves').click()
+  await click(p, 'Shoes')
+  await tile(p, 'Moon boots').click()
+  await click(p, 'Preview Sharp finish')
+  await expect(pal.locator('canvas')).toHaveAttribute('data-pose', 'tie')
+  expect(new Set(requests).size).toBe(10)
+  expect(requests).toHaveLength(10)
+  await p.setViewportSize({ width: 320, height: 568 })
+  const checkout = p.locator('.shopPage .checkout')
+  await expect(checkout).toBeInViewport({ ratio: 1 })
+  const bottom = await checkout.boundingBox()
+  expect(bottom.y + bottom.height).toBeLessThanOrEqual((await p.locator('.pepNav').boundingBox()).y + 1)
+  await click(p, 'Wear look')
+  await p.reload()
+  await expect(p.locator('.showroom .petModel')).toHaveAttribute('data-kind', 'fox')
+  await expect(p.locator('.showroom .petModel')).toHaveAttribute('data-rig', 'street')
+  await click(p, 'Customize')
+  for (const piece of ['Dinner jacket · Ivory', 'Greaves', 'Moon boots'])
+    await expect(button(p, 'Remove ' + piece)).toBeAttached()
+})
+
+test('Stale and failed requests never dress the wrong pal', async ({ page: p }) => {
+  let unblock
+  const blocked = new Promise((resolve) => {
+    unblock = resolve
+  })
+  await p.route('**/wolf.glb', async (route) => {
+    await blocked
+    await route.continue()
+  })
+  await start(p)
+  await click(p, 'Customize')
+  await click(p, 'Pal')
+  const pal = p.locator('dialog .petModel')
+  const wait = p.waitForRequest('**/wolf.glb')
+  await tile(p, 'Wolf').click()
+  await wait
+  await expect(pal).toHaveAttribute('data-rig', 'loading')
+  await tile(p, 'Fox').click()
+  await expect(pal).toHaveAttribute('data-rig', 'street')
+  const loaded = p.waitForResponse('**/wolf.glb')
+  unblock()
+  await loaded
+  await expect(pal).toHaveAttribute('data-kind', 'fox')
+  await p.route('**/dog.glb', (r) => r.abort(), { times: 1 })
+  await tile(p, 'Dog').click()
+  await expect(pal).toHaveAttribute('data-rig', 'portrait')
+  await click(p, 'Retry 3D')
+  await expect(pal).toHaveAttribute('data-rig', 'street')
+  await expect(pal).toHaveAttribute('data-kind', 'dog')
+})
+
 test('Per-piece colors keep their price, transfer to the cat and remain in saved looks', async ({
   page: p,
 }) => {
@@ -358,7 +447,7 @@ test('Per-piece colors keep their price, transfer to the cat and remain in saved
   const startCoins = await coins()
   await click(p, 'Customize')
   await click(p, 'Shoes')
-  await expect(p.locator('.designTile')).toHaveCount(3)
+  await expect(p.locator('.designTile')).toHaveCount(6)
   await click(p, 'Colors for Summit 90')
   await click(p, 'Jam')
   await expect(button(p, 'Buy & wear · 20 coins')).toBeEnabled()

@@ -481,6 +481,15 @@
 .petModel canvas[role='button'] {
   cursor: grab;
 }
+.pep .retryModel {
+  position: absolute;
+  bottom: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  background: var(--bg);
+  color: var(--mint);
+}
 .petModel canvas[hidden] {
   display: none;
 }
@@ -948,12 +957,49 @@
   padding: 2px;
   color: var(--deep);
 }
-.sets,
-.pals {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.pep .chosen .specialMove {
+  background: var(--mint);
+  color: var(--deep);
+  font-weight: 900;
 }
-.sets img,
+.pep .tiles .setMove {
+  color: var(--mint);
+}
+.pep .tabs.favoriteMoves {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pep .favoriteMoves button:first-child {
+  grid-column: 1 / -1;
+}
+.pals {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .pals img {
+  height: clamp(65px, 8.5svh, 96px);
+}
+.pep .pals button {
+  padding: 3px 1px 6px;
+  font-size: clamp(0.74rem, 3.3vw, 0.93rem);
+  min-height: 0;
+  line-height: 1.15;
+}
+.sets {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pep .sets button {
+  min-width: 0;
+  line-height: 1.1;
+}
+@media (max-width: 374px) {
+  .sets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.sets img {
   height: clamp(90px, 14svh, 160px);
 }
 .saveLook,
@@ -1622,6 +1668,25 @@
     display: flex;
     flex-direction: column;
   }
+  .pep .shopPage {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--nav) - var(--head));
+    padding-bottom: 0;
+  }
+  .pep .shopPage .styler {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+  }
+  .pep .shopPage .merch {
+    align-self: stretch;
+    overscroll-behavior: contain;
+  }
+  .pep .shopPage .checkout {
+    position: static;
+    flex: none;
+  }
   .pep dialog .merch,
   .pep .shopPage .merch {
     flex: 1;
@@ -1640,12 +1705,24 @@
     flex: none;
   }
 }
+@media (min-width: 850px) and (min-height: 530px) {
+  .pep .shopPage .styler {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .shopPage .tryOn {
+    height: clamp(272px, min(55dvh, 100dvh - var(--head) - 120px), 545px);
+  }
+}
 @media (max-width: 849px) and (min-height: 530px) {
   .pep dialog:has(.styler) .inside {
     height: 94dvh;
   }
-  .pep .shopPage .styler {
-    height: calc(100dvh - var(--nav) - 4px);
+  .pep .shopPage h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .pep .shopPage .styler > :is(.stickyPal, .checkout) {
     position: static;

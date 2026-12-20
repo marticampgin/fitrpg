@@ -1,8 +1,8 @@
 import { colorOf, designOf, newColors } from './palette.js'
 import { buildFor } from './physique.js'
 
-export const species = { raccoon: 'Raccoon', cat: 'Tuxedo cat' }
-export const hasStreetRig = (kind) => kind === 'raccoon' || kind === 'cat'
+import { hasStreetRig } from './characters.js'
+export { species, hasStreetRig } from './characters.js'
 export const isSkater = hasStreetRig
 export const starter = ['plaza', 'lime', 'flip', 'skate', 'deck']
 export const streetLook = ['loft', 'apex', 'loose', 'peak', 'runner']
@@ -11,9 +11,21 @@ export const signatures = [
   { key: 'Scout', label: 'Lookout' },
   { key: 'Sidebeat', label: 'Sidebeat' },
 ]
+export const flourishes = [
+  { key: 'oath', label: 'Royal bow', top: 'knight', reaction: 'At your service.' },
+  { key: 'bound', label: 'Moon spin', top: 'spacesuit', reaction: 'One small step!' },
+  { key: 'tie', label: 'Sharp finish', top: 'dinner', reaction: 'Ready for the spotlight.' },
+]
+export const moves = [...signatures, ...flourishes].map((s, i) => ({
+  ...s,
+  track: i % 3,
+  days: i < 3 ? 3 : 7,
+}))
 export function learned(attrs) {
-  return signatures.filter((_, i) => attrs[i] >= 3).map((s) => s.key)
+  return moves.filter((s) => attrs[s.track] >= s.days).map((s) => s.key)
 }
+export const outfitMove = (gear) =>
+  moves.find((s) => s.top && gear.some((id) => designOf(id) === s.top))
 export const tricks = ['flex', 'run', 'stretch']
 export const trainingKits = [
   ['Heavy hitter', ['plaza', 'flip', 'deck', 'blaze', 'pit', 'ignition']],
@@ -26,6 +38,27 @@ export const featuredLooks = [
   ['Full court', ['loft', 'jersey', 'shorts', 'courts', 'bands']],
   ['Trail mix', ['loft', 'gilet', 'loose', 'hikers', 'bucket', 'pack']],
   ['Campus', ['loft', 'varsity', 'wide', 'sneaks', 'readers']],
+]
+export const costumeLooks = [
+  ['Black Tie', ['loft', 'dinner', 'pleats', 'oxford']],
+  ['Round Table', ['loft', 'knight', 'guards', 'sabatons', 'crown']],
+  ['Orbit', ['loft', 'spacesuit', 'moonpants', 'moonboots', 'jetpack']],
+]
+const costumePieces = [
+  ['dinner', 'Dinner jacket', 'shirt'],
+  ['pleats', 'Pleated trousers', 'pants'],
+  ['oxford', 'Oxfords', 'feet'],
+  ['knight', 'Plate armor', 'shirt'],
+  ['guards', 'Greaves', 'pants'],
+  ['sabatons', 'Sabatons', 'feet'],
+  ['crown', 'Circlet', 'hat'],
+  ['spacesuit', 'Flight suit', 'shirt'],
+  ['moonpants', 'Flight pants', 'pants'],
+  ['moonboots', 'Moon boots', 'feet'],
+  ['jetpack', 'Jetpack', 'back'],
+  ['regalia', 'Regalia', 'shirt', 0, 0, 21],
+  ['nebula', 'Nebula', 'shirt', 0, 1, 21],
+  ['bordeaux', 'Bordeaux', 'shirt', 0, 2, 21],
 ]
 const streetPieces = [
   ['jersey', 'No. 07 jersey', 'shirt'],
@@ -52,11 +85,13 @@ export const collections = [
   ['Evergreen', ['loft', 'hood', 'peak', 'loose', 'runner', 'alpine']],
   ['Night shift', ['city', 'turq', 'denim', 'sneaks', 'phones', 'orchid']],
   ...featuredLooks,
+  ...costumeLooks,
 ]
 export const sections = ['Sets', 'Outfits', 'Extras', 'Places', 'Effects']
 export const goods = [
   ['loft', 'Photo studio', 'place'],
   ...streetPieces,
+  ...costumePieces,
   ['apex', 'Apex shell', 'shirt'],
   ['loose', 'Stack cargos', 'pants'],
   ['runner', 'Summit 90', 'feet'],

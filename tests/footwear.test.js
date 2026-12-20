@@ -10,6 +10,9 @@ const footwear = [
   ['runner', 'Runners', 0],
   ['courts', 'Courts', 0.7],
   ['hikers', 'Hikers', 1],
+  ['oxford', 'Oxford', 0],
+  ['sabatons', 'KnightBoots', 1],
+  ['moonboots', 'OrbitBoots', 1],
   [null, 'Paws', 0],
 ]
 
@@ -26,11 +29,16 @@ async function fittings(t) {
     if (original) globalThis.document = original
     else delete globalThis.document
   })
-  const raw = await readFile(new URL('../client/public/models/riff.glb', import.meta.url))
-  const asset = await new GLTFLoader().parseAsync(
-    raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length),
-    '',
+  const [base, ...parts] = await Promise.all(
+    ['riff', 'dinner', 'knight', 'orbit'].map(async (name) => {
+      const raw = await readFile(new URL('../client/public/models/' + name + '.glb', import.meta.url))
+      return new GLTFLoader().parseAsync(
+        raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length),
+        '',
+      )
+    }),
   )
+  const asset = { ...base, parts }
   return (kind, form, pants, shoes, ride = false) =>
     makeToy(
       null,
@@ -63,7 +71,7 @@ test('Both soles meet the floor in a squat and at rest and clear it together in 
     const toy = create('raccoon', 'power', 'loose', id)
     const sole = toy.scene.getObjectByName(name)
     const pivot = toy.scene.getObjectByName('left-shoe').parent
-    for (const clip of ['jump', 'rest', 'run', 'spin']) {
+    for (const clip of ['jump', 'rest', 'run', 'spin', 'bound']) {
       for (let i = 0; i <= 24; i++) {
         const time = (durations[clip] * i) / 24
         toy.pose(1.59 + time, clip, time, 0.11 * i)
@@ -76,7 +84,8 @@ test('Both soles meet the floor in a squat and at rest and clear it together in 
           const label = [name, clip, i, y].join(' ')
           assert.ok(Number.isFinite(y) && y >= -0.001, label)
           if (clip === 'rest' || i === 0 || i === 24) assert.ok(y < 0.008, label)
-          if ((clip === 'jump' || clip === 'spin') && i === 12) assert.ok(y > 0.4, label)
+          if ((clip === 'jump' || clip === 'spin' || clip === 'bound') && i === 12)
+            assert.ok(y > 0.4, label)
         }
       }
     }
@@ -91,6 +100,9 @@ test('Ankle rings stay inside every shoe and the jeans roll up over higher colla
     ['wide', 'Wide'],
     ['shorts', 'Shorts'],
     ['denim', 'Taper'],
+    ['pleats', 'Pleats'],
+    ['guards', 'KnightLegs'],
+    ['moonpants', 'OrbitLegs'],
   ]) {
     for (const [id, shoe, roll] of footwear) {
       const toy = create('cat', 'slim', pants, id)
@@ -145,7 +157,8 @@ test('Deck contact transfers between shoes throughout the Quick feet handover', 
     }
     assert.ok(Math.abs(measure('idle', 0)[1]) < 0.009, name)
     assert.ok(Math.abs(measure('run', 1.22)[0]) < 0.009, name)
-    for (const gap of measure('jump', durations.jump / 2)) assert.ok(Math.abs(gap) < 0.009, name)
+    for (const move of ['jump', 'bound'])
+      for (const gap of measure(move, durations[move] / 2)) assert.ok(Math.abs(gap) < 0.009, name)
     // Both feet can leave the grip tape during a transfer, especially at
     // 0.375 and 3.375 seconds. Sample the full transition at either end.
     for (let frame = 0; frame <= 24; frame++) {

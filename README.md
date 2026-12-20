@@ -1,6 +1,8 @@
 # Pepstep
 
-A mobile-first training journal with an interactive workout companion. Log workouts, explore your training history, teach your pal new moves and combine outfits, places and effects. Choose Riff the raccoon or the tuxedo cat. Training shapes their build over time.
+A mobile-first training journal with an interactive workout companion. Log workouts, explore your training history, teach your pal new moves and combine outfits, places and effects. Choose from eight animals and mix streetwear with a tuxedo, knight armor or a flight suit. Training shapes each pal’s build and teaches new moves.
+
+![Six new companions in the Pepstep wardrobe](docs/lineup.webp)
 
 [Design, research and progression](docs/pepstep.md) · [Wardrobe preview](docs/wardrobe.webp) · [Strength progression](docs/growth.webp)
 
@@ -17,7 +19,9 @@ Open [Pepstep](http://127.0.0.1:5173). The server binds to loopback by default. 
 
 - **Explore** with Riff in a seeded demo. The profile button opens account creation and sign-in. Demo training and purchases stay in the demo.
 - **Meet your pal** by tapping or dragging the character. Tap the name for Growth or Play to feed, rest and practice moves. The shirt button opens Customize. Under Pal you can pick a character, the Pixel arcade, Comic ink or Low-poly 3D finish, and a fixed or training-driven build. The wardrobe supports three saved gear combinations.
-- **See your progress** by tapping Pal growth on Home or opening Play & care → Growth. Scrub previous training days, preview a training discipline or use Show build to compare proportions in shorts. Strength, endurance and agility each shape Riff and the tuxedo cat over time.
+- **See your progress** by tapping Pal growth on Home or opening Play & care → Growth. Scrub previous training days, preview a training discipline or use Show build to compare proportions in shorts. Strength, endurance and agility each shape your pal over time.
+- **Try a costume** in Shop → Sets. Choose Black Tie, Round Table or Orbit and press the green move button to replay a gesture. Switch animals in Pal and mix the pieces in Outfits, Extras and Colors. Each discipline earns a second signature on seven distinct dates and a special finish on 21.
+- **Make a character** with the [Blender and animation guide](art/riff/README.md). Each new species or costume has an editable source, a separate download and a shared skeleton.
 - **Compare movement** in the [development motion studio](http://127.0.0.1:5173/lab.html). Inspect an item and color, compare 0, 30 and 365 training days under Progress, or use Shoes and Angles to check the fit during a jump.
 - **Try logging** with “Four sets of pull-ups: 20, 15, 12 and 10 repetitions. Three sets of dips with 20 repetitions each, followed by a three-kilometer easy run.” Verify the proposed entries. Add total minutes when time is unknown. Use Manual to add a custom movement. Save a named routine to reuse its entries. Select a history row to repeat, change or remove a workout.
 - **Try a group** in two separate browser profiles with two registered accounts. Use Friends → Add friend, send a request by username and accept it under the bell. Create a club and invite a friend from their profile, or share the private code. Activity is private unless you enable sharing for a workout. Club totals still count private training days.

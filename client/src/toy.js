@@ -1,5 +1,6 @@
 import { durations, sampleMotion } from './pal-motion.js'
 import { streetRig } from './riff.js'
+import { characters } from './characters.js'
 import { bodyChannels } from './physique.js'
 import { skaterLeg, skaterArm } from './stance.js'
 import { isSkater, hasStreetRig } from './closet.js'
@@ -45,7 +46,8 @@ const classicFit = {
   bucket: 'flip',
 }
 export function makeToy(canvas, look, shared) {
-  const kind = hasStreetRig(look.kind) ? look.kind : 'raccoon'
+  const kind =
+    hasStreetRig(look.kind) && (look.asset || characters[look.kind].builtIn) ? look.kind : 'raccoon'
   const modern = hasStreetRig(kind) && !!look.asset
   const gear = (look.gear || []).map((id) => (modern ? designOf(id) : classicFit[designOf(id)] || id))
   const swatch = (base) => colorOf(look.gear?.find((id) => designOf(id) === base))
@@ -56,7 +58,7 @@ export function makeToy(canvas, look, shared) {
   const street = racerMode || ['bones', 'frog', 'shark'].includes(kind),
     bones = kind === 'bones',
     ride = has('deck')
-  const [fur, tip, pink] = profiles[kind]
+  const [fur, tip, pink] = (modern && characters[kind]?.fur) || profiles[kind]
   const scene = new T.Scene()
   const renderer =
     shared ??
@@ -65,6 +67,11 @@ export function makeToy(canvas, look, shared) {
   const camera = new T.OrthographicCamera(-2.04, 2.04, 2.04, -2.04, 0.1, 60)
   camera.position.set(0, modern ? 2.16 : 2.54, 9)
   camera.lookAt(0, 1.78, 0)
+  if (modern) {
+    camera.position.y += characters[kind].rise || 0
+    camera.zoom = characters[kind].zoom || 1
+    camera.updateProjectionMatrix()
+  }
   const group = (parent, x = 0, y = 0, z = 0) => {
     const node = new T.Group()
     node.position.set(x, y, z)

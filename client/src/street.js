@@ -302,7 +302,7 @@ export function streetKit({
   const skater = isSkater(kind)
   const bones = kind === 'bones',
     frog = kind === 'frog',
-    shark = kind === 'shark'
+    shark = !skater && kind === 'shark'
   const eyes = []
   const jaw = group(head, 0, -0.478, 0.716)
   if (bones) {

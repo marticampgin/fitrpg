@@ -12,11 +12,22 @@ try {
   )
   await p.goto(base + '/thumbnails.html')
   await fs.mkdir('client/public/pals', { recursive: true })
-  const snaps = await p.evaluate(async () => {
+  const snaps = await p.evaluate(async (filter) => {
     const { makeToy } = await import('/src/toy.js')
-    const { species, streetLook, goods, mix, collections } = await import('/src/closet.js')
+    const { species, streetLook, goods, mix, collections, costumeLooks } =
+      await import('/src/closet.js')
     const { designOf } = await import('/src/palette.js')
-    const asset = await (await import('/src/riff.js')).loadRiff()
+    const { loadRiff } = await import('/src/skins.js')
+    const { extensions, skinByDesign } = await import('/src/characters.js')
+    const costumes = Object.assign({}, ...Object.values(extensions))
+    const portraits = {
+      fox: ['dinner', 'pleats', 'oxford'],
+      wolf: ['hood', 'loose', 'hikers'],
+      dog: ['varsity', 'wide', 'courts'],
+      shark: ['jersey_night', 'shorts', 'courts'],
+      turtle: ['gilet', 'wide', 'hikers'],
+      monkey: ['apex_alpine', 'shorts_night', 'runner'],
+    }
     const details = {
       shirt: [
         'Windbreaker',
@@ -38,7 +49,7 @@ try {
     c.width = c.height = 704
     const pics = {}
     const groups = [
-      ...Object.keys(species).map((kind) => [kind, kind, streetLook]),
+      ...Object.keys(species).map((kind) => [kind, kind, portraits[kind] || streetLook]),
       ...goods
         .filter((g) => g.section < 3)
         .map((g) => [
@@ -48,23 +59,34 @@ try {
         ]),
       ...collections.map(([, gear], i) => [
         'set' + i,
-        [1, 3, 5, 8, 11, 14].includes(i) ? 'cat' : 'raccoon',
+        ['fox', 'wolf', 'shark'][costumeLooks.indexOf(collections[i])] ||
+          ([1, 3, 5, 8, 11, 14].includes(i) ? 'cat' : 'raccoon'),
         gear,
       ]),
     ]
     for (const [id, kind, gear] of groups) {
       const design = designOf(id)
+      if (filter.length && !filter.includes(id) && !filter.includes(skinByDesign.get(design))) continue
       const slot = goods.find((g) => g.id === id)?.slot
-      const targets = design === 'pack' ? ['Daypack'] : design === 'wings' ? ['Flight'] : details[slot]
+      const targets =
+        costumes[design] ||
+        (design === 'pack' ? ['Daypack'] : design === 'wings' ? ['Flight'] : details[slot])
       const m = makeToy(c, {
         kind,
-        asset,
+        asset: await loadRiff(kind, gear),
         gear: ['eyes', 'ears', 'halo'].includes(slot)
           ? gear.filter((id) => designOf(id) !== 'peak')
           : gear,
         finish: 'lowpoly',
       })
-      const yaw = slot === 'feet' ? 1.59 : slot === 'wrists' ? 1.23 : design === 'pack' ? 2.96 : 0.166
+      const yaw =
+        slot === 'feet'
+          ? 1.59
+          : slot === 'wrists'
+            ? 1.23
+            : ['pack', 'jetpack'].includes(design)
+              ? 2.96
+              : 0.166
       if (['hat', 'ears', 'eyes', 'halo'].includes(slot))
         m.scene.getObjectByName('Plume').visible = false
       m.pose(1.59, 'idle', 0, yaw)
@@ -133,16 +155,18 @@ try {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
     }
     return pics
-  })
+  }, process.argv.slice(2))
   for (const [name, img] of Object.entries(snaps)) {
     const raw = Buffer.from(img.split(',')[1], 'base64')
 
-    const crop = {
-      hat: [158, 10, 388],
-      ears: [158, 10, 388],
-      eyes: [158, 10, 388],
-      halo: [158, 10, 388],
-    }[good(name)?.slot]
+    const crop =
+      !name.startsWith('crown') &&
+      {
+        hat: [158, 10, 388],
+        ears: [158, 10, 388],
+        eyes: [158, 10, 388],
+        halo: [158, 10, 388],
+      }[good(name)?.slot]
     const pic = sharp(raw)
     if (crop) {
       const [left, top, width] = crop

@@ -1,3 +1,5 @@
+import { extensions } from './characters.js'
+
 // A design selects a mesh. A swatch selects only its local material slots.
 // Existing purchase and achievement IDs double as color IDs in old saves.
 const pine = ['Pine', '#186763', '#77c1a8', '#163c47']
@@ -247,6 +249,54 @@ design(
   ],
 )
 
+// Each costume breaks into independent wardrobe pieces. Special finishes
+// without an underscore have a training requirement in the catalog.
+const ivory = ['Ivory', '#f4e4cc', '#b4a694', '#9d8c86']
+const claret = ['Bordeaux', '#68213f', '#a45468', '#401627']
+design(
+  'dinner',
+  ['Midnight', '#27263a', '#544c66', '#151424'],
+  [
+    ['dinner_ivory', ivory],
+    ['dinner_pine', ['Pine', '#1e584e', '#4d7b6e', '#113736'], 30],
+    ['bordeaux', claret],
+  ],
+)
+design(
+  'pleats',
+  ['Midnight', '#282735', '#373341', '#171626'],
+  [
+    ['pleats_ivory', ivory],
+    ['pleats_claret', claret, 15],
+  ],
+)
+design(
+  'oxford',
+  ['Patent', '#201e2b', '#423c49', '#161522'],
+  [
+    ['oxford_chestnut', ['Chestnut', '#82442d', '#a97256', '#48252a']],
+    ['oxford_spats', ['Spats', '#edd4ad', '#fff1cf', '#241e28'], 20],
+  ],
+)
+const silver = ['Steel', '#acbfd5', '#e9a546', '#b42b4a']
+const obsidian = ['Obsidian', '#403958', '#a8e8ed', '#376887']
+const regalia = ['Regalia', '#e1a553', '#ffe4a3', '#762945']
+for (const part of ['knight', 'guards', 'sabatons', 'crown']) {
+  design(part, silver, [
+    [part + '_obsidian', obsidian],
+    [part === 'knight' ? 'regalia' : part + '_royal', regalia, part === 'knight' ? 0 : 25],
+  ])
+}
+const lunar = ['Lunar', '#f0ead4', '#f56834', '#357985']
+const probe = ['Probe', '#e56024', '#ffe5ae', '#344267']
+const nebula = ['Nebula', '#633f9f', '#fd7fa6', '#20b0be']
+for (const part of ['spacesuit', 'moonpants', 'moonboots', 'jetpack']) {
+  design(part, lunar, [
+    [part + '_probe', probe],
+    [part === 'spacesuit' ? 'nebula' : part + '_violet', nebula, part === 'spacesuit' ? 0 : 20],
+  ])
+}
+
 export const colorOf = (id) => choices.get(id)
 export const designOf = (id) => colorOf(id)?.base ?? id
 export const colorsFor = (id) => swatches[designOf(id)] || []
@@ -275,6 +325,66 @@ export function paintFor(gear) {
     const { base, primary, accent, shadow } = color
     const cloth = { Shell: primary, Sun: accent, Fold: shadow }
     switch (base) {
+      case 'dinner':
+        paints.Dinner = paints.DinnerArms = {
+          Barathea: primary,
+          Selvedge: accent,
+          Noir: shadow,
+          ...(id === 'bordeaux' && {
+            Lapel: '#17141f',
+            Silk: '#453141',
+            Cherry: '#ffc561',
+            Claret: '#ba7531',
+          }),
+          ...(id === 'dinner_pine' && {
+            Lapel: '#102427',
+            Silk: '#244945',
+            Claret: '#b99468',
+            Cherry: '#f9e3bf',
+          }),
+          ...(id === 'dinner_ivory' && {
+            Lapel: '#211e2b',
+            Silk: '#423546',
+            Claret: '#9a173a',
+            Cherry: '#d3223d',
+          }),
+        }
+        break
+      case 'pleats':
+        paints.Pleats = { Wool: primary, SeamLight: accent, Stripes: shadow }
+        break
+      case 'oxford':
+        paints.Oxford = { ShoeVamp: primary, Lustre: accent, Patent: shadow }
+        break
+      case 'knight':
+      case 'guards':
+      case 'sabatons':
+      case 'crown':
+        for (const mesh of extensions.knight[base])
+          paints[mesh] = {
+            KnightSteel: primary,
+            KnightGold: accent,
+            KnightGarnet: shadow,
+            ...(id.endsWith('obsidian') && { KnightGlint: '#e8feff' }),
+            ...(id === 'crown_royal' && { KnightGarnet: '#6b2e99', KnightSteel: '#6b2e99' }),
+            ...(id !== base && {
+              KnightSilver: accent,
+              KnightSlate: id.endsWith('obsidian') ? '#272440' : '#8f5030',
+            }),
+          }
+        break
+      case 'spacesuit':
+      case 'moonpants':
+      case 'moonboots':
+      case 'jetpack':
+        for (const mesh of extensions.orbit[base])
+          paints[mesh] = {
+            OrbitPorcelain: primary,
+            OrbitFlare: accent,
+            OrbitMarine: shadow,
+            ...(id !== base && { OrbitFog: shadow }),
+          }
+        break
       case 'apex':
         paints.Windbreaker = cloth
         paints.Sleeves = id === 'relay' ? { ...cloth, Shell: '#21bdc3' } : cloth

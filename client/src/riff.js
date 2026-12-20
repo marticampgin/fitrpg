@@ -1,15 +1,8 @@
 import * as T from 'three'
-import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { instantiate } from './skins.js'
+import { characters, extensions } from './characters.js'
 import { designOf, paintFor, separateColors } from './palette.js'
-
-let pending
-export function loadRiff() {
-  return (pending ??= new GLTFLoader().loadAsync('/models/riff.glb').catch((err) => {
-    pending = null
-    throw err
-  }))
-}
+export { loadRiff } from './skins.js'
 
 const q = new T.Quaternion(),
   m = new T.Matrix4(),
@@ -47,10 +40,10 @@ function shape(object) {
   }
 }
 
-function expressionRig(nodes, cat) {
-  const mouth = shape(cat ? nodes.Grin : nodes.Smile)
-  const face = shape(cat ? nodes.Tux : nodes.Head)
-  const lids = [-1, 1].map((s) => shape(nodes[(cat ? 'FelineLids' : 'Lids') + side(s)]))
+function expressionRig(nodes, profile) {
+  const mouth = shape(nodes[profile.mouth || profile.head + 'Smile'])
+  const face = shape(nodes[profile.head])
+  const lids = [-1, 1].map((s) => shape(nodes[(profile.lids || profile.head + 'Lids') + side(s)]))
   return (t, motion, interest) => {
     const {
       hello,
@@ -73,11 +66,13 @@ function expressionRig(nodes, cat) {
       swing,
     } = motion
     const settle = 1 - motion.ease
-    const glance = t % 10.8
+    const glance = t % (profile.attention || 10.8)
     const scan = pulse(glance, 5.08, 5.24, 6.42, 6.64) * settle
     // One sustained eye smile within a wave, independent of the wrist oscillation.
     const waveSmile = hello ? hello * pulse(motion.helloTime / hello, 0.36, 0.61, 0.97, 1.31) : 0
-    const wink = Nod ? Nod * pulse(motion.NodTime / Nod, 0.287, 0.36, 0.445, 0.555) : 0
+    const wink = Nod
+      ? (1 - motion.oath) * Nod * pulse(motion.NodTime / Nod, 0.287, 0.36, 0.445, 0.555)
+      : 0
     const joy = Math.max(
       0.94 * hello,
       nuzzle,
@@ -163,7 +158,7 @@ function expressionRig(nodes, cat) {
 // after IK so a changing torso width never changes the shoe or cap size.
 export function streetRig(pivot, look, initialBuild) {
   const { asset, gear } = look
-  const model = clone(asset.scene)
+  const model = instantiate(asset)
   const nodes = {}
   model.traverse((o) => {
     nodes[o.name] = o
@@ -175,28 +170,37 @@ export function streetRig(pivot, look, initialBuild) {
   const varsity = has('varsity')
   const gilet = has('gilet')
   const sleeves = jacket || has('hood')
-  const footwear = has('courts')
-    ? 'Courts'
-    : has('hikers')
-      ? 'Hikers'
-      : has('runner')
-        ? 'Runners'
-        : 'Paws'
+  const profile = characters[look.kind] || characters.raccoon
   const cat = look.kind === 'cat'
+  const raccoon = profile === characters.raccoon
+  const longSleeves = sleeves || varsity || gilet || has('dinner') || has('knight') || has('spacesuit')
+  const suitPants = has('guards') || has('pleats') || has('moonpants')
+  const footwear =
+    Object.entries({
+      courts: 'Courts',
+      hikers: 'Hikers',
+      runner: 'Runners',
+      oxford: 'Oxford',
+      sabatons: 'KnightBoots',
+      moonboots: 'OrbitBoots',
+    }).find(([id]) => has(id))?.[1] || 'Paws'
+  const headgear = ['cap', 'peak', 'flip', 'knit', 'west', 'bucket', 'band', 'flower', 'crown'].some(
+    has,
+  )
   const layers = {
     Tux: cat,
     Brush: cat,
     Grin: cat,
     FelineLidsL: cat,
     FelineLidsR: cat,
-    LidsL: !cat,
-    LidsR: !cat,
-    Smile: !cat,
-    Head: !cat,
-    Plume: !cat,
-    Forearms: !(sleeves || varsity || gilet),
+    LidsL: raccoon,
+    LidsR: raccoon,
+    Smile: raccoon,
+    Head: raccoon,
+    Plume: raccoon,
+    Forearms: !longSleeves,
     Headset: has('phones'),
-    Band: has('phones') && !['cap', 'flip', 'knit', 'west', 'peak', 'bucket'].some(has),
+    Band: has('phones') && !['cap', 'flip', 'knit', 'west', 'peak', 'bucket', 'crown'].some(has),
     Flight: has('wings'),
     Daypack: has('pack'),
     Bucket: has('bucket'),
@@ -222,7 +226,7 @@ export function streetRig(pivot, look, initialBuild) {
     Peak: has('peak') || (!nodes.Snap && has('flip')),
     ...(nodes.Snap && { Snap: has('flip') }),
     Pockets: has('loose'),
-    Cargos: !has('shorts') && !has('wide') && (!has('denim') || !nodes.Taper),
+    Cargos: !suitPants && !has('shorts') && !has('wide') && (!has('denim') || !nodes.Taper),
     ...(nodes.Taper && { Taper: has('denim') }),
     Shorts: has('shorts'),
     Wide: has('wide'),
@@ -230,17 +234,29 @@ export function streetRig(pivot, look, initialBuild) {
     Courts: footwear === 'Courts',
     Hikers: footwear === 'Hikers',
     Paws: footwear === 'Paws',
-    Fringe: !cat && !['knit', 'west', 'cap', 'band', 'flower'].some(has),
+    Fringe: raccoon && !['knit', 'west', 'cap', 'band', 'flower', 'crown'].some(has),
   }
+  if (!profile.builtIn) {
+    const crest = profile.head + 'Crest'
+    if (nodes[crest]) layers[crest] = !headgear
+    if (nodes.MonkeyEars) layers.MonkeyEars = !has('phones')
+    if (nodes.TurtleShell) layers.TurtleShell = !has('pack') && !has('jetpack') && !has('wings')
+  }
+  for (const group of Object.values(extensions))
+    for (const [id, parts] of Object.entries(group))
+      for (const part of parts) if (nodes[part]) layers[part] = has(id)
   for (const [name, on] of Object.entries(layers)) nodes[name].visible = on
   if (layers.Wide)
-    shape(nodes.Wide)('Roll', footwear === 'Hikers' ? 1 : footwear === 'Courts' ? 0.7 : 0)
-  if (layers.Daypack)
-    shape(nodes.Daypack)(
+    shape(nodes.Wide)(
+      'Roll',
+      ['Hikers', 'KnightBoots', 'OrbitBoots'].includes(footwear) ? 1 : footwear === 'Courts' ? 0.7 : 0,
+    )
+  if (layers.Daypack || layers.OrbitPack)
+    shape(layers.Daypack ? nodes.Daypack : nodes.OrbitPack)(
       'Cinched',
       gilet
         ? 0
-        : jacket || varsity
+        : jacket || varsity || longSleeves
           ? 0.18
           : layers.Hood
             ? 0.29
@@ -248,9 +264,11 @@ export function streetRig(pivot, look, initialBuild) {
               ? 0.53
               : 1,
     )
-  if (layers.Sweatbands) shape(nodes.Sweatbands)('Cuffed', sleeves || varsity ? 1 : gilet ? 0.65 : 0)
+  if (layers.Sweatbands) shape(nodes.Sweatbands)('Cuffed', gilet ? 0.65 : longSleeves ? 1 : 0)
   if (!nodes.Snap && has('flip')) nodes.Visor.rotation.y = Math.PI
-  const emote = expressionRig(nodes, cat)
+  const emote = expressionRig(nodes, profile)
+  const [Cocoa, Espresso, Coal, Sand] = profile.fur || []
+  const fur = { Cocoa, Espresso, Coal, Sand }
   const swatches = paintFor(outfit)
   const paints = new Map()
   const dyes = []
@@ -292,9 +310,13 @@ export function streetRig(pivot, look, initialBuild) {
       name = source.name
     const part = swatches[o.name] ? o.name : o.parent.name
     let color
-    if (cat && (o === nodes.Forearms || ['Body', 'Paws', 'Jersey', 'Shorts'].includes(o.parent.name)))
-      color = { Cocoa: '#242235', Espresso: '#f2dcc2', Coal: '#d8bbaf', Sand: '#ffebd4' }[name] || color
-    if (cat && o.parent === nodes.Paws) color = { Cocoa: '#e1ba9e', Coal: '#bb7368' }[name] || color
+    if (
+      profile.fur &&
+      (o === nodes.Forearms || ['Body', 'Forearms', 'Paws', 'Jersey', 'Shorts'].includes(o.parent.name))
+    )
+      color = fur[name]
+    if (profile.foot && o.parent === nodes.Paws)
+      color = { Cocoa: profile.foot[0], Coal: profile.foot[1] }[name] || color
     // A material with a baked Shade layer needs a different shader from
     // its unpainted counterpart (e.g. brass eyelets vs. glasses).
     // A hat and a sleeve can start on the same swatch and later diverge.
@@ -371,14 +393,26 @@ export function streetRig(pivot, look, initialBuild) {
   }
   const arms = ['Arm', 'Elbow', 'Sleeve'],
     legs = ['Thigh', 'Knee', 'Shin']
-  const garments = ['Windbreaker', 'Hood', 'Shirt', 'Jersey', 'Gilet', 'Varsity', 'Daypack']
+  const garments = [
+    'Windbreaker',
+    'Hood',
+    'Shirt',
+    'Jersey',
+    'Gilet',
+    'Varsity',
+    'Daypack',
+    'Dinner',
+    'Orbit',
+    'OrbitPack',
+    'Knight',
+  ]
     .filter((name) => layers[name])
     .map((name) => shape(nodes[name]))
   function garment(key, weight) {
     for (const apply of garments) apply(key, weight)
   }
   const baseTie = nodes.ZipTieR.position.clone()
-  const pocketPanel = ['Windbreaker', 'Hood', 'Gilet', 'Varsity'].find((name) => layers[name])
+  const pocketPanel = ['Windbreaker', 'Hood', 'Gilet', 'Varsity', 'Dinner'].find((name) => layers[name])
   const pocketCloth = pocketPanel && shape(nodes[pocketPanel])
   const paw = shape(nodes.Body)
   const pocketRotation = new T.Quaternion()
@@ -455,8 +489,10 @@ export function streetRig(pivot, look, initialBuild) {
     if (!node.isMesh) return
     const pos = node.geometry.attributes.position
     for (let i = 0; i < pos.count; i++) {
-      if (pos.getY(i) < 0.008 && pos.getX(i) > 0)
-        sole.push(new T.Vector3(pos.getX(i) - 0.285, -0.245, pos.getZ(i)))
+      // A rocker sole contacts the ground on its tilted rim at rest.
+      // Keep the true height of each tread point for both floor and deck.
+      if (pos.getY(i) <= 0.04 && pos.getX(i) > 0)
+        sole.push(new T.Vector3(pos.getX(i) - 0.285, pos.getY(i) - 0.245, pos.getZ(i)))
     }
   })
   const anchor = new T.Vector3(),
@@ -465,7 +501,7 @@ export function streetRig(pivot, look, initialBuild) {
   function pose({ hips, torso, head, t, motion, stand }) {
     const { nap, bite, hello, sit, nuzzle, purr } = motion
     sample(motion)
-    paw('Grip', smooth(motion.flex, 0.47, 0.94))
+    paw('Grip', Math.max(motion.oath * motion.saluteReach, smooth(motion.flex, 0.47, 0.94)))
     for (const [weights, key] of flexors) weights[key] = motion.lift * (0.31 + 0.69 * power)
     const phase = Math.sin(t * 1.41) + 0.29 * Math.sin(t * 2.7 + 0.3)
     const settle = 1 - motion.ease
@@ -485,6 +521,11 @@ export function streetRig(pivot, look, initialBuild) {
       0.31 * motion.swing -
       0.113 * motion.tuck
     head.rotation.y -= 0.163 * motion.swing
+    const phaseOfNod = motion.Nod ? motion.NodTime / motion.Nod : 0
+    const bow = motion.oath * pulse(phaseOfNod, 0.19, 0.355, 0.457, 0.694)
+    torso.rotation.x += 0.222 * bow
+    head.rotation.x += 0.091 * bow
+    torso.rotation.z -= 0.162 * motion.bound * motion.tuck
     torso.quaternion.multiply(delta.Chest)
     head.position.y = 1.453 - 0.088 * motion.Nod + 0.009 * Math.sin(t * 2.93)
     head.rotation.y -= 0.12 * stand
@@ -511,7 +552,25 @@ export function streetRig(pivot, look, initialBuild) {
       .set(0.607, 0.323, 0.59)
       .applyMatrix4(frames.Skull)
       .add(v.set(0.134, -0.232, -0.12))
-    const flick = 0.19 * Math.sin(t * 2.22) + 0.081 * Math.sin(t * 3.687)
+    // The paw follows the chest through both gestures. Tweak the bow tie
+    // twice, with a much smaller second tug as the paw starts to withdraw.
+    const tip =
+      motion.tie *
+      (0.95 * pulse(phaseOfNod, 0.23, 0.3, 0.335, 0.425) +
+        0.28 * pulse(phaseOfNod, 0.43, 0.479, 0.493, 0.58))
+    if (layers.Dinner) garment('Straighten', tip)
+    if (motion.tie || motion.oath) {
+      const chestReach = motion.tie + motion.oath
+      const adjust = motion.tie / chestReach
+      v.set(
+        (0.295 - 0.003 * adjust) / torsoWidth,
+        0.518 + adjust * (0.209 + tip * 0.043),
+        0.614 + adjust * (-0.033 + tip * 0.019),
+      )
+      salute.lerp(v.applyMatrix4(frames.Chest), chestReach / motion.Nod)
+    }
+    const wag = t * (profile.wag || 2.22)
+    const flick = (profile.sway || 1) * (0.19 * Math.sin(wag) + 0.081 * Math.sin(t * 3.687))
     nodes.Tail.rotation.set(
       -0.04,
       -0.085 + flick - 0.33 * sit,
@@ -519,13 +578,18 @@ export function streetRig(pivot, look, initialBuild) {
     )
     nodes.Curl.rotation.set(
       0.025,
-      0.12 * Math.sin(2.22 * t - 0.7),
-      -0.037 + 0.086 * Math.sin(2.22 * t - 0.62) - 0.29 * sit + 0.124 * motion.tuck,
+      0.12 * Math.sin(wag - 0.7),
+      -0.037 + 0.086 * Math.sin(wag - 0.62) - 0.29 * sit + 0.124 * motion.tuck,
     )
     nodes.Curl.quaternion.multiply(delta.Curl)
-    nodes.Tip.rotation.set(0.023, 0.16 * Math.sin(2.22 * t - 1.42), 0.134 * Math.sin(2.22 * t - 1.5))
+    nodes.Tip.rotation.set(0.023, 0.16 * Math.sin(wag - 1.42), 0.134 * Math.sin(wag - 1.5))
     nodes.Tip.quaternion.multiply(delta.Tip)
     if (cat) nodes.Tip.rotation.z += 0.24 * Math.sin(t * 2.9 - 0.76)
+    if (look.kind === 'monkey') nodes.Tip.rotation.y += 0.25 * Math.sin(2.4 * t - 0.69)
+    if (look.kind === 'dog') {
+      nodes.Curl.rotation.y += 0.112 * Math.sin(wag - 0.83)
+      nodes.Tip.rotation.y += 0.22 * (hello + nuzzle + motion.jump) * Math.sin(wag * 1.26 - 1.8)
+    }
     cloth(t, motion, torso)
     emote(t, motion, interest)
     for (const s of [-1, 1]) {
@@ -541,6 +605,10 @@ export function streetRig(pivot, look, initialBuild) {
             0.241 * nuzzle +
             0.079 * purr),
       )
+      if (look.kind === 'dog') ear.rotation.x += 0.22 * motion.follow + 0.092 * motion.step
+      if (look.kind === 'fox') ear.rotation.y += s * 0.184 * interest * settle
+      if (look.kind === 'wolf')
+        ear.rotation.z -= s * 0.16 * motion.Scout * pulse(motion.ScoutTime, 0.17, 0.26, 0.28, 0.395)
       ear.quaternion.multiply(delta['Ear' + k])
     }
   }

@@ -20,11 +20,20 @@ try {
   )
   await p.goto(base + '/motion-probe.html')
   const result = await p.evaluate(
-    async ({ street, cat, wardrobe, pieces }) => {
+    async ({ street, cat, wardrobe, pieces, selected, costumes }) => {
       const { makeToy } = await import('/src/toy.js')
-      const { starter, streetLook, trainingKits, featuredLooks, mix, designs, buildFor } =
-        await import('/src/closet.js')
-      const asset = street ? await (await import('/src/riff.js')).loadRiff() : null
+      const {
+        starter,
+        streetLook,
+        trainingKits,
+        featuredLooks,
+        costumeLooks,
+        outfitMove,
+        mix,
+        designs,
+        buildFor,
+      } = await import('/src/closet.js')
+      const { loadRiff } = await import('/src/skins.js')
       const { durations } = await import('/src/pal-motion.js')
       const { pixelGrid } = await import('/src/ink.js')
       const c = document.createElement('canvas'),
@@ -61,64 +70,79 @@ try {
         [30, 15, 365],
         [180, 120, 90],
       ]
-      const cases = pieces
-        ? cuts.map(({ id }, i) => [
-            profiles[(i + (cat ? 2 : 0)) % profiles.length],
-            mix([streetLook, trail, court, campus][i % 4], [id]),
-          ])
-        : wardrobe
-          ? [
-              ['balanced', court],
-              ['balanced', trail],
-              ['balanced', campus],
-              ['agile', mix(court, ['deck', 'pack', 'bucket', 'readers', 'wide'])],
-              ['slim', mix(campus, ['hikers', 'shorts', 'bands', 'pack', 'peak'])],
-              ['power', mix(trail, ['phones', 'readers', 'bands', 'courts', 'wide'])],
-              ['power', mix(streetLook, ['pack', 'shorts', 'bands', 'hikers', 'readers'])],
-              ['slim', mix(court, ['hood', 'bucket', 'pack', 'alpine'])],
-              ['agile', mix(campus, ['wings', 'courts', 'bands', 'cobalt'])],
-              ['balanced', mix(trail, ['turq', 'shades', 'shorts', 'bands'])],
-            ]
-          : street
+      const cases = costumes
+        ? [
+            ...costumeLooks.map(([, gear], i) => [profiles[i], gear]),
+            [profiles[3], mix(campus, ['knight', 'moonboots', 'phones', 'jetpack'])],
+            [profiles[4], mix(trail, ['dinner', 'guards', 'bands', 'oxford', 'shades'])],
+            [profiles[1], mix(streetLook, ['spacesuit', 'pleats', 'sabatons', 'crown', 'wings'])],
+          ]
+        : pieces
+          ? cuts.map(({ id }, i) => [
+              profiles[(i + (cat ? 2 : 0)) % profiles.length],
+              mix([streetLook, trail, court, campus][i % 4], [id]),
+            ])
+          : wardrobe
             ? [
-                ['balanced', streetLook],
-                ['slim', ['loft', 'hood', 'peak', 'runner', 'loose', 'alpine']],
-                ['power', [...streetLook, 'wings', 'shades', 'phones']],
-                ['agile', [...starter, 'wings']],
-                ['balanced', ['city', 'turq', 'denim', 'sneaks', 'phones', 'orchid']],
+                ['balanced', court],
+                ['balanced', trail],
+                ['balanced', campus],
+                ['agile', mix(court, ['deck', 'pack', 'bucket', 'readers', 'wide'])],
+                ['slim', mix(campus, ['hikers', 'shorts', 'bands', 'pack', 'peak'])],
+                ['power', mix(trail, ['phones', 'readers', 'bands', 'courts', 'wide'])],
+                ['power', mix(streetLook, ['pack', 'shorts', 'bands', 'hikers', 'readers'])],
+                ['slim', mix(court, ['hood', 'bucket', 'pack', 'alpine'])],
+                ['agile', mix(campus, ['wings', 'courts', 'bands', 'cobalt'])],
+                ['balanced', mix(trail, ['turq', 'shades', 'shorts', 'bands'])],
               ]
-            : [
-                ['balanced', starter],
-                ['slim', []],
-                ['power', [...starter, 'wings', 'shades', 'phones']],
-                ['agile', ['deck', 'west', 'wings', 'track', 'sneaks']],
-                ['power', [...trainingKits[0][1], 'wings'], 'cat'],
-                ['slim', trainingKits[1][1], 'raccoon'],
-                ['agile', trainingKits[2][1], 'cat'],
-                [
-                  'balanced',
-                  mix(starter, ['knit', 'cargo', 'gum', 'hood', 'phones', 'wings']),
-                  'raccoon',
-                ],
-                ['slim', mix(starter, ['denim', 'gum', 'hood']), 'cat'],
-              ]
-      const samples = pieces ? 20 : 90
-      for (const [form, gear, kind = cat ? 'cat' : 'raccoon'] of cases) {
+            : street
+              ? [
+                  ['balanced', streetLook],
+                  ['slim', ['loft', 'hood', 'peak', 'runner', 'loose', 'alpine']],
+                  ['power', [...streetLook, 'wings', 'shades', 'phones']],
+                  ['agile', [...starter, 'wings']],
+                  ['balanced', ['city', 'turq', 'denim', 'sneaks', 'phones', 'orchid']],
+                ]
+              : [
+                  ['balanced', starter],
+                  ['slim', []],
+                  ['power', [...starter, 'wings', 'shades', 'phones']],
+                  ['agile', ['deck', 'west', 'wings', 'track', 'sneaks']],
+                  ['power', [...trainingKits[0][1], 'wings'], 'cat'],
+                  ['slim', trainingKits[1][1], 'raccoon'],
+                  ['agile', trainingKits[2][1], 'cat'],
+                  [
+                    'balanced',
+                    mix(starter, ['knit', 'cargo', 'gum', 'hood', 'phones', 'wings']),
+                    'raccoon',
+                  ],
+                  ['slim', mix(starter, ['denim', 'gum', 'hood']), 'cat'],
+                ]
+      const samples = pieces || costumes ? 20 : 90
+      for (const [form, gear, kind = selected || (cat ? 'cat' : 'raccoon')] of cases) {
         const m = makeToy(c, {
           kind,
-          asset,
+          asset: street ? await loadRiff(kind, gear) : null,
           finish: street ? 'lowpoly' : 'pixel',
           body: Array.isArray(form) ? buildFor('auto', form) : { form, amount: 1 },
           gear,
         })
         const halo = gear.includes('halo') ? m.scene.getObjectByName('Halo') : null
+        const joints = []
+        if (street)
+          m.scene.traverse((n) => {
+            if (n.isBone) joints.push(n)
+          })
         const gl = c.getContext('webgl2')
         for (const [mode, d] of Object.entries(durations)) {
+          if (['oath', 'tie', 'bound'].includes(mode) && outfitMove(gear)?.key !== mode) continue
           if (!street && ['Nod', 'Scout', 'Sidebeat', 'nuzzle'].includes(mode)) continue
           for (let i = 0; i < samples; i++) {
             const sec = (d * i) / samples
             const yaw = 0.166 + (Math.PI * 2 * (i % 23)) / (pieces ? samples : 23)
             m.pose(1.59 + sec, mode, sec, yaw, d)
+            if (joints.some((n) => n.matrixWorld.elements.some((e) => !Number.isFinite(e))))
+              throw Error('Invalid bone pose in ' + kind + ' ' + mode)
             gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
             const id = [kind, form, gear.join('+'), mode, +sec.toFixed(3), +yaw.toFixed(2)]
             if (gl.getError() !== 0) record('errors', id)
@@ -185,7 +209,13 @@ try {
       return { ...stats, evidence }
     },
     {
-      street: ['--street', '--cat', '--wardrobe', '--pieces'].some((arg) => process.argv.includes(arg)),
+      street: process.argv.some(
+        (arg) =>
+          arg.startsWith('--kind=') ||
+          ['--street', '--cat', '--wardrobe', '--pieces', '--costumes'].includes(arg),
+      ),
+      selected: process.argv.find((arg) => arg.startsWith('--kind='))?.slice(7),
+      costumes: process.argv.includes('--costumes'),
       pieces: process.argv.includes('--pieces'),
       wardrobe: process.argv.includes('--wardrobe'),
       cat: process.argv.includes('--cat'),

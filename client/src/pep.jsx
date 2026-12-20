@@ -33,6 +33,8 @@ import {
   NotebookText,
   TrendingUp,
   Palette,
+  Shield,
+  Orbit,
 } from 'lucide-react'
 import { useApp, Sheet, Button, Bar, Row, Field, Select, weekData } from './ui'
 import { Scape, Toy, move } from './toy-view'
@@ -49,6 +51,9 @@ import {
   hasStreetRig,
   collections,
   featuredLooks,
+  costumeLooks,
+  moves,
+  outfitMove,
   signatures,
   learned,
   trainingKits,
@@ -66,13 +71,16 @@ import { colorsFor, colorOf, designOf, separateColors } from './palette'
 import { temperament } from './evolution'
 
 const scenes = ['loft', 'city', 'plaza', 'park', 'beach', 'court', 'snow']
-const shopLooks = [...featuredLooks, ...collections.filter((look) => !featuredLooks.includes(look))]
+const highlights = [...costumeLooks, ...featuredLooks]
+const shopLooks = [...highlights, ...collections.filter((look) => !highlights.includes(look))]
 const moods = ['Strong', 'Speedy', 'Chill', 'All-rounder', 'Curious']
 const symbols = [Dumbbell, Footprints, Flower2]
 const habits = (u) => {
   const track = temperament(u.workouts).index
   if (hasStreetRig(u.pal.kind)) {
     if (u.pal.idle) return u.pal.idle
+    const special = outfitMove(u.pal.gear)
+    if (special && u.progress.attributes[special.track] >= special.days) return special.key
     if (u.progress.attributes[track] >= 3) return signatures[track].key
   }
   return tricks[track] || 'hello'
@@ -408,16 +416,17 @@ function Studio({ page = false, intro = false }) {
     panel.current.querySelector('.merch').scrollTop = 0
     const sheet = panel.current.closest('dialog')
     if (sheet) sheet.scrollTop = 0
-    else panel.current.scrollIntoView({ block: 'start' })
+    else if (window.innerHeight < 530) panel.current.scrollIntoView({ block: 'start' })
   }
   const { gear, kind, name } = draft
   const [target, focus] = useState(designOf(modal?.wear))
   const [remember, rememberColors] = useState({})
   const worn = gear.map(designOf)
+  const special = outfitMove(gear)
   const price = cost(gear, u.closet)
   const locked = gear.map(good).filter((g) => g.need && !owned(g, u.closet, u.progress.attributes))
   const can = price <= u.progress.coins && !locked.length && !!name.trim()
-  function apply(input, recolor = false) {
+  function apply(input, preview = 'piece') {
     const ids = separateColors(input)
     set({ ...draft, gear: ids })
     const added = ids.filter((id) => !gear.includes(id))
@@ -427,7 +436,10 @@ function Studio({ page = false, intro = false }) {
     })
     const next = added.find(colorOf)
     if (next) focus(designOf(next))
-    if (recolor) return
+    if (preview === 'color') return
+    const flourish = outfitMove(preview === 'set' ? ids : added)
+    if (preview === 'set') panel.current.querySelector('.chosen').scrollLeft = 0
+    if (flourish) return play(move(flourish.key))
     const changed = added.map((id) => good(id).slot)
     if (changed.length === 1 && changed.includes('back')) {
       play({ ...move('hello'), view: 'back' })
@@ -486,6 +498,15 @@ function Studio({ page = false, intro = false }) {
             </button>
           </Scape>
           <div className="chosen">
+            {special && (
+              <button
+                className="specialMove"
+                aria-label={'Preview ' + special.label}
+                onClick={() => play(move(special.key))}
+              >
+                <Play size={13} fill="currentColor" /> {special.label}
+              </button>
+            )}
             {gear.map((id) => (
               <button
                 key={id}
@@ -516,11 +537,27 @@ function Studio({ page = false, intro = false }) {
             gear={gear}
             target={target}
             focus={focus}
-            choose={(id) => apply(mix(gear, [id]), true)}
+            choose={(id) => apply(mix(gear, [id]), 'color')}
             browse={() => select(1)}
           />
         ) : tab === 5 ? (
           <>
+            <div className="tiles pals">
+              {Object.entries(species).map(([id, title]) => (
+                <button
+                  key={id}
+                  aria-pressed={id === kind}
+                  onClick={() => {
+                    set({ ...draft, kind: id })
+                    play(move('hello'))
+                  }}
+                >
+                  <Thumb id={id} />
+                  {title}
+                </button>
+              ))}
+            </div>
+            <small>Change your pal anytime. All training and perks carry over.</small>
             <Field
               value={name}
               set={(name) => set({ ...draft, name })}
@@ -560,8 +597,8 @@ function Studio({ page = false, intro = false }) {
             {hasStreetRig(kind) && (
               <>
                 <h3>Favorite move</h3>
-                <div className="tabs builds">
-                  {[{ key: 'auto', label: 'Training' }, ...signatures].map(({ key, label }) => (
+                <div className="tabs favoriteMoves">
+                  {[{ key: 'auto', label: 'Training' }, ...moves].map(({ key, label }) => (
                     <button
                       key={key}
                       aria-pressed={(draft.idle || 'auto') === key}
@@ -578,27 +615,11 @@ function Studio({ page = false, intro = false }) {
                   ))}
                 </div>
                 <small>
-                  After three training days, strength unlocks Salute, endurance unlocks Lookout and
-                  agility unlocks Sidebeat.
+                  On days 3 and 7, strength teaches Salute and Royal bow, endurance teaches Lookout and
+                  Moon spin, and agility teaches Sidebeat and Sharp finish.
                 </small>
               </>
             )}
-            <div className="tiles pals">
-              {Object.entries(species).map(([id, title]) => (
-                <button
-                  key={id}
-                  aria-pressed={id === kind}
-                  onClick={() => {
-                    set({ ...draft, kind: id })
-                    play(move('hello'))
-                  }}
-                >
-                  <Thumb id={id} />
-                  {title}
-                </button>
-              ))}
-            </div>
-            <small>Change your pal anytime. All training and perks carry over.</small>
           </>
         ) : tab === 0 ? (
           <>
@@ -606,6 +627,7 @@ function Studio({ page = false, intro = false }) {
               {shopLooks.map((look) => {
                 const [label, ids] = look
                 const total = cost(ids, u.closet)
+                const gesture = outfitMove(ids)
                 const lock = ids
                   .map(good)
                   .filter((g) => g.need && !owned(g, u.closet, u.progress.attributes))
@@ -614,11 +636,23 @@ function Studio({ page = false, intro = false }) {
                   <button
                     key={label}
                     aria-pressed={separateColors(ids).every((id) => gear.includes(id))}
-                    onClick={() => apply(ids)}
+                    onClick={() => apply(ids, 'set')}
                   >
                     <Thumb id={'set' + collections.indexOf(look)} />
                     {label}
-                    {lock ? (
+                    {gesture ? (
+                      <>
+                        <small className="setMove">
+                          <Play size={12} fill="currentColor" /> {gesture.label}
+                        </small>
+                        {u.progress.attributes[gesture.track] < gesture.days && (
+                          <small>
+                            {tracks[gesture.track]} · {u.progress.attributes[gesture.track]}/
+                            {gesture.days}d
+                          </small>
+                        )}
+                      </>
+                    ) : lock ? (
                       <small>
                         <Lock size={12} />
                         {tracks[lock.track]} · {u.progress.attributes[lock.track]}/{lock.need}
@@ -635,7 +669,7 @@ function Studio({ page = false, intro = false }) {
             <h3>Saved looks</h3>
             <div className="line">
               {u.outfits.map((ids, i) => (
-                <button key={i} className="link" disabled={!ids} onClick={() => apply(ids)}>
+                <button key={i} className="link" disabled={!ids} onClick={() => apply(ids, 'set')}>
                   {ids ? 'Wear ' + (i + 1) : 'Empty ' + (i + 1)}
                 </button>
               ))}
@@ -693,7 +727,7 @@ function Studio({ page = false, intro = false }) {
                           className="pickColor"
                           aria-label={'Colors for ' + g.name}
                           onClick={() => {
-                            if (!on) apply(mix(gear, [pick]), true)
+                            if (!on) apply(mix(gear, [pick]), 'color')
                             focus(g.id)
                             select(6)
                           }}
@@ -922,6 +956,9 @@ function Care() {
             })
         : 'Today'
   const next = gates.findIndex((n) => n > preview.total)
+  function previewMove(i, total) {
+    return moves.findLast((m) => m.track === i && m.days <= total)?.key || tricks[i]
+  }
   function simulate(i, d, animate = true) {
     focus(i)
     project(d)
@@ -929,15 +966,7 @@ function Care() {
       play(null)
       return
     }
-    play(
-      d
-        ? move(
-            hasStreetRig(u.pal.kind) && u.progress.attributes[i] + d >= 3
-              ? signatures[i].key
-              : tricks[i],
-          )
-        : null,
-    )
+    play(d ? move(previewMove(i, u.progress.attributes[i] + d)) : null)
   }
   const workouts = [...u.workouts].sort((a, b) => b.date.localeCompare(a.date))
   const pin = workouts.find((w) => w.id === u.dragon.favorite)
@@ -969,15 +998,7 @@ function Care() {
           <button
             className="orb"
             aria-label="Replay preview"
-            onClick={() =>
-              play(
-                move(
-                  hasStreetRig(u.pal.kind) && preview.total >= 3
-                    ? signatures[track].key
-                    : tricks[track],
-                ),
-              )
-            }
+            onClick={() => play(move(previewMove(track, preview.total)))}
           >
             <RotateCcw size={19} />
           </button>
@@ -1059,18 +1080,26 @@ function Care() {
               )
             })}
             {hasStreetRig(u.pal.kind) &&
-              signatures.map(({ key, label }, i) => {
+              moves.map(({ key, label, track, days, reaction }, i) => {
                 const enabled = learned(u.progress.attributes).includes(key)
-                const Icon = [HandMetal, Binoculars, AudioLines][i]
+                const Icon = [HandMetal, Binoculars, AudioLines, Shield, Orbit, Shirt][i]
                 return (
                   <button
                     key={key}
                     onClick={() =>
                       enabled
-                        ? react(key, ['Looking sharp.', 'What’s over there?', 'Catch the beat!'][i])
+                        ? react(
+                            key,
+                            reaction || ['Looking sharp.', 'What’s over there?', 'Catch the beat!'][i],
+                          )
                         : react(
                             'hello',
-                            label + ' unlocks after 3 ' + tracks[i].toLowerCase() + ' days.',
+                            label +
+                              ' unlocks after ' +
+                              days +
+                              ' ' +
+                              tracks[track].toLowerCase() +
+                              ' days.',
                           )
                     }
                   >
@@ -1235,6 +1264,9 @@ function Care() {
                   {hasStreetRig(u.pal.kind) && preview.total >= 3 && (
                     <>{signatures[track].label} learned · </>
                   )}
+                  {preview.total >= 7 && (
+                    <>{moves.find((s) => s.track === track && s.top).label} learned · </>
+                  )}
                   {preview.total} {tracks[track]} {preview.total === 1 ? 'day' : 'days'} total.{' '}
                   {next < 0
                     ? 'Kit complete. Your build keeps evolving.'
@@ -1281,8 +1313,9 @@ function Care() {
           </Row>
           <ProgressRows />
           <small>
-            Each discipline counts once per day. Earn a move on day 1, an effect on day 3, an accessory
-            on day 7 and kit colors on days 5, 10 and 14. Your pal keeps growing after that.
+            Each discipline counts once per day. Earn moves on days 1, 3 and 7, an effect on day 3, an
+            accessory on day 7 and kit colors on days 5, 10 and 14. Day 21 unlocks a costume color. Your
+            pal keeps growing after that.
           </small>
           {latest && <h3>Our memories</h3>}
           {[pin, latest, workouts.at(-1)].map((w, i, all) =>
@@ -1311,7 +1344,7 @@ function Reward() {
   const w = u.workouts.find((w) => w.id === m.workoutId)
   const idx = m.gains.findIndex(Boolean)
   const newMoves = hasStreetRig(u.pal.kind)
-    ? signatures.filter((s, i) => m.gains[i] && u.progress.attributes[i] === 3)
+    ? moves.filter(({ track, days }) => m.gains[track] && u.progress.attributes[track] === days)
     : []
   const kind = newMoves[0]?.key || tricks[idx < 0 ? trackOf(w.items[0]) : idx]
   const [act, play] = useState(() => move(kind))

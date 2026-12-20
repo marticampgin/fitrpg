@@ -16,6 +16,7 @@ def pocket_panels(part):
         # Inside seam, ends of diagonal mouth, outer fabric, welt and piping.
         'Windbreaker': (.227, .344, .496, 'Shell', 'Night', 'Sun'),
         'Varsity': (.135, .325, .51, 'Shell', 'Fold', 'Canvas'),
+        'Dinner': (.135, .325, .51, 'Barathea', 'Lapel', 'Selvedge'),
         'Gilet': (.176, .354, .515, 'Shell', 'Night', 'Ochre'),
         'Hood': (0, .327, .492, 'Fold', 'Fold', 'Sun'),
     }
@@ -73,8 +74,9 @@ def pocket_panels(part):
                 surface(edge+.03, y, .018*fold-.009*(1-fold)),
                 surface(edge+.044, y, -.018),
             ]
-            colors = [fabric, fabric, fabric, binding, pipe, binding, 'Contrast',
-                      'Contrast', 'Tar', 'Tar', binding, binding]
+            lining = 'Noir' if part.name == 'Dinner' else 'Contrast'
+            colors = [fabric, fabric, fabric, binding, pipe, binding, lining,
+                      lining, 'Tar', 'Tar', binding, binding]
             if previous:
                 for i,color in enumerate(colors):
                     quad = [previous[i], previous[i+1], row[i+1], row[i]][::side]

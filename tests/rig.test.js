@@ -184,16 +184,79 @@ function value(toy, part, key) {
   return result[0]
 }
 
-async function sourceAsset() {
+async function sourceAsset(file = 'riff') {
   const { readFile } = await import('node:fs/promises')
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js')
-  const raw = await readFile(new URL('../client/public/models/riff.glb', import.meta.url))
+  const raw = await readFile(new URL('../client/public/models/' + file + '.glb', import.meta.url))
   const asset = await new GLTFLoader().parseAsync(
     raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length),
     '',
   )
   return asset
 }
+
+test('Modular skins share a live skeleton, expressive joints, tailoring and safe movement', async (t) => {
+  stubShadowCanvas(t)
+  const { characters, extensions } = await import('../client/src/characters.js')
+  const { modelKey } = await import('../client/src/skins.js')
+  const { costumeLooks, outfitMove } = await import('../client/src/closet.js')
+  assert.equal(modelKey('cat', ['loft', 'orbit']), '')
+  assert.equal(
+    modelKey('fox', ['loft', 'dinner_ivory', 'guards', 'moonboots']),
+    'dinner/fox/knight/orbit',
+  )
+  const base = await sourceAsset()
+  const files = new Map()
+  const load = (key) => {
+    if (!files.has(key)) files.set(key, sourceAsset(key))
+    return files.get(key)
+  }
+  for (const [kind, profile] of Object.entries(characters)) {
+    for (const [, gear] of costumeLooks) {
+      const parts = await Promise.all(modelKey(kind, gear).split('/').map(load))
+      const asset = { ...base, parts }
+      const toy = makeToy(
+        null,
+        { kind, asset, gear, body: { form: 'power', amount: 1 } },
+        {
+          render(scene, camera) {
+            scene.updateMatrixWorld(true)
+            camera.updateMatrixWorld(true)
+          },
+        },
+      )
+      const node = (name) => toy.scene.getObjectByName(name)
+      const move = outfitMove(gear).key
+      const joints = []
+      const skeletons = new Set()
+      toy.scene.traverseVisible((o) => {
+        if (o.isSkinnedMesh) skeletons.add(o.skeleton)
+        if (o.isBone) joints.push(o)
+      })
+      assert.equal(skeletons.size, 1, kind)
+      assert.ok(joints.length > 36)
+      assert.ok(node(profile.head).visible)
+      for (const group of Object.values(extensions))
+        for (const [id, names] of Object.entries(group)) {
+          if (!gear.includes(id)) continue
+          for (const name of names) assert.ok(node(name)?.visible, name)
+        }
+      for (let i = 0; i < 17; i++) {
+        const s = (i * durations[move]) / 16
+        toy.pose(1.59 + s, move, s, i * 0.38)
+        assert.ok(
+          joints.every((o) => o.matrixWorld.elements.every(Number.isFinite)),
+          kind + ' ' + move,
+        )
+        if (move === 'tie' && i === 5) assert.ok(value(toy, 'Dinner', 'Straighten') > 0.9)
+      }
+      toy.pose(2.18, 'idle', 0, 0)
+      assert.ok(value(toy, (profile.lids || profile.head + 'Lids') + 'L', 'Blink') > 0.92, kind)
+      if (move === 'tie') assert.equal(value(toy, 'Dinner', 'Straighten'), 0)
+      toy.dispose()
+    }
+  }
+})
 
 test('Riff GLB shares mesh data but keeps expressions, wardrobe, actions and bones local', async (t) => {
   stubShadowCanvas(t)
@@ -409,16 +472,21 @@ test('Street arms clear the chest on Quick feet and sleeves turn smoothly throug
     ['raccoon', 'balanced', 'apex'],
     ['raccoon', 'power', 'gilet'],
     ['cat', 'slim', 'hood'],
+    ['fox', 'balanced', 'dinner'],
+    ['turtle', 'slim', 'spacesuit'],
+    ['wolf', 'power', 'knight'],
   ]) {
     const gear = mix(streetLook, [top])
+    const { modelKey } = await import('../client/src/skins.js')
+    const parts = await Promise.all(modelKey(kind, gear).split('/').filter(Boolean).map(sourceAsset))
     const m = makeToy(
       null,
-      { asset, kind, gear, body: { form, amount: 1 } },
+      { asset: { ...asset, parts }, kind, gear, body: { form, amount: 1 } },
       { render: (scene) => scene.updateMatrixWorld(true) },
     )
     t.after(() => m.dispose())
     const node = (name) => m.scene.getObjectByName(name)
-    for (const clip of ['run', 'jump', 'spin']) {
+    for (const clip of ['run', 'jump', 'spin', 'bound']) {
       const previous = {}
       const planted = { L: 0, R: 0 }
       for (let i = 0; i <= Math.ceil(60 * durations[clip]); i++) {
@@ -459,12 +527,24 @@ test('Street arms clear the chest on Quick feet and sleeves turn smoothly throug
   }
 })
 
-test('The irises stay inside the socket rim and behind the moving lids on both faces', async (t) => {
+test('All eight faces keep the iris between sclera and moving lids', async (t) => {
   stubShadowCanvas(t)
   const { streetLook } = await import('../client/src/closet.js')
-  const asset = await sourceAsset()
-  for (const kind of ['raccoon', 'cat']) {
-    const cat = kind === 'cat'
+  const { characters } = await import('../client/src/characters.js')
+  const base = await sourceAsset()
+  const pigments = {
+    raccoon: ['Iris'],
+    cat: ['Petrol', 'Mint'],
+    fox: ['FoxIris'],
+    wolf: ['WolfIris', 'WolfSnow'],
+    dog: ['DogIris'],
+    shark: ['SharkSun', 'SharkFoam'],
+    turtle: ['TurtleAmber'],
+    monkey: ['MonkeyJade'],
+  }
+  for (const [kind, profile] of Object.entries(characters)) {
+    const [irisName, whiteName = 'Light'] = pigments[kind]
+    const asset = profile.builtIn ? base : { ...base, parts: [await sourceAsset(kind)] }
     const m = makeToy(
       null,
       { asset, kind, gear: streetLook },
@@ -472,8 +552,8 @@ test('The irises stay inside the socket rim and behind the moving lids on both f
     )
     t.after(() => m.dispose())
     const node = (name) => m.scene.getObjectByName(name)
-    const head = node(cat ? 'Tux' : 'Head')
-    const lids = cat ? 'FelineLids' : 'Lids'
+    const head = node(profile.head)
+    const lids = profile.lids || profile.head + 'Lids'
     const layer = (group, material) => group.children.find((mesh) => mesh.material.name === material)
     for (const [clip, sec] of [
       ['idle', 1.48],
@@ -494,12 +574,18 @@ test('The irises stay inside the socket rim and behind the moving lids on both f
           return v.z + 0.447 * Math.abs(v.x) + 0.324 * v.y
         })
       }
-      const white = depths(layer(head, cat ? 'Mint' : 'Light'))[0]
-      const iris = depths(layer(head, cat ? 'Petrol' : 'Iris'))
+      // The shark also uses the sclera color on the lower jaw. Only
+      // sample vertices in the white eye panels above the cheek seam.
+      const whites = layer(head, whiteName)
+      const white = depths(whites).find((_, i) => whites.geometry.attributes.position.getY(i) > 3.2)
+      const iris = depths(layer(head, irisName))
       const light = depths(layer(head, 'Spark'))
       const lid = ['L', 'R'].flatMap((s) => node(lids + s).children.flatMap(depths))
       assert.ok(Math.min(...iris) > white && Math.max(...iris) < Math.min(...light))
-      assert.ok(Math.max(...light) < Math.min(...lid) && Math.max(...lid) - white < 0.019)
+      assert.ok(
+        Math.max(...light) < Math.min(...lid) && Math.max(...lid) - white < 0.019,
+        [kind, clip, white, Math.max(...light), Math.min(...lid), Math.max(...lid)].join(' '),
+      )
     }
   }
 })
@@ -531,6 +617,7 @@ test('The fingertips sit inside the pocket between its cloth back and the raised
   stubShadowCanvas(t)
   const { Ray } = await import('three')
   const asset = await sourceAsset()
+  const formal = await sourceAsset('dinner')
   const ray = new Ray(new Vector3(), new Vector3(0, 0, -1))
   const hit = new Vector3()
   for (const [top, part] of [
@@ -538,6 +625,7 @@ test('The fingertips sit inside the pocket between its cloth back and the raised
     ['varsity', 'Varsity'],
     ['hood', 'Hood'],
     ['gilet', 'Gilet'],
+    ['dinner', 'Dinner'],
   ]) {
     for (const [kind, body] of [
       ['raccoon', { form: 'power', amount: 1 }],
@@ -545,7 +633,12 @@ test('The fingertips sit inside the pocket between its cloth back and the raised
     ]) {
       const m = makeToy(
         null,
-        { asset, kind, gear: ['loft', top, 'loose', 'runner', 'bands', 'pack'], body },
+        {
+          asset: top === 'dinner' ? { ...asset, parts: [formal] } : asset,
+          kind,
+          gear: ['loft', top, 'loose', 'runner', 'bands', 'pack'],
+          body,
+        },
         { render: (scene) => scene.updateMatrixWorld(true) },
       )
       const node = (name) => m.scene.getObjectByName(name)
@@ -584,7 +677,8 @@ test('The fingertips sit inside the pocket between its cloth back and the raised
             const layer = ids.some((i) => morphAttributes.position[key].getZ(i) > 0.001)
               ? 'cover'
               : 'liner'
-            if (layer === 'liner' && !['Shell', 'Fold'].includes(mesh.material.name)) continue
+            if (layer === 'liner' && !['Shell', 'Fold', 'Barathea'].includes(mesh.material.name))
+              continue
             for (const tip of tips) {
               ray.origin.set(tip.p.x, tip.p.y, 1)
               if (ray.intersectTriangle(a, b, c, false, hit)) tip[layer] = Math.max(tip[layer], hit.z)

@@ -10,6 +10,9 @@ export const durations = {
   eat: 2.38,
   Scout: 2.4,
   Nod: 65 / 30,
+  tie: 65 / 30,
+  oath: 2.64,
+  bound: 2.57,
   Sidebeat: 91 / 30,
 }
 const { sin, cos } = Math
@@ -25,6 +28,8 @@ function arc(x) {
 
 export const stillTime = (mode) => {
   if (mode === 'jump' || mode === 'spin') return durations[mode] / 2
+  if (mode === 'bound') return 0.94
+  if (mode === 'oath') return 1.02
   return mode === 'flex' ? 1.08 : 0.65
 }
 
@@ -37,7 +42,7 @@ function curl(time) {
 // Use seconds around takeoff and impact so the board can settle before a
 // spin without stretching the airborne part of a normal jump.
 function leap(t, mode, weight) {
-  const half = mode === 'spin' ? 0.313 : 0.239
+  const half = mode === 'bound' ? 0.626 : mode === 'spin' ? 0.313 : 0.239
   const launch = t + half
   const land = t - half
   const flight = clamp(launch / (2 * half))
@@ -51,7 +56,12 @@ function leap(t, mode, weight) {
     tuck: weight * arc((flight - 0.028) / 0.944),
     follow: weight * (arc((launch + 0.22) / 0.36) - 0.8 * arc((land + 0.07) / 0.343)),
     rebound: weight * arc((land - 0.234) / 0.346),
-    turn: mode === 'spin' ? smooth((launch + 0.09) / (2 * half + 0.18)) : 0,
+    turn:
+      mode === 'bound'
+        ? smooth((launch + 0.047) / (2 * half + 0.094))
+        : mode === 'spin'
+          ? smooth((launch + 0.09) / (2 * half + 0.18))
+          : 0,
   }
 }
 
@@ -63,7 +73,11 @@ export function sampleMotion(mode, seconds, duration = durations[mode] || 3) {
   const enter = mode === 'rest' ? 0.82 : mode === 'eat' ? 0.38 : 0.51
   const ease = durations[mode] ? smooth(edge / enter) : 0
   const active = (name) => (mode === name ? ease : 0)
-  const jump = active('jump') + active('spin')
+  const bound = active('bound')
+  const jump = active('jump') + active('spin') + bound
+  const tie = active('tie')
+  const oath = active('oath')
+  const nod = active('Nod') + tie + oath
   const run = active('run')
   const stretch = active('stretch')
   const hello = active('hello')
@@ -77,12 +91,15 @@ export function sampleMotion(mode, seconds, duration = durations[mode] || 3) {
     nuzzle: active('nuzzle'),
     purr: active('nuzzle') * Math.sin(t * 7.9 - 1.6),
     Scout: active('Scout'),
-    Nod: active('Nod'),
+    Nod: nod,
+    tie,
+    oath,
+    bound,
     Sidebeat: active('Sidebeat'),
     ScoutTime: active('Scout') * u,
-    NodTime: active('Nod') * u,
+    NodTime: nod * u,
     SidebeatTime: active('Sidebeat') * u,
-    saluteReach: active('Nod') * (1 - smooth((t - 0.86) / 0.73)),
+    saluteReach: nod * (1 - smooth((u - 0.397) / 0.337)),
     beat: active('Sidebeat') * sin(t * 3 * Math.PI),
     run,
     hello,

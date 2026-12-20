@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WebGLRenderer } from 'three'
 import { durations, playback, stillTime } from './pal-motion'
 import { pixelGrid } from './ink'
-import { loadRiff } from './riff'
+import { loadSkins, modelKey, cachedSkins } from './skins'
 import { designOf } from './palette.js'
 import { makeToy } from './toy'
 import { good, streetLook as starter, hasStreetRig, isSkater } from './closet'
@@ -70,24 +70,28 @@ export function Toy({
   const [sample] = useState(playback)
   const [fallback, fail] = useState(false)
   const look = pal || { kind: 'raccoon', name: 'Riff', gear: starter }
-  const [asset, setAsset] = useState()
+  const [loaded, setLoaded] = useState()
   const street = hasStreetRig(look.kind)
+  const files = modelKey(look.kind, look.gear)
+  const asset = loaded?.files === files ? loaded.asset : cachedSkins(files)
   const pending = street && asset === undefined && !fallback
+  const portrait = fallback || (street && asset === null)
+  const queued = useRef(null)
   useEffect(() => {
     if (!pending) return
     let alive = true
-    loadRiff().then(
-      (result) => {
-        if (alive) setAsset(result)
+    loadSkins(files).then(
+      (value) => {
+        if (alive) setLoaded({ files, asset: value })
       },
       () => {
-        if (alive) setAsset(null)
+        if (alive) setLoaded({ files, asset: null })
       },
     )
     return () => {
       alive = false
     }
-  }, [pending])
+  }, [files, pending])
   const outfit = look.gear.join('.')
   // Only rebuild when the cut changes. The deck and halo are separate
   // props outside the Blender material slots, so retain their full IDs.
@@ -151,14 +155,18 @@ export function Toy({
     return () => ro.disconnect()
   }, [look.kind, look.finish])
   useLayoutEffect(() => {
-    if (!renderer.current || pending) return
+    if (!renderer.current || pending || portrait) return
     const toy = makeToy(ref.current, { ...look, asset }, renderer.current)
     model.current = toy
+    if (queued.current) {
+      anim.current = move(queued.current.kind)
+      queued.current = null
+    }
     return () => {
       toy.dispose()
       model.current = null
     }
-  }, [key, pending])
+  }, [key, pending, portrait])
   useLayoutEffect(() => {
     if (!model.current?.setBody) return
     model.current.setBody(look.body)
@@ -170,6 +178,7 @@ export function Toy({
     ref.current.dispatchEvent(new Event('redraw'))
   }, [outfit])
   useLayoutEffect(() => {
+    queued.current = null
     if (!action) {
       anim.current = null
       return
@@ -178,6 +187,7 @@ export function Toy({
       angle.current.target += Math.PI
       return
     }
+    if (!model.current) queued.current = action
     anim.current = action
     if (action.view !== 'keep') {
       const offset = action.view === 'back' ? Math.PI : 0
@@ -259,7 +269,7 @@ export function Toy({
     redraw()
   }
   const props =
-    interactive && !fallback
+    interactive && !portrait
       ? {
           tabIndex: 0,
           role: 'button',
@@ -306,7 +316,7 @@ export function Toy({
     <div
       className="petModel"
       data-kind={look.kind}
-      data-rig={pending ? 'loading' : street && asset ? 'street' : 'classic'}
+      data-rig={pending ? 'loading' : portrait ? 'portrait' : street && asset ? 'street' : 'classic'}
       data-build={look.body?.form}
       data-growth={
         look.body?.power == null
@@ -315,8 +325,13 @@ export function Toy({
       }
       data-finish={look.finish}
     >
-      <canvas ref={ref} {...props} hidden={fallback} />
-      {(fallback || pending) && <img src={'/pals/' + look.kind + '.webp'} alt={look.name} />}
+      <canvas ref={ref} {...props} hidden={portrait} style={pending ? { opacity: 0 } : undefined} />
+      {asset === null && !fallback && (
+        <button className="retryModel" onClick={() => setLoaded(undefined)}>
+          Retry 3D
+        </button>
+      )}
+      {(portrait || pending) && <img src={'/pals/' + look.kind + '.webp'} alt={look.name} />}
     </div>
   )
 }

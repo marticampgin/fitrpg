@@ -19,6 +19,47 @@ The exporter unhides all variants in the background process and writes [riff.glb
 
 **Reconstruction only.** `blender -b --factory-startup --python-exit-code 1 --python tools/riff/author.py -- "$PWD"` overwrites the blend with the initial design. Use it in a separate clean checkout to inspect how the mesh was built. It discards subsequent hand edits. The script describes points with X right, Y up, Z forward, converted to Blender space on insertion.
 
+## Build an additional animal or costume
+
+![Three costume sets and three mixed looks in the live renderer](../../docs/lineup.webp)
+
+The editable files in this folder share the rest pose in Riff.blend. Keep changes to one new head or outfit in its own file. Its armature is included for editing weights and testing poses. All clips live on Riff. When an artist edits an existing file, export it directly. The exporter uses the lowercase file stem as the shipping ID. For example, this command updates the fox.
+
+```powershell
+blender -b art/riff/fox.blend --python-exit-code 1 --python tools/riff/export.py -- "$PWD"
+```
+
+| File | Contents | Fitting notes |
+| --- | --- | --- |
+| [fox](fox.blend) | Copper eyes, cheek fans, tall ears, swept crest, brush | Check the tip of the nose in profile during a wink. |
+| [wolf](wolf.blend) | Layered ruff, sharply tipped ears, glacier eyes, silver tail | Review tail reach in Sidebeat from behind. |
+| [dog](dog.blend) | Retriever snout, folded ears, open jaw, feathered tail | Check the ear roots with headphones and hats. |
+| [shark](shark.blend) | Fins, gills, teeth, articulated jaw and caudal fin | The dorsal fin gives way to headwear. |
+| [turtle](turtle.blend) | Patterned head, beak, shell and short tail | A back item temporarily replaces the shell. |
+| [monkey](monkey.blend) | Forelock, ears, cheek mask and curled tail | Headphones cover the ears. |
+| [dinner](dinner.blend) | Dinner jacket, pleated trousers and Oxfords | Straighten turns the bow as the paw reaches the knot. |
+| [knight](knight.blend) | Armor, greaves, sabatons and circlet | Inspect the overlapping plates while crouching. |
+| [orbit](orbit.blend) | Suit, flight pants, moon boots and jetpack | The harness flexes. The cylinders stay rigid. |
+
+To make a new module, use the following workflow.
+
+1. Copy the closest source scene. Preserve the armature name, joint order and rest transforms. Parent the meshes directly to Riff. Use a unique prefix for each new animal’s head, Smile, LidsL, LidsR and Tail. Keep the existing names of expression and training shape keys. [construction.py](../../tools/riff/construction.py) supplies mesh, layer and garment tools. [eyes.py](../../tools/riff/eyes.py) supplies adjustable sockets, lids, markings and jaw seams.
+2. Alternatively, add a pattern module next to [atelier.py](../../tools/riff/atelier.py) and register its stem there. Reconstruct in a temporary directory. The script opens the base file, uses its armature, then removes all base meshes and actions from the in-memory copy before export. Rebuilding over an edited source discards hand edits. Work in a separate output directory.
+3. Add the animal profile or a map of costume items to [characters.js](../../client/src/characters.js). Match the GLB node names. For an animal set the coat colors in Cocoa, Espresso, Coal and Sand order, plus framing and idle timing. Only heads stored in the base file use `builtIn: true`. For clothes, set coverage and attach the relevant correctives in [riff.js](../../client/src/riff.js). An outfit remains a list of IDs, so purchasable colors and saved sets can mix files.
+4. Use the dev server to preview the scratch GLB. The following example rebuilds the fox and inspects a power build from six angles. The second command takes a species, comma-separated IDs, output path, model folder, move, framing and build. Missing files use the installed models.
+
+```powershell
+blender -b art/riff/Riff.blend --python-exit-code 1 --python tools/riff/atelier.py -- fox data/atelier
+node tools/riff/inspect.mjs fox dinner,pleats,oxford data/fit.png data/atelier tie torso power
+```
+
+5. Save the approved source here and its GLB under `client/public/models`. For a costume, register the individual pieces and the set in [closet.js](../../client/src/closet.js) and add swatches in [palette.js](../../client/src/palette.js). Append new sets to `collections` so existing numbered thumbnails stay paired with their outfits.
+6. Restart `npm run dev` after changing the shared catalog. The browser refreshes automatically, but the server reads the available animals, items and prices at startup. Run the thumbnail and validation tools below. Wear the new look, reload the app and confirm the saved pal appears on Home. Add the source and export together to Git.
+
+[skins.js](../../client/src/skins.js) loads the base and only the extra files needed by a look. It compares joint names and inverse bind matrices before attaching any extra skin. The renderer reuses the active skeleton and creates separate pose weights and colors for each visible pal. Switching animal during a download ignores the stale request. Missing assets show a species portrait and a retry button. The browser caches requested files until reload. Installed native bundles contain the full collection.
+
+The three signature gestures build on the existing timeline. Sharp finish and Royal bow combine the authored Nod with chest-relative hand placement. Moon spin uses the jump solver with a longer flight, a full turn and wider arms. These variations live in the app, so check the combined result in the motion studio. Their training dates and wardrobe links live in [closet.js](../../client/src/closet.js).
+
 ## Art and rig conventions
 
 Panel 02 informed the faceted cheek line, high angular ears, forward bill, cropped technical jacket, striped tail and oversized soles. The first silhouette looked crouched. Shortening the knee reach, dropping the hip to one side and changing the elbow pole gave the character a more relaxed stance. The front and side views also revealed floating pupils and a cap emblem. The final eyes sit on recessed sockets. Garment details follow the same weights as their underlying panels.
@@ -28,7 +69,7 @@ Panel 02 informed the faceted cheek line, high angular ears, forward bill, cropp
 - Wear Windbreaker with Sleeves or Hood with Sleeves. Shirt has short sleeves. Cargos supply the base trousers and Pockets add storage. Runners replace Paws. Peak follows Visor. Flight uses WingL and WingR parented to Chest. Headset and its optional Band follow Skull. Snap, Knit, Club, Bloom, Ranch, Sunband and Sunwear follow Skull. The halo, board and handheld props still use the Three.js attachment points.
 - The named materials Shell, Fold, Sun, Shoe, Twill and Flap are recolored per instance. The Shade vertex color layer adds soft shadow across folds without changing the saved dye. Maintain the active color layer through export. For future patterns, add UVs to the garment and a separate print material. Store a validated design identifier in the wardrobe. No generated textures or arbitrary texture URLs are accepted today.
 - In the Action Editor select Scout, Nod or Sidebeat. Actions begin at frame zero at 30 fps. The runtime samples local rotation curves on the chest, skull, ears and tail. Add new movement channels explicitly in [pal-motion.js](../../client/src/pal-motion.js) and bind the chosen joints in [riff.js](../../client/src/riff.js). Upper and lower limbs are solved after sampling so a shoe can meet a tilted deck and the paw can meet the moving brim. Root motion, scale keys and arbitrary new action tracks do not play automatically.
-- Shared geometry is immutable after load. Each visible companion has its own skin pose and materials. The asset includes inactive variant meshes. A standalone GLB viewer will show overlapping garments and both heads until the visibility selection is applied. For a substantially larger roster, split the species into separate lazy exports and keep the same bone contract.
+- Shared geometry is immutable after load. Each visible companion has its own skin pose and materials. The asset includes inactive variant meshes. A standalone GLB viewer will show overlapping garments and both heads until the visibility selection is applied. The other six species and three costume packs have their own exports.
 
 ## Expressions and clothing
 
@@ -78,23 +119,27 @@ Daypack uses the torso's Reach and Gather keys and a separate Cinched key to tak
 
 [footwear.py](../../tools/riff/footwear.py) defines separate soles, welt, uppers and lacing paths for the three shoe cuts, plus bare paws. The Wide roll key lifts the hem for higher collars. Taper has a shaped knee and snug ankle. The deck solver lowers the lead foot before the pushing foot leaves. Check the transition at 0.375 s and 3.375 s in Quick feet. [Footwear tests](../../tests/footwear.test.js) measure ground and deck contact, ankle continuity and the cuff response.
 
-The 8.02 MB GLB includes both heads and all garment variants. This keeps swaps local after the first download. Additional large meshes will increase the first load and memory cost. Complicated outfits can still intersect in extreme poses. The cuffs and fingers use authored deformations and joint constraints, with no cloth simulation.
+The 8.02 MB base GLB includes Riff, the cat and the shared streetwear. Each additional animal adds roughly 0.37–0.48 MB. A costume pack adds 1.24–1.70 MB on first use, including its individually wearable pieces. Complicated outfits can still intersect in extreme poses. The cuffs and fingers use authored deformations and joint constraints, with no cloth simulation.
 
 ## Add a color or design
 
-1. For a new cut, register one physical item in [closet.js](../../client/src/closet.js), attach its named nodes in [riff.js](../../client/src/riff.js) and add a framing rule to [pack-pals.mjs](../../tools/pack-pals.mjs) if needed. Inspect idle and moving poses on both heads.
+1. For a new cut, register one physical item in [closet.js](../../client/src/closet.js), attach its named nodes in [riff.js](../../client/src/riff.js) and add a framing rule to [pack-pals.mjs](../../tools/pack-pals.mjs) if needed. Inspect idle and moving poses on every head.
 2. Add its original color and swatches in [palette.js](../../client/src/palette.js). Use stable IDs such as `hikers_rose`. Per-color prices are the full price of wearing that variant. A milestone on the parent applies to all of its new swatches. Keep old purchase IDs and their individual unlocks intact.
 3. Map each swatch to the named material slots on that piece only. A shared fabric name like Shell may occur on a jacket, a hat and a headset at the same time. The previous Pine, Orchid and Cobalt dyes expand to per-piece swatches when a look is edited.
 4. Regenerate portraits, inspect the item at shop size and run [palette tests](../../tests/palette.test.js). Confirm color choices survive a character change, reset, save and reload.
 
 ## Validate a change
 
-Open the studio with the dev server running. Select Outfits, Angles, Finishes or Progress. Pick a piece and swatch. Under Progress, compare 0, 30 and 365 dates for the selected discipline. Drag for a synchronized turn. Pause and scrub the timeline to review the contact and release frames. Choose Face, Torso, Legs or Shoes for a tracking close-up and use 0.5× or 0.25× playback to inspect the transition. Full resets the camera. Repeat at a narrow viewport on the home screen and in the closet.
+Open the studio with the dev server running. Select Outfits, Pals, Angles, Finishes or Progress. [Compare the first three canines](http://127.0.0.1:5173/lab.html?pal=fox&look=Black+Tie&view=Pals) in Black Tie. Pals shows the selected animal and the next two in the roster. Copy the studio URL to share the selected animal, set and view with another developer running the server. Pick a piece and swatch. Under Progress, compare 0, 30 and 365 dates for the selected discipline. Drag for a synchronized turn. Pause and scrub the timeline to review the contact and release frames. Choose Face, Torso, Legs or Shoes for a tracking close-up and use 0.5× or 0.25× playback to inspect the transition. Full resets the camera. Repeat at a narrow viewport on the home screen and in the closet.
 
 In a second terminal, with the Playwright browsers installed, run the commands below. Set `$env:CHROME='1'` for local Chrome. The optional preview recorder needs ffmpeg on PATH for video. Append `--still` to capture a PNG alone.
 
 ```powershell
 node tools/pack-pals.mjs
+# Limit a thumbnail pass to individual animals, packs and set IDs
+node tools/pack-pals.mjs fox wolf dog shark turtle monkey dinner knight orbit set15 set16 set17
+node tools/check-pal-motion.mjs --costumes --kind=fox
+node tools/check-pal-motion.mjs --costumes --kind=turtle --webkit
 node tools/check-pal-motion.mjs --street
 node tools/check-pal-motion.mjs --cat
 node tools/check-pal-motion.mjs --street --webkit
@@ -108,9 +153,11 @@ node tools/check-pal-motion.mjs --wardrobe --cat --webkit
 node tools/riff/reel.mjs "$env:TEMP/pepstep-preview"
 node tools/riff/reel.mjs "$env:TEMP/pepstep-preview" --wardrobe
 node tools/riff/reel.mjs "$env:TEMP/pepstep-preview" --mix
+node tools/riff/reel.mjs "$env:TEMP/pepstep-preview" --costumes
+node tools/riff/reel.mjs "$env:TEMP/pepstep-preview" --cast
 npm test
 ```
 
-The original street scan renders twelve actions in five outfits spanning four builds, with ninety samples per action (5,400 frames). The wardrobe scan runs those actions with the three new outfits and seven mixes (10,800 frames per character per browser). The per-piece scan reads every wearable design from the shop and tests 20 samples of each action, cycling between starter, specialized and mixed builds (6,960 frames per character). These checks cover edge contact, missing frames, detached opaque components and GL errors. Only the projected halo is allowed to float. On failure, inspect the first affected frame for each issue in `test-results/pal-motion/`. The scanner saves the original pixel data alongside the pose information in the console. A connected silhouette can still hide intersections. Review wrists inside pockets, raised elbows, tail clearance, hat seams, sole contact and layered accessories visually.
+The original street scan renders twelve actions in five outfits spanning four builds, with ninety samples per action (5,400 frames). The wardrobe scan runs those actions with the three new outfits and seven mixes (10,800 frames per character per browser). The per-piece scan reads every wearable design from the shop and tests 20 samples of each action, cycling between starter, specialized and mixed builds and adding the signature of each matching top. The costume scan checks three sets and three mixed outfits at 20 phases in 13 actions per outfit (1,560 frames per animal). Use `--kind=` with the lowercase species ID. These checks cover finite joint transforms, edge contact, missing frames, detached opaque components and GL errors. Only the projected halo is allowed to float. On failure, inspect the first affected frame for each issue in `test-results/pal-motion/`. The scanner saves the original pixel data alongside the pose information in the console. A connected silhouette can still hide intersections. Review wrists inside pockets, raised elbows, tail clearance, hat seams, sole contact and layered accessories visually.
 
 The home view was profiled in desktop Chrome with a 390 × 844 touch viewport on Intel UHD graphics. The browser canvas is rendered above CSS resolution. Phone GPU cost, battery use and long sessions on physical iOS and Android hardware still require device testing.

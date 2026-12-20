@@ -503,6 +503,8 @@ export function skaterArm({
   // Specify both segments of the arm during athletic moves. An elbow
   // pole alone becomes ambiguous as the hand sweeps past the shoulder.
   function swingArm(hand, weight, spread, armAngle, outward, foreAngle) {
+    spread = T.MathUtils.clamp(spread, -0.478, 0.478)
+    outward = T.MathUtils.clamp(outward, -0.453, 0.453)
     const length = Math.sqrt(0.479 ** 2 - spread ** 2)
     drive
       .set(s * spread, -length * Math.cos(armAngle), length * Math.sin(armAngle))
@@ -575,10 +577,16 @@ export function skaterArm({
         tuck = motion.tuck / jump
       // Lead with one paw and let the other trail. Retract toward the
       // pockets only after the knees have taken the landing.
-      const spread = 0.294 * rig.armWidth + (s > 0 ? 0.026 : 0.074) * sweep
-      const angle = -0.236 - 1.024 * wind + (s > 0 ? 2.16 : 1.55) * sweep
-      const lower = 0.737 - 0.793 * wind + (s > 0 ? 1.99 : 1.48) * sweep + 0.12 * tuck
-      swingArm(hand, jump, spread, angle, 0.081 + (s > 0 ? 0.063 : 0.196) * sweep, lower)
+      const drift = motion.bound * tuck
+      const spread = T.MathUtils.lerp(
+        0.294 * rig.armWidth + (s > 0 ? 0.026 : 0.074) * sweep,
+        0.449,
+        drift,
+      )
+      const angle = -0.236 - 1.024 * wind + (s > 0 ? 2.16 : 1.55) * sweep - 0.47 * drift
+      const lower = 0.737 - 0.793 * wind + (s > 0 ? 1.99 : 1.48) * sweep + 0.12 * tuck - 0.54 * drift
+      const outward = T.MathUtils.lerp(0.081 + (s > 0 ? 0.063 : 0.196) * sweep, 0.386, drift)
+      swingArm(hand, jump, spread, angle, outward, lower)
     } else if (jump) add(s * (0.534 * jump + rise * 1.67), -0.458 * jump + rise * 2.082, 0.029 * jump)
     if (stretch) add(s * 0.773 * stretch, 0.072 * stretch + 0.182 * bend, -0.018 * stretch)
     if (nap) add(s * 0.218 * nap, -0.754 * nap, -0.081 * nap)
@@ -601,7 +609,17 @@ export function skaterArm({
       if (Nod && s > 0) {
         const reach = motion.saluteReach
         hand.addScaledVector(rig.salute.clone().sub(shoulder), reach)
-        add(0.47 * (Nod - reach), -0.219 * (Nod - reach), 0.498 * (Nod - reach))
+        const chestReach = (motion.tie + motion.oath) / Nod
+        add(
+          (0.47 - 0.252 * chestReach) * (Nod - reach),
+          (-0.219 - 0.163 * chestReach) * (Nod - reach),
+          (0.498 + 0.036 * chestReach) * (Nod - reach),
+        )
+        add(
+          0.084 * liftOut * reach * chestReach,
+          -0.159 * liftOut * reach * chestReach,
+          0.035 * liftOut * reach * chestReach,
+        )
       }
       if (Sidebeat)
         add(s * 0.484 * Sidebeat + 0.136 * beat, -0.172 * Sidebeat + s * 0.392 * beat, 0.466 * Sidebeat)
@@ -627,7 +645,11 @@ export function skaterArm({
     const pole = new V(s * 1.5, s > 0 ? 0.91 : 0.37, -0.628)
     if (rig) {
       pole.z -= 0.64 * (1 - ease)
-      pole.y -= 1.4 * (motion.Nod || 0)
+      pole.y -= 1.4 * motion.Nod
+      if (s > 0) {
+        pole.y -= 3.3 * (motion.tie + motion.oath)
+        pole.z += 1.38 * (motion.tie + motion.oath)
+      }
     }
     // The waving elbow stays below the paw. During a curl it tucks
     // under the weight instead of drifting up in front of the face.
@@ -664,6 +686,12 @@ export function skaterArm({
         wrist.rotation.x -= 0.868 * flex + 1.542 * lift
         wrist.rotation.z -= relaxed * flex + s * (0.34 * lift - 0.063 * flex)
         wrist.rotation.y = -s * (0.34 * flex - 0.06 * lift)
+      }
+      if (s > 0 && (motion.tie || motion.oath)) {
+        const weight = (motion.saluteReach * (motion.tie + motion.oath)) / motion.Nod
+        wrist.rotation.z += 0.88 * weight
+        wrist.rotation.y -= 0.43 * weight
+        wrist.quaternion.premultiply(chest.identity().slerp(rig.chestRotation, weight))
       }
       if (guided) wrist.quaternion.premultiply(chest.identity().slerp(rig.chestRotation, guided))
       if (tuck)

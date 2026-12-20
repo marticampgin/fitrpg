@@ -8,19 +8,29 @@ A player should be able to recognize their pal, see how the week is going and re
 
 ![Switchback, Evergreen and Night shift](street.webp)
 
-Panel 02 is the current art reference. New accounts start with Riff in a forward cap, orange Apex shell, loose cargos and Summit 90 shoes against the Photo studio backdrop. The Kickflip set still includes the skateboard. Existing saved outfits and finishes retain their IDs. Riff and the tuxedo cat use the [editable Blender asset](../art/riff/README.md) with three rendering finishes. Their silhouettes differ while clothing, bone names and animation timing stay shared.
+Panel 02 is the current art reference. New accounts start with Riff in a forward cap, orange Apex shell, loose cargos and Summit 90 shoes against the Photo studio backdrop. The Kickflip set still includes the skateboard. Existing saved outfits and finishes retain their IDs. All eight pals use the [editable Blender assets](../art/riff/README.md) with three rendering finishes. Their silhouettes differ while clothing, bone names and animation timing stay shared.
 
 Drag to rotate. Tap near the head for a nuzzle or the shoes to jump. Tap the body to cycle through reactions. The wardrobe groups colors under one tile per design. Tap a palette icon or open **Customize → Colors** to change one piece. The preview, thumbnail and selected swatch reflect the choice. Only unowned colors left in the final look cost coins. Saved looks keep these choices across character changes. Choose **Customize → Pal → Favorite move** to set a preferred idle or let Training reflect recent workouts.
 
-Each discipline now also teaches a signature after three distinct dates. Strength unlocks Salute, endurance unlocks Lookout and agility unlocks Sidebeat. These moves appear in **Play & care** for both street models. The server checks earned dates when saving a favorite. A rest day never consumes progress. Removing a qualifying workout temporarily hides an unearned choice. Reaching the threshold again restores it unless the player picked something else.
+Each discipline teaches a signature after three distinct dates. Strength unlocks Salute, endurance unlocks Lookout and agility unlocks Sidebeat. These moves appear in **Play & care** for all eight animals. The server checks earned dates when saving a favorite. A rest day never consumes progress. Removing a qualifying workout temporarily hides an unearned choice. Reaching the threshold again restores it unless the player picked something else.
+
+## Costume sets and signatures
+
+![Six new companions wearing full sets and mixed pieces](lineup.webp)
+
+Choose **Shop → Pal** to try a fox, wolf, golden retriever, reef shark, turtle or capuchin alongside Riff and the tuxedo cat. Picking a pal preserves the name, build, inventory, currency and learned moves. Each face has its own silhouette and fitted moving eyelids. Watch the retriever’s ears settle after a jump, the wolf’s ears turn during Lookout and the monkey’s tail curl as it dances.
+
+The three default costumes are free. **Black Tie** combines a single-button dinner jacket with a silk bow, pleated trousers and Oxfords. **Round Table** pairs plate armor with greaves, sabatons and a circlet. **Orbit** combines a flight suit with matching pants, moon boots and a jetpack. Try a complete set or mix pieces. The jacket controls the move preview, so a fox can straighten its bow tie while wearing moon boots. Changing colors keeps the animation running. The fins, tuft, shell and ears yield space to conflicting accessories. Removing the accessory brings the detail back.
+
+Select the top or a set to preview a move. The green button beside the worn items replays it. Seven dates in the matching discipline add it to **Play & care** and **Favorite move** in any outfit. Training uses the worn jacket’s move once learned, unless a favorite overrides it. On day 21 a finish appears as owned under **Colors → Top**. Each training date counts once per discipline.
 
 ## Mixing the street sets
 
 ![Full court, Trail mix and Campus in the game renderer](wardrobe.webp)
 
-Open **Shop → Sets** with Riff or the tuxedo cat. These three looks are free. Full court pairs a sleeveless numbered jersey with shorts, striped socks, high tops and wristbands. Trail mix combines a quilted vest and thermal sleeves with the existing cargos, a bucket hat, hiking boots and a roll-top daypack. Campus adds a snap-front letter jacket, wide cuffed jeans and round glasses to Summit 90 shoes in Cloud.
+Open **Shop → Sets** with any pal. These three looks are free. Full court pairs a sleeveless numbered jersey with shorts, striped socks, high tops and wristbands. Trail mix combines a quilted vest and thermal sleeves with the existing cargos, a bucket hat, hiking boots and a roll-top daypack. Campus adds a snap-front letter jacket, wide cuffed jeans and round glasses to Summit 90 shoes in Cloud.
 
-Try a set, then pick individual pieces under **Outfits** and **Extras**. Wristbands fit over sleeves. The daypack shares the back slot with wings. Selecting a back accessory turns the pal around. Drag or use the turn button to inspect the other side. The jump preview keeps your current angle. Use **Save combination** to store a mix. Riff and the tuxedo cat share every design. Accounts with retired characters open as Riff with their existing names, inventory, looks and settings. This fallback leaves the saved profile intact until the player saves a change.
+Try a set, then pick individual pieces under **Outfits** and **Extras**. Wristbands fit over sleeves. The daypack, wings and jetpack share the back slot. Selecting a back accessory turns the pal around. Drag or use the turn button to inspect the other side. The jump preview keeps your current angle. Use **Save combination** to store a mix. Older wolf and shark profiles use the new models. Accounts with other retired characters open as Riff with their existing names, inventory, looks and settings. This fallback leaves the saved profile intact until the player saves a change.
 
 ## What informed the design
 
@@ -51,17 +61,17 @@ The earlier skater comparison held the clothing and pose constant across pixel a
 
 The last eight training dates inform personality and idle gestures. Fixed builds and favorite gestures remain available under **Customize → Pal**.
 
-| Activity | Day 1 | Day 3 | Summit 90 · Day 5 | Day 7 | Bottoms · Day 10 | Apex shell · Day 14 |
-| --- | --- | --- | --- | --- | --- | --- |
-| Strength | Power pose | Victory stars and Salute | Blaze | Rocket wings | Stack cargos in Pit crew | Ignition |
-| Endurance | Quick feet | Snow flurry and Lookout | Aqua | Club visor | Taper jeans in Pace | Relay |
-| Agility | Stretch | Pink petals and Sidebeat | Iris | Bloom crown | Taper jeans in Orbit | Prism |
+| Activity | Day 1 | Day 3 | Summit 90 · Day 5 | Day 7 | Bottoms · Day 10 | Apex shell · Day 14 | Costume color · Day 21 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Strength | Power pose | Victory stars and Salute | Blaze | Rocket wings and Royal bow | Stack cargos in Pit crew | Ignition | Plate armor in Regalia |
+| Endurance | Quick feet | Snow flurry and Lookout | Aqua | Club visor and Moon spin | Taper jeans in Pace | Relay | Flight suit in Nebula |
+| Agility | Stretch | Pink petals and Sidebeat | Iris | Bloom crown and Sharp finish | Taper jeans in Orbit | Prism | Dinner jacket in Bordeaux |
 
 Tap **Pal growth** beside the training report or open **Play & care → Growth**. Scrub [Build history](../client/src/build-history.js) from the starting silhouette to the last logged date. The model updates in place as you slide. Keep the current outfit for a fair comparison or tap **Show build** to inspect the shoulders and legs in shorts. After a new qualifying workout, Training users can compare Before workout and After workout from the reward screen.
 
 [Training preview](../client/src/forecast.js) shows up to 730 additional training dates in one discipline. **Try kit** adds earned pieces to the preview. Growth uses the training proportions even when a fixed build is worn. Neither preview saves workouts, purchases or changes to the wardrobe.
 
-**Customize → Pal** lets you choose between the raccoon and tuxedo cat. Tops, bottoms and shoes can be swapped independently. **Off duty** is free. **Heavy hitter**, **Slipstream** and **Afterglow** include the pieces earned from each track. Any character can wear any set.
+**Customize → Pal** lets you choose any of the eight animals. Tops, bottoms and shoes can be swapped independently. **Off duty** is free. **Heavy hitter**, **Slipstream** and **Afterglow** include the pieces earned from each track. Any character can wear any set.
 
 A mixed workout can advance multiple tracks. Repeating the same activity that day adds to training history and analysis. Each track counts the date once. Progress recalculates after edits and deletions. The shop validates the submitted price, available coins, item compatibility, unlocks and account revision on the server. A saved combination recalls gear, places and effects on the current pal. Inventory and saved combinations stay private. Friends see the resulting appearance, including build, even if individual workouts are private.
 
@@ -70,7 +80,7 @@ A mixed workout can advance multiple tracks. Repeating the same activity that da
 - [Character](../client/src/toy.js), [expressions and garments](../client/src/riff.js), [joint placement](../client/src/stance.js) and [swatches](../client/src/palette.js) share a pose clock. Headwear travels with the head, wings pivot from the back and the ankle and knee targets follow the deck. Check the back view during a jump and a stretch for separation or clipping.
 - [Riff’s earlier pixel pose](riff.png) documents the previous skater proportions. [Rig tests](../tests/rig.test.js) check those bounds and load the shipped street GLB to verify clip timing, independent poses, dyes, expressions and hand and shoe alignment.
 - [Ink and pixel rendering](../client/src/ink.js) samples depth and color after posing. [The view](../client/src/toy-view.jsx) supports pointer and keyboard input, reduced motion and offscreen suspension. Browsers without WebGL 2 show a static species portrait. Live gear and pose previews need WebGL 2.
-- [Motion timing](../client/src/pal-motion.js) blends overlapping actions before solving limb positions. To check for visible gaps, run `node tools/check-pal-motion.mjs --pieces` and repeat with `--cat` while the development server is running with Playwright Chromium installed. Use `--webkit` to check WebKit. Each pass checks all 29 designs across 12 actions on the selected rig at 20 angles. It flags missing or clipped frames, WebGL errors and detached groups of ten or more opaque pixels. Check seams and occlusion by eye in the motion studio as well. A connected silhouette can still hide a crossing sleeve or a texture glitch.
+- [Motion timing](../client/src/pal-motion.js) blends overlapping actions before solving limb positions. To check for visible gaps, run `node tools/check-pal-motion.mjs --pieces` and repeat with `--cat` while the development server is running with Playwright Chromium installed. Use `--webkit` to check WebKit. The per-piece pass checks 40 designs across 12 common actions at 20 angles and tests the costume moves on their matching tops. Use `--costumes --kind=wolf` to check a single animal in three sets and three mixes. It flags missing or clipped frames, WebGL errors and detached groups of ten or more opaque pixels. Check seams and occlusion by eye in the motion studio as well. A connected silhouette can still hide a crossing sleeve or a texture glitch.
 - [Progress and purchase checks](../tests/pep.test.js) exercise price validation, entitlement changes, privacy, body selection and dated snacks. [Browser journeys](../tests/pep.spec.js) cover account creation, mixed activity, wardrobe combinations, live workouts, accessibility and classic mode.
 
 ## Art tools

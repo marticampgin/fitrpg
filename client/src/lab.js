@@ -2,31 +2,45 @@ import { loadRiff } from './riff.js'
 import { durations, playback, sampleMotion } from './pal-motion.js'
 import { pixelGrid } from './ink.js'
 import { makeToy } from './toy.js'
-import { collections, featuredLooks, mix, designs, good, buildFor } from './closet.js'
+import {
+  collections,
+  featuredLooks,
+  costumeLooks,
+  species as roster,
+  mix,
+  designs,
+  good,
+  buildFor,
+} from './closet.js'
 import { colorsFor, separateColors } from './palette.js'
 import { WebGLRenderer } from 'three'
 
 {
   const views = []
+  const speciesIds = Object.keys(roster)
+  const modesList = ['Outfits', 'Pals', 'Angles', 'Finishes', 'Progress']
+  const params = new URLSearchParams(location.search)
+  const initialLook = collections.find((look) => look[0] === params.get('look'))
   let yaw = 0.253,
     pan,
     action = null,
     form = 'balanced',
     wings = false,
-    index = collections.indexOf(featuredLooks[0]),
-    compare = 'Outfits',
-    species = 'Raccoon',
+    index = collections.indexOf(initialLook || featuredLooks[0]),
+    compare = modesList.includes(params.get('view')) ? params.get('view') : 'Outfits',
+    species = speciesIds.includes(params.get('pal')) ? params.get('pal') : 'raccoon',
     framing = 'Full',
     speed = 1,
     dirty = true,
-    asset,
+    revision = 0,
     clock = 1.59,
     previous = 0
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   let paused = reduce.matches
   const box = document.createElement('header')
   box.innerHTML =
-    '<h1>Riff / Motion studio</h1><p>Drag to turn all views · Tap to jump · Slow down or scrub to inspect a pose</p>'
+    '<h1>Pepstep / Motion studio</h1><p>Drag to turn all views · Tap to jump · Slow down or scrub to inspect a pose</p>'
+  const guide = box.querySelector('p').textContent
   document.body.append(box)
   for (const [id, title] of [
     ['lowpoly', 'Street 3D'],
@@ -59,22 +73,45 @@ import { WebGLRenderer } from 'three'
       pan = null
     }
   }
-  function rebuild() {
-    if (!asset) return
+  async function rebuild() {
+    const current = ++revision
     dirty = true
     const growth = compare === 'Progress'
     builds.hidden = growth
     wingControl.firstChild.setAttribute('aria-pressed', String(wings))
     const piece = items.value
     const override = piece && (colors.value || piece)
-    for (const [i, v] of views.entries()) {
-      v.toy?.dispose()
-      const selected = collections[index]
+    const selected = collections[index]
+    const group = costumeLooks.includes(selected) ? costumeLooks : featuredLooks
+    const looks = views.map((v, i) => {
       const [label, original] =
-        compare === 'Outfits' && i ? featuredLooks.filter((look) => look !== selected)[i - 1] : selected
+        compare === 'Outfits' && i ? group.filter((look) => look !== selected)[i - 1] : selected
       const outfit = separateColors(original)
       let gear = piece ? mix(outfit, [override]) : outfit
       if (wings) gear = mix(gear, ['wings'])
+      const kind =
+        compare === 'Pals' ? speciesIds[(speciesIds.indexOf(species) + i) % speciesIds.length] : species
+      return { gear, label: compare === 'Pals' ? roster[kind] : label, kind }
+    })
+    let assets
+    try {
+      assets = await Promise.all(looks.map(({ gear, kind }) => loadRiff(kind, gear)))
+    } catch (err) {
+      if (current === revision)
+        box.querySelector('p').textContent = 'Could not load this look. ' + err.message
+      return
+    }
+    if (current !== revision) return
+    box.querySelector('p').textContent = guide
+    const url = new URL(location.href)
+    url.searchParams.set('pal', species)
+    url.searchParams.set('look', selected[0])
+    url.searchParams.set('view', compare)
+    history.replaceState(null, '', url)
+    dirty = true
+    for (const [i, v] of views.entries()) {
+      v.toy?.dispose()
+      const { gear, label, kind } = looks[i]
       const days = [0, 30, 365][i]
       const counts = [0, 0, 0]
       counts[+discipline.value] = days
@@ -94,8 +131,8 @@ import { WebGLRenderer } from 'three'
       v.toy = makeToy(
         v.canvas,
         {
-          asset,
-          kind: species === 'Raccoon' ? 'raccoon' : 'cat',
+          asset: assets[i],
+          kind,
           gear,
           finish,
           body: growth ? buildFor('auto', counts) : { form, amount: 1 },
@@ -103,6 +140,7 @@ import { WebGLRenderer } from 'three'
         v.renderer,
       )
       const { camera, scene } = v.toy
+      v.home = camera.clone()
       const skull = scene.getObjectByName('Skull')
       const waist = scene.getObjectByName('Chest')
       const left = scene.getObjectByName('FootL')
@@ -145,7 +183,8 @@ import { WebGLRenderer } from 'three'
     for (const name of labels) {
       const b = document.createElement('button')
       b.textContent = name
-      b.onclick = () => choose(name, b)
+      const index = block.childElementCount
+      b.onclick = () => choose(name, b, index)
       block.append(b)
     }
     parent.append(block)
@@ -220,18 +259,18 @@ import { WebGLRenderer } from 'three'
   discipline.onchange = () => modes.lastChild.click()
   tools.append(items, colors, discipline)
   const kinds = controls(
-    ['Raccoon', 'Cat'],
-    (name, b) => {
+    speciesIds.map((id) => (id === 'cat' ? 'Cat' : roster[id])),
+    (_, b, i) => {
       kinds.querySelector('[aria-pressed]')?.removeAttribute('aria-pressed')
       b.setAttribute('aria-pressed', 'true')
-      species = name
+      species = speciesIds[i]
       rebuild()
     },
     tools,
   )
-  kinds.firstChild.setAttribute('aria-pressed', 'true')
+  kinds.children[speciesIds.indexOf(species)].setAttribute('aria-pressed', 'true')
   const modes = controls(
-    ['Outfits', 'Angles', 'Finishes', 'Progress'],
+    modesList,
     (name, b) => {
       modes.querySelector('[aria-pressed]')?.removeAttribute('aria-pressed')
       b.setAttribute('aria-pressed', 'true')
@@ -240,7 +279,7 @@ import { WebGLRenderer } from 'three'
     },
     tools,
   )
-  modes.firstChild.setAttribute('aria-pressed', 'true')
+  modes.children[modesList.indexOf(compare)].setAttribute('aria-pressed', 'true')
   controls(
     ['Front', 'Side', 'Back'],
     (name) => {
@@ -258,9 +297,7 @@ import { WebGLRenderer } from 'three'
       for (const v of views) {
         if (!v.toy) continue
         const { camera } = v.toy
-        camera.zoom = 1
-        camera.position.set(0, 2.16, 9)
-        camera.lookAt(0, 1.78, 0)
+        camera.copy(v.home)
         camera.updateProjectionMatrix()
       }
       dirty = true
@@ -304,7 +341,7 @@ import { WebGLRenderer } from 'three'
   function tick(t) {
     if (previous && !paused) clock += speed * Math.min(0.08, (t - previous) / 1000)
     previous = t
-    if (paused && !dirty) {
+    if (!views[0].toy || (paused && !dirty)) {
       requestAnimationFrame(tick)
       return
     }
@@ -322,13 +359,6 @@ import { WebGLRenderer } from 'three'
     if (action && !paused && sec >= duration) action = null
     requestAnimationFrame(tick)
   }
-  loadRiff()
-    .then((result) => {
-      asset = result
-      rebuild()
-      requestAnimationFrame(tick)
-    })
-    .catch((err) => {
-      box.querySelector('p').textContent = 'Riff could not load. ' + err.message
-    })
+  rebuild()
+  requestAnimationFrame(tick)
 }
