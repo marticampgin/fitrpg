@@ -16,6 +16,9 @@ import {
   Check,
   Lock,
   Sparkles,
+  AudioLines,
+  Binoculars,
+  HandMetal,
   Heart,
   Flower2,
   RotateCcw,
@@ -38,7 +41,10 @@ import {
   sections,
   goods,
   good,
+  hasStreetRig,
   collections,
+  signatures,
+  learned,
   trainingKits,
   owned,
   mix,
@@ -51,10 +57,17 @@ import {
 import { forecast } from './forecast'
 import { temperament } from './evolution'
 
-const scenes = ['city', 'plaza', 'park', 'beach', 'court', 'snow']
+const scenes = ['loft', 'city', 'plaza', 'park', 'beach', 'court', 'snow']
 const moods = ['Strong', 'Speedy', 'Chill', 'All-rounder', 'Curious']
 const symbols = [Dumbbell, Footprints, Flower2]
-const habits = (u) => tricks[temperament(u.workouts).index] || 'hello'
+const habits = (u) => {
+  const track = temperament(u.workouts).index
+  if (hasStreetRig(u.pal.kind)) {
+    if (u.pal.idle) return u.pal.idle
+    if (u.progress.attributes[track] >= 3) return signatures[track].key
+  }
+  return tricks[track] || 'hello'
+}
 const wording = lines.map(([name]) => name)
 function Coin({ n }) {
   return (
@@ -252,6 +265,7 @@ const art = {
   flurry: Snowflake,
 }
 function Thumb({ id }) {
+  if (good(id)?.slot === 'dye') return <span className={'paint ' + id} />
   const Icon = art[id]
   return Icon ? (
     <Icon className={'previewIcon ' + id} />
@@ -281,20 +295,39 @@ function Studio({ page = false, intro = false }) {
   const can = price <= u.progress.coins && !locked.length && !!name.trim()
   function apply(ids) {
     set({ ...draft, gear: ids })
-    play(move('hello'))
+    const changed = ids.filter((id) => !gear.includes(id)).map((id) => good(id).slot)
+    play(
+      move(
+        !hasStreetRig(kind)
+          ? 'hello'
+          : changed.includes('feet')
+            ? 'jump'
+            : changed.includes('hat')
+              ? u.progress.attributes[0] >= 3
+                ? 'Nod'
+                : 'nuzzle'
+              : u.progress.attributes[1] >= 3
+                ? 'Scout'
+                : 'hello',
+      ),
+    )
   }
   function commit() {
-    send('style', { name, kind, gear, finish: draft.finish, build: draft.build, price, save }, () => {
-      if (page) go('Camp')
-      else close()
-      notify(
-        save !== null
-          ? 'Look ' + (save + 1) + ' saved'
-          : price
-            ? 'Bought and equipped'
-            : 'Look updated',
-      )
-    })
+    send(
+      'style',
+      { name, kind, gear, idle: draft.idle, finish: draft.finish, build: draft.build, price, save },
+      () => {
+        if (page) go('Camp')
+        else close()
+        notify(
+          save !== null
+            ? 'Look ' + (save + 1) + ' saved'
+            : price
+              ? 'Bought and equipped'
+              : 'Look updated',
+        )
+      },
+    )
   }
   const body = (
     <div className="styler">
@@ -336,7 +369,7 @@ function Studio({ page = false, intro = false }) {
               label="Pal name"
             />
             <div className="tabs">
-              {['pixel', 'lowpoly', 'ink'].map((f) => (
+              {['lowpoly', 'pixel', 'ink'].map((f) => (
                 <button
                   key={f}
                   aria-pressed={draft.finish === f}
@@ -365,6 +398,32 @@ function Studio({ page = false, intro = false }) {
                 ? 'Your last eight training days shape your pal. Strength adds muscle, endurance gives a slimmer build and agility widens the stance.'
                 : 'This build stays fixed. Choose Training to evolve with your workouts.'}
             </small>
+            {hasStreetRig(kind) && (
+              <>
+                <h3>Favorite move</h3>
+                <div className="tabs builds">
+                  {[{ key: 'auto', label: 'Training' }, ...signatures].map(({ key, label }) => (
+                    <button
+                      key={key}
+                      aria-pressed={(draft.idle || 'auto') === key}
+                      disabled={key !== 'auto' && !learned(u.progress.attributes).includes(key)}
+                      onClick={() => {
+                        set({ ...draft, idle: key })
+                        play(
+                          move(key === 'auto' ? habits({ ...u, pal: { ...draft, idle: null } }) : key),
+                        )
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <small>
+                  After three training days, strength unlocks Salute, endurance unlocks Lookout and
+                  agility unlocks Sidebeat.
+                </small>
+              </>
+            )}
             <div className="tiles pals">
               {Object.entries(species).map(([id, title]) => (
                 <button
@@ -435,6 +494,24 @@ function Studio({ page = false, intro = false }) {
                 ][tab]
               }
             </small>
+            {tab === 1 && hasStreetRig(kind) && (
+              <div className="tabs dyes" aria-label="Street colorway">
+                {[{ id: null, name: 'Original' }, ...goods.filter((g) => g.slot === 'dye')].map(
+                  ({ id, name }) => (
+                    <button
+                      key={name}
+                      aria-pressed={id ? gear.includes(id) : !gear.some((i) => good(i).slot === 'dye')}
+                      onClick={() =>
+                        apply(id ? mix(gear, [id]) : gear.filter((i) => good(i).slot !== 'dye'))
+                      }
+                    >
+                      {id && <Thumb id={id} />}
+                      {name}
+                    </button>
+                  ),
+                )}
+              </div>
+            )}
             {tab === 1 && (
               <div className="tabs garmentFilter" aria-label="Filter clothing">
                 {Object.entries({ '': 'All', shirt: 'Tops', pants: 'Bottoms', feet: 'Shoes' }).map(
@@ -643,7 +720,15 @@ function Care() {
   function simulate(i, d) {
     focus(i)
     project(d)
-    play(d ? move(tricks[i]) : null)
+    play(
+      d
+        ? move(
+            hasStreetRig(u.pal.kind) && u.progress.attributes[i] + d >= 3
+              ? signatures[i].key
+              : tricks[i],
+          )
+        : null,
+    )
   }
   const workouts = [...u.workouts].sort((a, b) => b.date.localeCompare(a.date))
   const pin = workouts.find((w) => w.id === u.dragon.favorite)
@@ -672,7 +757,19 @@ function Care() {
       <Scape gear={preview.pal.gear} className="tryOn">
         <Toy pal={preview.pal} habit={habits(u)} action={action} />
         {viewing && (
-          <button className="orb" aria-label="Replay preview" onClick={() => play(move(tricks[track]))}>
+          <button
+            className="orb"
+            aria-label="Replay preview"
+            onClick={() =>
+              play(
+                move(
+                  hasStreetRig(u.pal.kind) && preview.total >= 3
+                    ? signatures[track].key
+                    : tricks[track],
+                ),
+              )
+            }
+          >
             <RotateCcw size={19} />
           </button>
         )}
@@ -728,6 +825,27 @@ function Care() {
                 </button>
               )
             })}
+            {hasStreetRig(u.pal.kind) &&
+              signatures.map(({ key, label }, i) => {
+                const enabled = learned(u.progress.attributes).includes(key)
+                const Icon = [HandMetal, Binoculars, AudioLines][i]
+                return (
+                  <button
+                    key={key}
+                    onClick={() =>
+                      enabled
+                        ? react(key, ['Looking sharp.', 'What’s over there?', 'Catch the beat!'][i])
+                        : react(
+                            'hello',
+                            label + ' unlocks after 3 ' + tracks[i].toLowerCase() + ' days.',
+                          )
+                    }
+                  >
+                    {enabled ? <Icon /> : <Lock size={19} />}
+                    {label}
+                  </button>
+                )
+              })}
           </div>
           <Button
             disabled={!left || busy}
@@ -800,6 +918,9 @@ function Care() {
                   {preview.apparel.map((g) => g.name).join(' · ') || 'First shoes at 5 training days.'}
                 </small>
                 <small>
+                  {hasStreetRig(u.pal.kind) && preview.total >= 3 && (
+                    <>{signatures[track].label} learned · </>
+                  )}
                   {preview.total} {tracks[track]} {preview.total === 1 ? 'day' : 'days'} total.{' '}
                   {next < 0
                     ? 'All perks unlocked.'
@@ -869,14 +990,21 @@ function Reward() {
   const { u, modal: m, open, close } = useApp()
   const w = u.workouts.find((w) => w.id === m.workoutId)
   const idx = m.gains.findIndex(Boolean)
-  const kind = tricks[idx < 0 ? trackOf(w.items[0]) : idx]
+  const newMoves = hasStreetRig(u.pal.kind)
+    ? signatures.filter((s, i) => m.gains[i] && u.progress.attributes[i] === 3)
+    : []
+  const kind = newMoves[0]?.key || tricks[idx < 0 ? trackOf(w.items[0]) : idx]
   const [act, play] = useState(() => move(kind))
   const clothes = goods.filter(
     (g) => g.need && m.gains[g.track] && u.progress.attributes[g.track] === g.need && g.section === 1,
   )
-  const unlocks = m.gains.flatMap((n, i) =>
-    n ? gates.flatMap((g, k) => (u.progress.attributes[i] === g ? [lines[i][k]] : [])) : [],
-  )
+  const unlocks = newMoves
+    .map((s) => s.label)
+    .concat(
+      m.gains.flatMap((n, i) =>
+        n ? gates.flatMap((g, k) => (u.progress.attributes[i] === g ? [lines[i][k]] : [])) : [],
+      ),
+    )
   return (
     <Sheet title={m.level ? 'Level ' + u.progress.level + '!' : 'Workout saved'}>
       <Scape gear={[...new Set([...u.pal.gear, 'stars'])]} className="tryOn">

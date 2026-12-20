@@ -2,6 +2,7 @@ import { temperament, appearance, formFor, rankFor, paths } from './client/src/e
 import {
   builds,
   palProfile,
+  learned,
   goods,
   good,
   owned,
@@ -396,7 +397,8 @@ export function createStore(path) {
         u.pal = {
           ...u.pal,
           build: choose(b.build ?? 'auto', Object.keys(builds)),
-          finish: choose(b.finish ?? 'pixel', ['lowpoly', 'pixel', 'ink']),
+          idle: choose(b.idle ?? s.pal.idle ?? 'auto', ['auto', ...learned(s.progress.attributes)]),
+          finish: choose(b.finish ?? s.pal.finish, ['lowpoly', 'pixel', 'ink']),
           closet,
           outfits,
           name: string(name, 14),

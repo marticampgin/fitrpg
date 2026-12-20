@@ -1345,3 +1345,43 @@
 .pep .projection h3 {
   font-size: 1.24rem;
 }
+
+.pep .loft {
+  background:
+    radial-gradient(ellipse 75% 13% at 50% 94%, #d1a88866, transparent),
+    linear-gradient(180deg, transparent 77%, #39272a33 85%, #523a38aa 93%, #281a24bb),
+    radial-gradient(ellipse at 54% 60%, #b69479 0%, #785648 46%, #432d30 78%, #2c1d28 100%);
+}
+.petModel[data-rig='loading'] img {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pep .dyes {
+  margin: 10px 0;
+}
+.pep .dyes button {
+  font-size: 13px;
+  padding: 8px 3px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+.pep .paint {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #fff9;
+  border-radius: 100%;
+}
+.paint.alpine {
+  background: linear-gradient(135deg, #186763 55%, #77c1a8 55%);
+}
+.paint.orchid {
+  background: linear-gradient(135deg, #754c97 55%, #f6a78b 55%);
+}
+.paint.cobalt {
+  background: linear-gradient(135deg, #3b55a1 55%, #9cced5 55%);
+}

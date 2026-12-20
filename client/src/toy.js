@@ -1,6 +1,7 @@
 import { durations, sampleMotion } from './pal-motion.js'
+import { streetRig } from './riff.js'
 import { skaterLeg, skaterArm } from './stance.js'
-import { isSkater } from './closet.js'
+import { isSkater, hasStreetRig } from './closet.js'
 import { plume } from './animals.js'
 import { fabrics, outerwear, beanie } from './sportswear.js'
 import { racer } from './racer.js'
@@ -27,7 +28,13 @@ const profiles = {
   ghost: ['#b591ff', '#513c86', '#ffb9cf'],
 }
 export function makeToy(canvas, look, shared) {
-  const { kind = 'panda', gear = [] } = look
+  const { kind = 'panda' } = look
+  const modern = hasStreetRig(kind) && !!look.asset
+  const gear = modern
+    ? look.gear
+    : (look.gear || []).map(
+        (id) => ({ peak: 'flip', apex: 'hood', loose: 'cargo', runner: 'gum' })[id] || id,
+      )
   const has = (id) => gear.includes(id)
   const racerMode = isSkater(kind)
   const muscle = (form) => (look.body?.form === form ? look.body.amount : 0)
@@ -44,7 +51,7 @@ export function makeToy(canvas, look, shared) {
     new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
   const ink = ['pixel', 'ink'].includes(look.finish) ? inkPass(renderer, look.finish, racerMode) : null
   const camera = new T.OrthographicCamera(-2.04, 2.04, 2.04, -2.04, 0.1, 60)
-  camera.position.set(0, 2.54, 9)
+  camera.position.set(0, modern ? 2.16 : 2.54, 9)
   camera.lookAt(0, 1.78, 0)
   const group = (parent, x = 0, y = 0, z = 0) => {
     const node = new T.Group()
@@ -57,11 +64,19 @@ export function makeToy(canvas, look, shared) {
     l.position.set(x, y, z)
     scene.add(l)
   }
-  scene.add(new T.HemisphereLight('#ffe3f2', '#f685a5', 1.05))
-  light('#fff0d6', 2.42, 5, 7, 4.4)
-  light('#ffb655', 6, -4, 4, -6)
-  light('#ff6866', 3, 5, 1.3, -4)
-  light('#cec6ff', 0.83, -5, 2, 3)
+  if (modern) {
+    scene.add(new T.HemisphereLight('#fff0dd', '#dfbfba', 1.45))
+    light('#fff0da', 2.24, -4, 7, 5)
+    light('#ffe2bb', 3.65, 4, 3, -4)
+    light('#ffe6de', 3.6, -4, 3, -5)
+    light('#e7eaff', 0.71, 5, 3, 3)
+  } else {
+    scene.add(new T.HemisphereLight('#ffe3f2', '#f685a5', 1.05))
+    light('#fff0d6', 2.42, 5, 7, 4.4)
+    light('#ffb655', 6, -4, 4, -6)
+    light('#ff6866', 3, 5, 1.3, -4)
+    light('#cec6ff', 0.83, -5, 2, 3)
+  }
   const materials = new Map()
   function mat(color) {
     if (typeof color === 'object') return color
@@ -77,8 +92,8 @@ export function makeToy(canvas, look, shared) {
   // Keep very small details like lace ends cheap and give the larger
   // silhouettes and curved cloth their own denser surfaces.
   const sphere = new T.SphereGeometry(1, 28, 18)
-  const medium = new T.SphereGeometry(1,18,12)
-  const fine = new T.SphereGeometry(1,10,8)
+  const medium = new T.SphereGeometry(1, 18, 12)
+  const fine = new T.SphereGeometry(1, 10, 8)
   function shape(parent, geo, x, y, z, w, h, d, color) {
     const o = new T.Mesh(geo, mat(color))
     o.position.set(x, y, z)
@@ -86,9 +101,9 @@ export function makeToy(canvas, look, shared) {
     parent.add(o)
     return o
   }
-  const ball = (p,x,y,z,w,h,d,color) =>{
-    const r=Math.max(w,h,d)
-    return shape(p,r>.39?sphere:r>.12?medium:fine,x,y,z,w,h,d,color)
+  const ball = (p, x, y, z, w, h, d, color) => {
+    const r = Math.max(w, h, d)
+    return shape(p, r > 0.39 ? sphere : r > 0.12 ? medium : fine, x, y, z, w, h, d, color)
   }
   const hoop = (p, x, y, z, r, thick, c) => {
     let m = shape(p, new T.TorusGeometry(r, thick, 10, 40), x, y, z, 1, 1, 1, c)
@@ -97,7 +112,7 @@ export function makeToy(canvas, look, shared) {
   }
   function line(p, pts, r, c) {
     const path = new T.CatmullRomCurve3(pts.map((pt) => new T.Vector3(...pt)))
-    shape(p, new T.TubeGeometry(path, pts.length>3?16:9, r, 9, false), 0, 0, 0, 1, 1, 1, c)
+    shape(p, new T.TubeGeometry(path, pts.length > 3 ? 16 : 9, r, 9, false), 0, 0, 0, 1, 1, 1, c)
     for (let pt of [pts[0], pts.at(-1)]) ball(p, ...pt, r, r, r, c)
   }
   function texture(w, h, draw) {
@@ -122,6 +137,10 @@ export function makeToy(canvas, look, shared) {
     }),
   })
   const ground = shape(scene, new T.PlaneGeometry(1, 1), 0, 0.04, -0.04, 3.54, 0.65, 1, shade)
+  const shadows =
+    modern && !ride
+      ? [-1, 1].map(() => shape(scene, ground.geometry, 0, 0, 0, 1.3, 0.22, 1, shade.clone()))
+      : []
   const root = group(scene)
   root.position.y = ride ? 0.184 : 0
   root.scale.setScalar(
@@ -139,18 +158,21 @@ export function makeToy(canvas, look, shared) {
             ? 0.836
             : 0.916,
   )
-  if (racerMode) {
+  if (modern) {
+    root.scale.setScalar(has('halo') ? 0.801 : ride ? 0.836 : 0.895)
+  } else if (racerMode) {
     root.scale.x *= 0.864
     root.scale.z *= 0.864
   }
   const pivot = group(root)
+  const rig = modern ? streetRig(pivot, look, power, lean) : null
   const hips = group(pivot, 0, 0.99)
   const torso = group(hips)
   torso.name = 'torso'
   const head = group(torso, 0, 1.23, 0.035)
   head.name = 'head'
   const tail = group(hips, 0, -0.01, -0.4)
-  if (kind === 'panda' || racerMode) {
+  if (kind === 'panda' || (racerMode && !rig)) {
     const plumeShape = racerMode ? plume(kind, fur, tip) : null
     const curve = plumeShape?.points ?? [
       [0, 0, 0],
@@ -159,14 +181,14 @@ export function makeToy(canvas, look, shared) {
       [-1.34, 0.22, -0.17],
     ]
     const path = new T.CatmullRomCurve3(curve.map((a) => new T.Vector3(...a)))
-    const sections=3
-    const geo = new T.TubeGeometry(path, 18*sections, 0.305, 20, false)
+    const sections = 3
+    const geo = new T.TubeGeometry(path, 18 * sections, 0.305, 20, false)
     if (racerMode) {
       // Close the root of the tapered tube even when the tail swings
       // out from behind a narrow, unjacketed torso.
       ball(tail, 0, 0, 0.076, 0.252, 0.248, 0.251, tip)
       // Assign whole faces to a ring, avoiding interpolated colours at boundaries.
-      const indicesPerRing = geo.parameters.radialSegments * 6*sections
+      const indicesPerRing = geo.parameters.radialSegments * 6 * sections
       const { shades, rings, radius } = plumeShape
       const coord = geo.attributes.position
       for (let i = 0; i < coord.count; i++) {
@@ -191,27 +213,20 @@ export function makeToy(canvas, look, shared) {
         colors.push(v.r, v.g, v.b)
       }
       geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-      shape(
-        tail,
-        geo,
-        0,
-        0,
-        0,
-        1,
-        1,
-        1,
-        new T.MeshStandardMaterial({ vertexColors: true }),
-      )
+      shape(tail, geo, 0, 0, 0, 1, 1, 1, new T.MeshStandardMaterial({ vertexColors: true }))
       ball(tail, ...curve.at(-1), 0.305, 0.305, 0.305, tip)
     }
   } else if (!street) ball(tail, 0, -0.11, -0.22, 0.29, 0.26, 0.29, milk)
-  const animateFace = racerMode ? racer({ head, shape, ball, group, line, has, kind, fur,mat }) : null
+  const animateFace =
+    racerMode && !rig ? racer({ head, shape, ball, group, line, has, kind, fur, mat }) : null
   if (racerMode) {
     torso.scale.set(0.732, 1.054, 0.65)
     tail.scale.set(0.726, 0.852, 0.83)
-    const neck = group(torso)
-    neck.name = 'neck'
-    ball(neck, 0, 0.924, 0, 0.381, 0.41, 0.359, kind === 'raccoon' ? '#533439' : fur)
+    if (!rig) {
+      const neck = group(torso)
+      neck.name = 'neck'
+      ball(neck, 0, 0.924, 0, 0.381, 0.41, 0.359, kind === 'raccoon' ? '#533439' : fur)
+    }
   }
   // Keep head and shoe dimensions independent of jacket / upper body size.
   torso.scale.x *= 1 + 0.24 * power - 0.144 * lean
@@ -221,6 +236,7 @@ export function makeToy(canvas, look, shared) {
     (racerMode ? 0.413 : 1) / torso.scale.y,
     (racerMode ? 0.418 : 1) / torso.scale.z,
   )
+  if (rig) head.scale.set(0.617 / torso.scale.x, 0.595 / torso.scale.y, 0.572 / torso.scale.z)
   const { jacket, pants, kicks } = fabrics(gear)
   const shirt = has('lime')
     ? '#078d61'
@@ -233,16 +249,17 @@ export function makeToy(canvas, look, shared) {
           : has('lilac')
             ? '#9059e3'
             : null
-  ball(
-    torso,
-    0,
-    0.016,
-    0,
-    racerMode ? 0.538 : 0.686,
-    racerMode ? 0.293 : 0.61,
-    racerMode ? 0.432 : 0.576,
-    bones || racerMode ? '#24192e' : fur,
-  )
+  if (!rig)
+    ball(
+      torso,
+      0,
+      0.016,
+      0,
+      racerMode ? 0.538 : 0.686,
+      racerMode ? 0.293 : 0.61,
+      racerMode ? 0.432 : 0.576,
+      bones || racerMode ? '#24192e' : fur,
+    )
   const kit = streetKit({
     ball,
     line,
@@ -251,7 +268,7 @@ export function makeToy(canvas, look, shared) {
     hoop,
     head,
     torso,
-    gear,
+    gear: rig ? gear.filter((id) => id === 'deck') : gear,
     root: pivot,
     kind,
     jacket,
@@ -263,47 +280,49 @@ export function makeToy(canvas, look, shared) {
       shell: kit.shell,
       ball,
     })
-  if (jacket) outerwear({ torso, shell: kit.shell, ball, line, has, jacket, shape })
-  else if (shirt) {
-    if (!has('lime')) {
-      ball(torso, 0, 0.112, 0, 0.795, 0.83, 0.68, shirt)
-      const hem = hoop(torso, 0, -0.265, 0, 0.708, 0.04, shirt)
-      hem.scale.y = 0.856
-    }
-    const badge = group(torso, 0, 0.1, 0.695)
-    if (has('lime')) {
-      badge.visible = !racerMode
-      badge.position.set(-0.363, 0.294, 0.571)
-      badge.rotation.y = -0.53
-      badge.scale.setScalar(0.724)
-    }
-    const bolt = new T.Shape()
-    ;[
-      [0.07, 0.2],
-      [-0.13, -0.018],
-      [0, -0.018],
-      [-0.07, -0.19],
-      [0.138, 0.05],
-      [0.023, 0.05],
-    ].forEach(([x, y], i) => (i ? bolt.lineTo(x, y) : bolt.moveTo(x, y)))
-    shape(badge, new T.ShapeGeometry(bolt), 0, 0, 0, 1, 1, 1, milk)
-    if (has('track'))
-      for (const x of [-0.21, 0.21])
-        line(
-          torso,
-          [
-            [x, -0.21, 0.599],
-            [x, 0.13, 0.664],
-            [x, 0.39, 0.624],
-          ],
-          0.026,
-          gold,
-        )
-  } else if (racerMode) {
-    // The base body still needs shoulders and a back when the jacket is removed.
-    ball(torso, 0, 0.333, 0, 0.711, 0.556, 0.589, fur)
-    ball(torso, 0, 0.341, 0.395, 0.443, 0.443, 0.216, milk)
-  } else ball(torso, 0, -0.08, 0.41, 0.5, 0.5, 0.23, milk)
+  if (!rig) {
+    if (jacket) outerwear({ torso, shell: kit.shell, ball, line, has, jacket, shape })
+    else if (shirt) {
+      if (!has('lime')) {
+        ball(torso, 0, 0.112, 0, 0.795, 0.83, 0.68, shirt)
+        const hem = hoop(torso, 0, -0.265, 0, 0.708, 0.04, shirt)
+        hem.scale.y = 0.856
+      }
+      const badge = group(torso, 0, 0.1, 0.695)
+      if (has('lime')) {
+        badge.visible = !racerMode
+        badge.position.set(-0.363, 0.294, 0.571)
+        badge.rotation.y = -0.53
+        badge.scale.setScalar(0.724)
+      }
+      const bolt = new T.Shape()
+      ;[
+        [0.07, 0.2],
+        [-0.13, -0.018],
+        [0, -0.018],
+        [-0.07, -0.19],
+        [0.138, 0.05],
+        [0.023, 0.05],
+      ].forEach(([x, y], i) => (i ? bolt.lineTo(x, y) : bolt.moveTo(x, y)))
+      shape(badge, new T.ShapeGeometry(bolt), 0, 0, 0, 1, 1, 1, milk)
+      if (has('track'))
+        for (const x of [-0.21, 0.21])
+          line(
+            torso,
+            [
+              [x, -0.21, 0.599],
+              [x, 0.13, 0.664],
+              [x, 0.39, 0.624],
+            ],
+            0.026,
+            gold,
+          )
+    } else if (racerMode) {
+      // The base body still needs shoulders and a back when the jacket is removed.
+      ball(torso, 0, 0.333, 0, 0.711, 0.556, 0.589, fur)
+      ball(torso, 0, 0.341, 0.395, 0.443, 0.443, 0.216, milk)
+    } else ball(torso, 0, -0.08, 0.41, 0.5, 0.5, 0.23, milk)
+  }
   const limbs = []
   const white = new T.MeshBasicMaterial({ color: '#fffdf4' })
   const glass = new T.MeshPhysicalMaterial({ color: '#28121b', roughness: 0.2, clearcoat: 1 })
@@ -410,7 +429,12 @@ export function makeToy(canvas, look, shared) {
         0.019,
         cocoa,
       )
-    const arm = group(torso, s * (racerMode ? 0.659 : 0.62), racerMode ? 0.538 : 0.31, 0.05)
+    const arm = group(
+      torso,
+      s * (rig ? 0.732 : racerMode ? 0.659 : 0.62),
+      rig ? 0.69 : racerMode ? 0.538 : 0.31,
+      0.05,
+    )
     arm.rotation.order = 'ZXY'
     if (!racerMode) {
       ball(arm, 0, -0.273, 0, 0.22, 0.405, 0.216, fur)
@@ -423,6 +447,7 @@ export function makeToy(canvas, look, shared) {
     const leg = group(hips, s * (ride ? 0.49 : 0.384), -0.386, 0.018)
     const armRig = racerMode
       ? skaterArm({
+          rig,
           pivot,
           torso,
           arm,
@@ -472,6 +497,7 @@ export function makeToy(canvas, look, shared) {
     const shoe = racerMode ? group(pivot) : group(leg, 0, -0.364, 0.086)
     const solve = racerMode
       ? skaterLeg({
+          rig,
           pivot,
           shoe,
           ball,
@@ -487,32 +513,34 @@ export function makeToy(canvas, look, shared) {
         })
       : null
     const sneakers = has('sneaks') || has('jam')
-    kit.dress(arm, shoe, s)
-    if (!has('skate') && !kicks) ball(shoe, 0, 0, 0.04, 0.3, 0.22, 0.383, sneakers ? milk : tip)
-    if (sneakers) {
-      const accent = has('jam') ? '#ff4767' : shirt || '#24aabb'
-      ball(shoe, 0, -0.11, 0.04, 0.316, 0.145, 0.405, '#fff6e8')
-      ball(shoe, 0, -0.155, 0.044, 0.314, 0.11, 0.402, '#dea875')
-      for (let i = 0; i < 2; i++) {
-        line(
-          shoe,
-          [
-            [s * 0.298, -0.055, i * 0.087 + 0.04],
-            [s * 0.268, 0.085, i * 0.085 + 0.122],
-          ],
-          0.021,
-          accent,
-        )
-        line(
-          shoe,
-          [
-            [-0.12, 0.166 - i * 0.031, 0.226 + i * 0.057],
-            [0, 0.19 - i * 0.03, 0.24 + i * 0.057],
-            [0.12, 0.166 - i * 0.031, 0.226 + i * 0.057],
-          ],
-          0.021,
-          white,
-        )
+    if (!rig) {
+      kit.dress(arm, shoe, s)
+      if (!has('skate') && !kicks) ball(shoe, 0, 0, 0.04, 0.3, 0.22, 0.383, sneakers ? milk : tip)
+      if (sneakers) {
+        const accent = has('jam') ? '#ff4767' : shirt || '#24aabb'
+        ball(shoe, 0, -0.11, 0.04, 0.316, 0.145, 0.405, '#fff6e8')
+        ball(shoe, 0, -0.155, 0.044, 0.314, 0.11, 0.402, '#dea875')
+        for (let i = 0; i < 2; i++) {
+          line(
+            shoe,
+            [
+              [s * 0.298, -0.055, i * 0.087 + 0.04],
+              [s * 0.268, 0.085, i * 0.085 + 0.122],
+            ],
+            0.021,
+            accent,
+          )
+          line(
+            shoe,
+            [
+              [-0.12, 0.166 - i * 0.031, 0.226 + i * 0.057],
+              [0, 0.19 - i * 0.03, 0.24 + i * 0.057],
+              [0.12, 0.166 - i * 0.031, 0.226 + i * 0.057],
+            ],
+            0.021,
+            white,
+          )
+        }
       }
     }
     limbs.push({ s, ear, eye, happy, arm, leg, shoe, solve, armRig })
@@ -569,7 +597,7 @@ export function makeToy(canvas, look, shared) {
   const halo = hoop(head, 0, 1.19, 0, 0.64, 0.04, '#ffd353')
   halo.visible = has('halo')
   halo.userData.animated = true
-  if (has('phones')) {
+  if (!rig && has('phones')) {
     for (let s of [-1, 1]) {
       ball(head, s * 1.196, -0.05, -0.03, 0.185, 0.375, 0.327, '#312249')
       ball(head, s * 1.304, -0.05, -0.03, 0.159, 0.324, 0.303, '#6a58dc')
@@ -639,6 +667,10 @@ export function makeToy(canvas, look, shared) {
   const wings = []
   if (has('wings')) {
     for (const s of [-1, 1]) {
+      if (rig) {
+        wings.push({ w: rig.wing(s), s })
+        continue
+      }
       const w = group(torso, s * 0.41, 0.24, -0.402)
       w.name = s < 0 ? 'wing-left' : 'wing-right'
       for (let j = 0; j < 4; j++) {
@@ -680,7 +712,7 @@ export function makeToy(canvas, look, shared) {
     weights.push(bar)
   }
 
-  if (racerMode && look.finish === 'pixel') batchPaintedParts(root)
+  if (racerMode && look.finish === 'pixel' && !rig) batchPaintedParts(root)
 
   function pose(
     t,
@@ -712,6 +744,10 @@ export function makeToy(canvas, look, shared) {
       wave,
     } = motion
     const rise = spring * (racerMode ? 0.264 : 0.301)
+    if (modern)
+      root.scale.setScalar(
+        (has('halo') ? 0.765 : has('wings') ? 0.797 : ride ? 0.817 : 0.857) - 0.157 * rise,
+      )
     const air = rise + (racerMode && ride ? 0 : 0.055 * swing * swing)
     const breath = sin(t * 3.2)
     const stand = ride && racerMode ? 1 - board : 0
@@ -781,8 +817,13 @@ export function makeToy(canvas, look, shared) {
     tail.rotation.y = (racerMode ? 0.225 : 0.44) * sin(t * wag) - (racerMode ? 0.526 * sit : 0)
     tail.rotation.z = 0.089 * sin(t * 4 + 0.3) + 0.059 * stand - nap * (racerMode ? 0.691 : 0.53)
     halo.position.y =
-      (has('flip') || has('cap') || has('knit') || has('west') || kind === 'shark' ? 1.61 : 1.28) +
+      (rig
+        ? 1.683
+        : has('flip') || has('cap') || has('knit') || has('west') || kind === 'shark'
+          ? 1.61
+          : 1.28) +
       0.045 * sin(t * 3)
+    rig?.pose({ hips, torso, head, t, motion, blink, stand })
     animateFace?.({ blink, nap, hello, lift, bite, t, rise })
     food.visible = eat > 0.001
     const snackSize = motion.snack
@@ -791,7 +832,11 @@ export function makeToy(canvas, look, shared) {
     if (food.visible) {
       const mouthPoint = hips.worldToLocal(
         head.localToWorld(
-          new T.Vector3(0, racerMode ? -0.485 : -0.235, racerMode ? 1.42 + 0.324 * snackSize : 1.127),
+          new T.Vector3(
+            0,
+            rig ? -0.503 : racerMode ? -0.485 : -0.235,
+            racerMode ? (rig ? 1.31 : 1.42) + 0.324 * snackSize : 1.127,
+          ),
         ),
       )
       food.position.set(0, racerMode ? 0.57 : 0.105, 0.939).lerp(mouthPoint, bite)
@@ -851,10 +896,18 @@ export function makeToy(canvas, look, shared) {
     ground.position.y = ride ? -0.04 : 0.04
     ground.scale.x = 3.45 - air
     shade.opacity = 0.87 - air
+    shadows.forEach((disk, i) => {
+      const foot = limbs[i].shoe
+      foot.getWorldPosition(disk.position)
+      disk.material.opacity = Math.max(0, 0.92 - 2.85 * (disk.position.y - 0.22))
+      disk.position.y = 0.006
+      disk.position.z += 0.1
+    })
     if (ink) ink.render(scene, camera)
     else renderer.render(scene, camera)
   }
   function dispose() {
+    rig?.dispose()
     const geos = new Set(),
       mats = new Set()
     scene.traverse((m) => {
@@ -872,5 +925,5 @@ export function makeToy(canvas, look, shared) {
     ink?.dispose()
     if (!shared) renderer.dispose()
   }
-  return { pose, dispose, scene, camera }
+  return { pose, dispose, scene, camera, renderer }
 }

@@ -19,7 +19,7 @@ test('Pepstep starts a personal pal, logs mixed activity, learns moves, feeds on
   await p.getByLabel(/Password/).fill('example pass for testing')
   await p.locator('form button').click()
   await p.getByLabel('Pal name').fill('Kip')
-  await expect(button(p, 'Pixel arcade')).toHaveAttribute('aria-pressed', 'true')
+  await expect(button(p, 'Low-poly 3D')).toHaveAttribute('aria-pressed', 'true')
   await click(p, 'Meet Kip')
   await expect(p.locator('.palName')).toContainText('Kip')
   await click(p, 'Log workout')
@@ -209,4 +209,51 @@ test('Pepstep mixes new clothes, tests a jump, keeps the animal and previews fut
   await expect
     .poll(() => p.evaluate(() => document.body.scrollWidth - innerWidth))
     .toBeLessThanOrEqual(1)
+})
+
+test('Riff loads the authored rig, wears a colorway and remembers a favorite move', async ({
+  page: p,
+}) => {
+  await start(p)
+  const rig = p.locator('.showroom .petModel')
+  await expect(rig).toHaveAttribute('data-rig', 'street')
+  await click(p, 'Customize')
+  await click(p, 'Pine')
+  await click(p, 'Pal')
+  await click(p, 'Sidebeat')
+  await expect(p.locator('.tryOn canvas')).toHaveAttribute('data-pose', 'Sidebeat')
+  await click(p, 'Wear look')
+  await p.reload()
+  await expect(rig).toHaveAttribute('data-rig', 'street')
+  await click(p, 'Customize')
+  await expect(button(p, 'Pine')).toHaveAttribute('aria-pressed', 'true')
+  await click(p, 'Pal')
+  await expect(button(p, 'Sidebeat')).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('Riff reacts to a head tap or a shoe tap, and the cat uses the same outfit', async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await start(p)
+  const rig = p.locator('.showroom .petModel')
+  await expect(rig).toHaveAttribute('data-rig', 'street')
+  const canvas = rig.locator('canvas')
+  const box = await canvas.boundingBox()
+  for (const [height, pose] of [
+    [0.25, 'nuzzle'],
+    [0.87, 'jump'],
+    [0.55, 'hello'],
+  ]) {
+    await canvas.click({ position: { x: box.width * 0.5, y: box.height * height } })
+    await expect(canvas).toHaveAttribute('data-pose', pose)
+  }
+  await click(p, 'Customize')
+  await click(p, 'Pal')
+  await tile(p, 'Tuxedo cat').click()
+  await click(p, 'Wear look')
+  await expect(rig).toHaveAttribute('data-kind', 'cat')
+  await expect(rig).toHaveAttribute('data-rig', 'street')
+  await click(p, 'Customize')
+  await expect(button(p, 'Remove Apex shell')).toBeAttached()
 })

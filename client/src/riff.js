@@ -1,0 +1,318 @@
+import * as T from 'three'
+import { clone } from 'three/addons/utils/SkeletonUtils.js'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+
+let pending
+export function loadRiff() {
+  return (pending ??= new GLTFLoader().loadAsync('/models/riff.glb').catch((err) => {
+    pending = null
+    throw err
+  }))
+}
+
+const colorways = {
+  apex: ['#ef7725', '#ffa945', '#b64b1e'],
+  hood: ['#c98b45', '#ffb920', '#976134'],
+  lime: ['#14664f', '#ede0bb', '#0c413b'],
+  berry: ['#d13d73', '#ec6592', '#972454'],
+  track: ['#4345b4', '#d8ccff', '#272487'],
+  turq: ['#0faaa4', '#4addb7', '#096975'],
+  lilac: ['#a285e5', '#d7c6f3', '#663595'],
+  ignition: ['#d7263d', '#232130', '#8f1936'],
+  relay: ['#107f99', '#60dddc', '#124772'],
+  prism: ['#8c57c3', '#ffc1c8', '#563881'],
+  alpine: ['#186763', '#77c1a8', '#163c47'],
+  orchid: ['#754c97', '#f6a78b', '#412d54'],
+  cobalt: ['#3b55a1', '#9cced5', '#212e57'],
+}
+const bottoms = {
+  denim: ['#345384', '#5381b2'],
+  cargo: ['#585737', '#92905c'],
+  pit: ['#402238', '#a32843'],
+  pace: ['#152e4e', '#34bdbb'],
+  orbit: ['#623977', '#bc6aa6'],
+}
+const shoes = {
+  skate: '#d72c5b',
+  jam: '#ff5973',
+  blaze: '#ff4139',
+  gum: '#d37c29',
+  aqua: '#19c0ba',
+  iris: '#a95af1',
+  sneaks: '#99cdf0',
+}
+const q = new T.Quaternion(),
+  m = new T.Matrix4(),
+  v = new T.Vector3(),
+  axis = new T.Vector3(0, -1, 0)
+const identity = new T.Quaternion()
+const side = (s) => (s < 0 ? 'L' : 'R')
+
+// Bone transforms below are in rider coordinates. Recover local matrices
+// after IK so a changing torso width never changes the shoe or cap size.
+export function streetRig(pivot, look, power, lean) {
+  const { asset, gear } = look
+  const model = clone(asset.scene)
+  const nodes = {}
+  model.traverse((o) => {
+    nodes[o.name] = o
+  })
+  const has = (id) => gear.includes(id)
+  const pick = (table) => gear.find((id) => Object.hasOwn(table, id))
+  const shirt = pick(colorways)
+  const dye = ['alpine', 'orchid', 'cobalt'].find(has)
+  const [Shell, Sun, Fold] = colorways[dye || shirt] || colorways.apex
+  const [Twill, Flap] = bottoms[pick(bottoms)] || []
+  const shoe = pick(shoes)
+  const jacket = ['apex', 'lime', 'ignition', 'relay', 'prism'].some(has)
+  const cat = look.kind === 'cat'
+  const layers = {
+    Tux: cat,
+    Brush: cat,
+    Grin: cat,
+    Purr: false,
+    Squint: false,
+    Smile: !cat,
+    Head: !cat,
+    Plume: !cat,
+    Headset: has('phones'),
+    Band: has('phones') && !['cap', 'flip', 'knit', 'west', 'peak'].some(has),
+    Flight: has('wings'),
+    Windbreaker: jacket,
+    Shirt: ['turq', 'track', 'lilac', 'berry'].some(has),
+    Hood: has('hood'),
+    Sleeves: jacket || has('hood'),
+    Peak: has('peak') || has('flip'),
+    Pockets: ['loose', 'cargo', 'pit'].some(has),
+    Runners: has('runner') || !!shoe,
+    Paws: !has('runner') && !shoe,
+    Wink: false,
+    Laugh: false,
+    Fringe: !cat && !has('knit') && !has('west'),
+  }
+  for (const [name, on] of Object.entries(layers)) nodes[name].visible = on
+  if (has('flip')) nodes.Visor.rotation.y = Math.PI
+  const swatches = {
+    Shell,
+    Sun,
+    Fold,
+    Twill,
+    Flap,
+    Shoe: shoes[shoe] || (has('runner') ? (dye ? Shell : null) : '#4b3540'),
+  }
+  if (shoe === 'gum' || shoe === 'sneaks')
+    Object.assign(swatches, { Sole: '#fff0cd', Mesh: '#decbb5', Welt: '#ab7253' })
+  if (shoe === 'skate' || shoe === 'blaze' || shoe === 'iris') swatches.Mesh = shoes[shoe]
+  const paints = new Map()
+  // SkeletonUtils gives every primitive a separate palette. Share one
+  // bone texture within this instance when the source uses one skin.
+  const palettes = new Map()
+  model.traverse((o) => {
+    if (!o.isSkinnedMesh) return
+    const skeleton = o.skeleton
+    const first = skeleton.bones[0]
+    const shared = palettes.get(first)
+    if (!shared) palettes.set(first, skeleton)
+    else if (
+      shared.boneInverses === skeleton.boneInverses &&
+      shared.bones.length === skeleton.bones.length &&
+      shared.bones.every((b, i) => b === skeleton.bones[i])
+    )
+      o.skeleton = shared
+    o.frustumCulled = false
+    const source = o.material,
+      name = source.name
+    const cap = o.parent === nodes.Peak
+    let color = swatches[name]
+    if (cat && ['Body', 'Paws'].includes(o.parent.name))
+      color = { Cocoa: '#242235', Espresso: '#f2dcc2', Coal: '#d8bbaf', Sand: '#ffebd4' }[name] || color
+    if (cap && has('flip') && ['Night', 'Shell'].includes(name)) color = '#ffd329'
+    if (o.parent === nodes.Sleeves && has('relay') && name === 'Shell' && !dye) color = '#21bdc3'
+    const key = name + color
+    if (!paints.has(key)) {
+      const material = source.clone()
+      material.side = T.DoubleSide
+      if (color) material.color.set(color)
+      paints.set(key, material)
+    }
+    o.material = paints.get(key)
+  })
+  pivot.add(model)
+
+  // Keep only rotation channels authored in Blender. Arm and leg targets
+  // are fitted in real time to the current clothes and board.
+  const clips = {}
+  for (const clip of asset.animations) {
+    clips[clip.name] = clip.tracks
+      .filter(
+        (track) =>
+          track.name.endsWith('.quaternion') &&
+          track.values.some((x, i) => i % 4 !== 3 && Math.abs(x) > 0.0001),
+      )
+      .map((track) => [track.name.split('.')[0], track.createInterpolant(), clip.duration])
+  }
+  const delta = {}
+  for (const tracks of Object.values(clips))
+    for (const [name] of tracks) delta[name] = new T.Quaternion()
+  function sample(motion) {
+    for (const rot of Object.values(delta)) rot.identity()
+    for (const [name, tracks] of Object.entries(clips)) {
+      const weight = motion[name]
+      if (!weight) continue
+      for (const [bone, interpolant, duration] of tracks) {
+        q.fromArray(interpolant.evaluate((motion[name + 'Time'] * duration) / weight)).normalize()
+        delta[bone].multiply(q.slerp(identity, 1 - Math.min(1, weight)))
+      }
+    }
+  }
+  const frames = {}
+  function place(name, p, rotation, x = 1, y = 1, z = 1) {
+    const bone = nodes[name]
+    const frame = (frames[name] ??= new T.Matrix4())
+    frame.compose(p, rotation, v.set(x, y, z))
+    const parent = frames[bone.parent.name]
+    bone.matrixAutoUpdate = false
+    bone.matrix.copy(parent ? m.copy(parent).invert().multiply(frame) : frame)
+    bone.matrixWorldNeedsUpdate = true
+  }
+  function span(name, start, end, length, width) {
+    const direction = end.clone().sub(start)
+    const scale = direction.length() / length
+    place(name, start, q.setFromUnitVectors(axis, direction.normalize()), width, scale, width)
+  }
+  const armWidth = 1 + 0.253 * power - 0.12 * lean
+  const legWidth = 1 + 0.16 * power - 0.106 * lean
+  const sole = []
+  ;(nodes.Runners.visible ? nodes.Runners : nodes.Paws).traverse((node) => {
+    if (!node.isMesh) return
+    const pos = node.geometry.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getY(i) < 0.008 && pos.getX(i) > 0)
+        sole.push(new T.Vector3(pos.getX(i) - 0.285, -0.245, pos.getZ(i)))
+    }
+  })
+  const anchor = new T.Vector3(),
+    salute = new T.Vector3()
+  const torsoWidth = 1 + 0.2 * power - 0.141 * lean
+  function pose({ hips, torso, head, t, motion, blink, stand }) {
+    const { nap, bite, hello, run, flex, jump, sit, Sidebeat = 0, nuzzle, purr } = motion
+    sample(motion)
+    const phase = Math.sin(t * 1.41) + 0.29 * Math.sin(t * 2.7 + 0.3)
+    const settle = 1 - motion.ease
+    const shift = (0.077 * phase - 0.105) * settle
+    hips.position.x += shift + 0.135 * motion.beat
+    hips.position.y -= 0.088 * motion.beat ** 2
+    hips.position.y -= 0.036 * settle + 0.033 * Math.abs(shift)
+    torso.rotation.z += (0.038 * phase - 0.056) * settle
+    torso.rotation.y = -0.11 * settle + 0.062 * Math.sin(0.82 * t)
+    torso.quaternion.multiply(delta.Chest)
+    head.position.y = 1.453 - 0.088 * motion.Nod + 0.009 * Math.sin(t * 2.93)
+    head.rotation.y -= 0.12 * stand
+    head.rotation.z += 0.094 * settle
+    const glance = t % 10.8
+    const interest =
+      T.MathUtils.smoothstep(glance, 5.25, 5.87) - T.MathUtils.smoothstep(glance, 6.52, 7.36)
+    head.rotation.y -= 0.37 * interest * settle
+    head.rotation.z -= 0.072 * interest * settle
+    head.rotation.x += 0.056 * interest * settle
+    head.rotation.x -= 0.064 * settle + 0.152 * nuzzle + 0.056 * purr
+    head.rotation.z += 0.165 * nuzzle + 0.041 * purr
+    head.quaternion.multiply(delta.Skull)
+    place('Pelvis', hips.position, hips.quaternion, legWidth, 1, legWidth)
+    q.copy(hips.quaternion).multiply(torso.quaternion)
+    place('Chest', hips.position, q, torsoWidth, 1, 1 + 0.126 * power - 0.057 * lean)
+    pivot.worldToLocal(head.getWorldPosition(anchor))
+    place('Skull', anchor, q.multiply(head.quaternion))
+    // Meet the rim as the skull turns. This target follows the cap,
+    // including the downward dip and recovery of the authored nod.
+    salute
+      .set(0.607, 0.323, 0.59)
+      .applyMatrix4(frames.Skull)
+      .add(v.set(0.134, -0.232, -0.12))
+    const flick = 0.19 * Math.sin(t * 2.22) + 0.081 * Math.sin(t * 3.687)
+    nodes.Tail.rotation.set(
+      -0.04,
+      -0.085 + flick - 0.33 * sit,
+      -0.057 + flick * 0.43 - 0.53 * sit + 0.126 * purr,
+    )
+    nodes.Curl.rotation.set(
+      0.025,
+      0.12 * Math.sin(2.22 * t - 0.7),
+      -0.037 + 0.086 * Math.sin(2.22 * t - 0.62) - 0.29 * sit,
+    )
+    nodes.Curl.quaternion.multiply(delta.Curl)
+    nodes.Tip.rotation.set(0.023, 0.16 * Math.sin(2.22 * t - 1.42), 0.134 * Math.sin(2.22 * t - 1.5))
+    nodes.Tip.quaternion.multiply(delta.Tip)
+    if (cat) nodes.Tip.rotation.z += 0.24 * Math.sin(t * 2.9 - 0.76)
+    const delight = Math.max(hello, jump, Sidebeat, nuzzle)
+    const expression = Math.max(nap, delight * 0.86, bite * 0.72)
+    const closed = expression > 0.666
+    nodes[cat ? 'Squint' : 'Wink'].visible = closed
+    nodes[cat ? 'Purr' : 'Laugh'].visible = delight > 0.53
+    nodes[cat ? 'Grin' : 'Smile'].visible = delight <= 0.53
+    nodes.Jaw.rotation.x = 0.037 * Math.sin(t * 9) * delight
+    for (const s of [-1, 1]) {
+      const k = side(s)
+      const ear = nodes['Ear' + k]
+      ear.rotation.set(
+        0.057 * Math.sin(t * 2.45 + s) + bite * 0.12,
+        0,
+        s *
+          (0.18 * Math.max(0, Math.sin(t * 1.23 + s * 0.52)) ** 36 +
+            0.28 * nap -
+            0.115 * hello +
+            0.241 * nuzzle +
+            0.079 * purr),
+      )
+      ear.quaternion.multiply(delta['Ear' + k])
+      const lid = nodes['Lid' + k]
+      const closure = Math.max(
+        T.MathUtils.smoothstep(expression, 0.45, 0.68),
+        1 - T.MathUtils.smoothstep(Math.abs(blink - 0.083), 0.006, 0.083),
+      )
+      const gaze = nodes['Gaze' + k]
+      // Gaze leads the head into the glance. Stay on the sloped mask.
+      const lead =
+        (T.MathUtils.smoothstep(glance, 5.08, 5.24) - T.MathUtils.smoothstep(glance, 6.42, 6.64)) *
+        settle
+      const glanceX = 0.046 * lead + 0.064 * bite + 0.018 * run
+      gaze.position.x = -s * 0.005 - glanceX
+      gaze.position.z = 0.02 + 0.34 * s * glanceX
+      lid.scale.y = closed ? 0.006 : 1 - 0.947 * closure
+      lid.scale.z = closed ? 0.01 : 1 - 0.78 * closure
+      const brow = nodes['Brow' + k]
+      brow.position.y = 0.222 + 0.043 * hello - 0.038 * flex + 0.028 * s * settle - 0.027 * run
+    }
+  }
+  return {
+    pose,
+    model,
+    sole,
+    salute,
+    pockets: jacket || has('hood'),
+    wing(s) {
+      return nodes['Wing' + side(s)]
+    },
+    arm(s, shoulder, elbow, hand, wrist) {
+      const k = side(s)
+      span('Arm' + k, shoulder, elbow, 0.459, armWidth)
+      span('Sleeve' + k, elbow, hand, 0.45, armWidth)
+      place('Paw' + k, hand, wrist.quaternion)
+    },
+    leg(s, hip, knee, shoe) {
+      const k = side(s)
+      span('Thigh' + k, hip, knee, 0.7, legWidth)
+      span('Shin' + k, knee, shoe.position, 0.685, legWidth)
+      place('Foot' + k, shoe.position, shoe.quaternion)
+    },
+    dispose() {
+      pivot.remove(model)
+      const skeletons = new Set()
+      model.traverse((o) => {
+        if (o.isSkinnedMesh) skeletons.add(o.skeleton)
+      })
+      for (const skeleton of skeletons) skeleton.dispose()
+      for (const material of paints.values()) material.dispose()
+    },
+  }
+}

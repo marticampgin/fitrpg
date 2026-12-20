@@ -8,6 +8,7 @@ import {
   cost,
   mix,
   starter,
+  streetLook,
   toggle,
   goods,
   collections,
@@ -64,8 +65,8 @@ test('Charge only for new items, persist looks and reject stale, invalid and une
   assert.deepEqual(free.pal, {
     name: 'Riff',
     kind: 'raccoon',
-    gear: starter,
-    finish: 'pixel',
+    gear: streetLook,
+    finish: 'lowpoly',
     body: { form: 'balanced', amount: 1 },
   })
   assert.throws(() => style(['city', 'beach'], 40))
@@ -196,11 +197,11 @@ for (const [track, [set, gear]] of trainingKits.entries()) {
         .map(good)
         .filter((g) => ['shirt', 'feet', 'pants'].includes(g.slot) && g.need <= n)
       assert.deepEqual(view.apparel, apparel)
-      assert.deepEqual(forecast(start, track, n, false).pal.gear, starter)
+      assert.deepEqual(forecast(start, track, n, false).pal.gear, streetLook)
       assert.deepEqual(style(view.pal.gear).pal.gear, view.pal.gear)
       if (n < 14) assert.throws(() => style(gear))
     }
-    assert.deepEqual(start.pal.gear, starter)
+    assert.deepEqual(start.pal.gear, streetLook)
     assert.equal(start.workouts.length, 0)
     const after = style(gear, 0, { save: 1 })
     assert.deepEqual(after.outfits[1], gear)
@@ -214,3 +215,23 @@ for (const [track, [set, gear]] of trainingKits.entries()) {
     assert.deepEqual(forecast(fixed, track, 5, true).pal.body, fixed.pal.body)
   })
 }
+
+test('Riff learns on distinct training days and keeps a chosen move and color through rest', (t) => {
+  const { style, state, log, act } = setup(t)
+  const outfit = [...streetLook, 'orchid']
+  const save = () => style(outfit, 0, { idle: 'Nod', kind: 'raccoon', finish: 'lowpoly', save: 1 })
+  assert.throws(save)
+  log(1, 42)
+  log(2, 41)
+  assert.throws(save)
+  log(3, 40)
+  assert.equal(save().pal.idle, 'Nod')
+  assert.deepEqual(state().outfits[1], outfit)
+  assert.throws(() => style(outfit, 0, { idle: 'Scout' }))
+  assert.throws(() => style([...outfit, 'alpine']))
+  const edited = act({ action: 'delete', id: 'workout-3' })
+  assert.equal(edited.pal.idle, undefined)
+  assert.deepEqual(edited.pal.gear, outfit)
+  log(4, 39)
+  assert.equal(state().pal.idle, 'Nod')
+})

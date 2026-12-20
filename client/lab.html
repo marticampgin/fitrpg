@@ -108,7 +108,7 @@
       gap: 8px;
       font-size: 15px;
     }
-    section:has(#pixel) {
+    section:has(#lowpoly) {
       grid-column: 1 / -1;
     }
     section:has(:is(#pixel, #ink, #lowpoly)) {
@@ -123,6 +123,47 @@
       padding: 10px 12px;
       font-size: 14px;
     }
+  }
+  body:has(#pixel) section {
+    width: 100%;
+    border-radius: 18px;
+    padding: 12px 0 0;
+    background: #392634;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  body:has(#pixel) section canvas {
+    margin: 12px 0 0;
+    background: radial-gradient(ellipse at 48% 58%, #b69479, #745448 54%, #38272b);
+  }
+  body:has(#pixel) button,
+  select {
+    margin: 3px;
+    padding: 9px 13px;
+    font-size: 14px;
+    border: 0;
+    border-radius: 10px;
+    font-weight: 700;
+  }
+  body:has(#pixel) footer > .transport {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .transport input {
+    accent-color: #b6ff59;
+    width: min(36vw, 410px);
+  }
+  output {
+    font: 14px monospace;
+    min-width: 132px;
+  }
+  select {
+    background: #fff3da;
+    color: #211529;
   }
 </style>
 <script type="module" src="/src/lab.js"></script>

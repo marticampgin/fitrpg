@@ -1,0 +1,164 @@
+// Capture real-time materials, skinning, IK and clip playback on a fixed clock.
+// Use alongside npm run dev. ffmpeg must be on PATH for video.
+import { chromium } from 'playwright'
+import path from 'node:path'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import fs from 'node:fs/promises'
+
+const base = process.env.PEPSTEP_URL || 'http://127.0.0.1:5173'
+const folder = process.argv[2]
+if (!folder) throw new Error('Provide an output folder for the street preview.')
+await fs.mkdir(folder, { recursive: true })
+const browser = await chromium.launch(process.env.CHROME ? { channel: 'chrome' } : {})
+try {
+  const p = await browser.newPage()
+  await p.route('**/preview.html', (r) =>
+    r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }),
+  )
+  await p.goto(base + '/preview.html')
+  const duration = await p.evaluate(async () => {
+    const { makeToy } = await import('/src/toy.js')
+    const { loadRiff } = await import('/src/riff.js')
+    const asset = await loadRiff()
+    const { collections } = await import('/src/closet.js')
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = '/src/pep.css'
+    await new Promise((r) => {
+      link.onload = r
+      document.head.append(link)
+    })
+    await document.fonts.load('italic 800 36px "Barlow Condensed"')
+    await document.fonts.load('850 26px "Nunito Variable"')
+    const c = document.createElement('canvas')
+    c.width = 1584
+    c.height = 684
+    const ctx = c.getContext('2d')
+    const views = [9, 10, 11].map((id, i) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 740
+      const gear = collections[id][1]
+      const m = makeToy(canvas, {
+        asset,
+        kind: i === 2 ? 'cat' : 'raccoon',
+        gear,
+        body: { form: ['balanced', 'power', 'slim'][i], amount: 1 },
+        finish: 'lowpoly',
+      })
+      return { canvas, m }
+    })
+    const text = (x, y, msg, font, color) => {
+      ctx.font = font
+      ctx.fillStyle = color
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(msg, x, y)
+    }
+    const bold = 'italic 800 38px "Barlow Condensed"',
+      small = '850 24px "Nunito Variable"'
+    const tracks = [
+      [1.32, 'Nod', 'Scout', 'nuzzle'],
+      [8.6, 'hello', 'flex', 'Sidebeat'],
+      [12.42, 'stretch', 'eat', 'run'],
+      [16.81, 'spin', 'jump', 'hello'],
+    ]
+    const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
+    window.sample = (t, snapshot = false) => {
+      ctx.fillStyle = '#211629'
+      ctx.fillRect(0, 0, c.width, c.height)
+      for (const [i, s] of views.entries()) {
+        const { m, canvas } = s
+        const x = 12 + i * 524
+        const cx = x + 256
+        const g = ctx.createRadialGradient(cx, 385, 0, cx, 383, 451)
+        g.addColorStop(0, ['#ba9479', '#9baf92', '#bf91a2'][i])
+        g.addColorStop(0.64, ['#714e42', '#39575a', '#684466'][i])
+        g.addColorStop(1, ['#36232b', '#1a2636', '#2c223a'][i])
+        ctx.fillStyle = g
+        ctx.beginPath()
+        ctx.roundRect(x, 12, 512, 660, 28)
+        ctx.fill()
+        let move = 'idle',
+          sec = 0
+        for (const track of tracks)
+          if (t >= track[0]) {
+            sec = t - track[0]
+            move = track[i + 1]
+          }
+        const time = snapshot ? [1.59, 2.77, 1.55][i] : 1.59 + t
+        let yaw = [0.353, -0.39, 0.263][i] + 2 * Math.PI * ease((t - 4.1 - i * 0.11) / 4)
+        if (snapshot && i === 1) {
+          move = 'hello'
+          sec = 1.19
+        }
+        if (snapshot && i === 2) {
+          move = 'Scout'
+          sec = 0.82
+        }
+        m.pose(time, move, sec, yaw)
+        ctx.drawImage(canvas, x, 85, 512, 512)
+        text(
+          cx,
+          64,
+          ['RIFF    /    SWITCHBACK', 'RIFF    /    EVERGREEN', 'TUXEDO    /    NIGHT SHIFT'][i],
+          bold,
+          ['#ffca85', '#b0ffcd', '#ffd2de'][i],
+        )
+        text(
+          cx,
+          623,
+          ['Apex shell   ·   Classic', 'Hoodie   ·   Power', 'Bolt tee   ·   Slim'][i],
+          small,
+          '#fff2dc',
+        )
+      }
+      return c.toDataURL(snapshot ? 'image/png' : 'image/jpeg', 0.957).split(',')[1]
+    }
+    return 20
+  })
+  const still = await p.evaluate(() => window.sample(0, true))
+  await fs.writeFile(path.join(folder, 'pepstep-street.png'), Buffer.from(still, 'base64'))
+  if (!process.argv.includes('--still')) {
+    const proc = spawn(
+      'ffmpeg',
+      [
+        '-v',
+        'error',
+        '-y',
+        '-f',
+        'image2pipe',
+        '-framerate',
+        '48',
+        '-vcodec',
+        'mjpeg',
+        '-i',
+        '-',
+        '-c:v',
+        'libx264',
+        '-preset',
+        'veryfast',
+        '-crf',
+        '17',
+        '-threads',
+        '4',
+        '-movflags',
+        '+faststart',
+        '-pix_fmt',
+        'yuv420p',
+        path.join(folder, 'pepstep-street.mp4'),
+      ],
+      { stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true },
+    )
+    const done = once(proc, 'close')
+    for (let f = 0; f < Math.round(48 * duration); f++) {
+      const jpeg = await p.evaluate((t) => window.sample(t), f / 48)
+      if (!proc.stdin.write(Buffer.from(jpeg, 'base64'))) await once(proc.stdin, 'drain')
+    }
+    proc.stdin.end()
+    const [exit] = await done
+    if (exit !== 0) throw new Error('ffmpeg failed')
+  }
+} finally {
+  await browser.close()
+}

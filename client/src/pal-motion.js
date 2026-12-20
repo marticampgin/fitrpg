@@ -1,5 +1,6 @@
 export const durations = {
   hello: 2.08,
+  nuzzle: 1.86,
   jump: 2.55,
   spin: 2.48,
   run: 3.75,
@@ -7,6 +8,9 @@ export const durations = {
   stretch: 4.15,
   rest: 5,
   eat: 2.38,
+  Scout: 2.4,
+  Nod: 65 / 30,
+  Sidebeat: 91 / 30,
 }
 const { sin, cos } = Math
 const clamp = (x) => Math.min(1, Math.max(0, x))
@@ -38,7 +42,17 @@ export function sampleMotion(mode, seconds, duration = durations[mode] || 3) {
   const u = t / duration
   const airborne = arc((u - 0.223) / 0.534)
   return {
-    ease,
+    ease: ease - active('nuzzle'),
+    nuzzle: active('nuzzle'),
+    purr: active('nuzzle') * Math.sin(t * 7.9 - 1.6),
+    Scout: active('Scout'),
+    Nod: active('Nod'),
+    Sidebeat: active('Sidebeat'),
+    ScoutTime: active('Scout') * u,
+    NodTime: active('Nod') * u,
+    SidebeatTime: active('Sidebeat') * u,
+    saluteReach: active('Nod') * (1 - smooth((t - 0.86) / 0.73)),
+    beat: active('Sidebeat') * sin(t * 3 * Math.PI),
     run,
     hello,
     eat,
@@ -47,7 +61,7 @@ export function sampleMotion(mode, seconds, duration = durations[mode] || 3) {
     jump,
     nap,
     // Level the deck before sitting down, stand up before lifting the nose.
-    board: mode === 'rest' ? smooth(edge / 0.51) : jump + stretch + run,
+    board: mode === 'rest' ? smooth(edge / 0.51) : jump + stretch + run + active('Sidebeat'),
     sit: mode === 'rest' ? smooth((edge - 0.176) / 0.71) : 0,
     turn: mode === 'spin' ? smooth((u - 0.236) / 0.528) : 0,
     spring: jump * airborne,
@@ -74,7 +88,7 @@ export function playback() {
     const seconds = reduced ? (kind === 'jump' ? 1.18 : 0.65) : elapsed
     const frame = sampleMotion(kind, seconds, duration)
     if (current !== action) {
-      previous = last?.ease > 0 ? last : null
+      previous = last?.ease > 0 || last?.nuzzle > 0 ? last : null
       current = action
     }
     if (reduced || !action || elapsed >= 0.51) previous = null

@@ -1,34 +1,47 @@
-import { durations, playback } from './pal-motion.js'
+import { loadRiff } from './riff.js'
+import { durations, playback, sampleMotion } from './pal-motion.js'
 import { pixelGrid } from './ink.js'
 import { makeToy } from './toy.js'
 import { drawFlat } from './flat.js'
-import { starter } from './closet.js'
+import { collections } from './closet.js'
 import { WebGLRenderer } from 'three'
 
 const early = new URLSearchParams(location.search).has('early')
 if (!early) {
   const views = []
-  let yaw = 0.166,
+  let yaw = 0.253,
     pan,
     action = null,
     form = 'balanced',
-    wings = false
+    wings = false,
+    index = 9,
+    compare = 'Outfits',
+    species = 'Raccoon',
+    zoom = false,
+    asset,
+    clock = 1.59,
+    previous = 0
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  let paused = reduce.matches
   const box = document.createElement('header')
-  box.innerHTML = '<h1>Riff / Motion studio</h1><p>Drag any model to turn all three. Tap to jump.</p>'
+  box.innerHTML =
+    '<h1>Riff / Motion studio</h1><p>Drag to turn all views · Tap to jump · Scrub to inspect the joints</p>'
   document.body.append(box)
   for (const [id, title] of [
+    ['lowpoly', 'Street 3D'],
     ['pixel', 'Pixel arcade'],
     ['ink', 'Comic ink'],
-    ['lowpoly', 'Low-poly 3D'],
   ]) {
     const section = document.createElement('section')
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = id === 'pixel' ? pixelGrid(true) : 720
     canvas.id = id
-    section.append(title, canvas)
+    const caption = document.createElement('span')
+    caption.textContent = title
+    section.append(caption, canvas)
     document.body.append(section)
     const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true })
-    views.push({ renderer, canvas })
+    views.push({ renderer, canvas, caption, title })
     canvas.onpointerdown = (e) => {
       pan = { x: e.clientX, yaw }
       canvas.setPointerCapture(e.pointerId)
@@ -45,23 +58,46 @@ if (!early) {
     }
   }
   function rebuild() {
-    for (const v of views) {
+    if (!asset) return
+    for (const [i, v] of views.entries()) {
       v.toy?.dispose()
+      const [label, gear] =
+        collections[
+          compare === 'Outfits'
+            ? i === 0
+              ? index
+              : [9, 10, 11].filter((n) => n !== index)[i - 1]
+            : index
+        ]
+      const finish = compare === 'Finishes' ? v.canvas.id : 'lowpoly'
+      v.caption.textContent =
+        compare === 'Finishes' ? v.title : compare === 'Angles' ? ['Hero', 'Profile', 'Back'][i] : label
+      const size = finish === 'pixel' ? pixelGrid(true) : 720
+      v.renderer.setSize(size, size, false)
+      v.canvas.style.imageRendering = finish === 'pixel' ? 'pixelated' : 'auto'
       v.toy = makeToy(
         v.canvas,
         {
-          kind: 'raccoon',
-          gear: wings ? [...starter, 'wings'] : starter,
-          finish: v.canvas.id,
+          asset,
+          kind: species === 'Raccoon' ? 'raccoon' : 'cat',
+          gear: wings ? [...gear, 'wings'] : gear,
+          finish,
           body: { form, amount: 1 },
         },
         v.renderer,
       )
+      if (zoom) {
+        const { camera } = v.toy
+        camera.zoom = 1.9
+        camera.translateY(1.02)
+        camera.updateProjectionMatrix()
+      }
     }
   }
-  const sample = playback()
+  let sample = playback()
   function play(kind) {
-    action = { kind, at: performance.now() }
+    action = { kind, at: clock * 1000 }
+    if (paused) seek(0.4)
   }
   function controls(labels, choose, parent) {
     const block = document.createElement('div')
@@ -76,7 +112,81 @@ if (!early) {
   }
   const tools = document.createElement('footer')
   document.body.append(tools)
-  controls(Object.keys(durations), play, tools)
+  const bar = document.createElement('div')
+  bar.className = 'transport'
+  const toggle = document.createElement('button')
+  toggle.textContent = paused ? 'Play' : 'Pause'
+  function pause(state) {
+    paused = state
+    toggle.textContent = paused ? 'Play' : 'Pause'
+  }
+  toggle.onclick = () => pause(!paused)
+  const slider = document.createElement('input')
+  slider.type = 'range'
+  slider.min = '0'
+  slider.max = '1'
+  slider.step = '0.001'
+  slider.setAttribute('aria-label', 'Motion timeline')
+  const time = document.createElement('output')
+  function seek(t) {
+    pause(true)
+    sample = playback()
+    const sec = t * (durations[action?.kind] || 4)
+    if (action) action.at = 1590
+    clock = 1.59 + sec
+  }
+  slider.oninput = () => seek(+slider.value)
+  const looks = document.createElement('select')
+  looks.setAttribute('aria-label', 'Outfit')
+  for (const [i, [name]] of collections.entries()) looks.add(new Option(name, i))
+  looks.value = index
+  looks.onchange = () => {
+    index = +looks.value
+    rebuild()
+  }
+  bar.append(toggle, slider, time, looks)
+  tools.append(bar)
+  const kinds = controls(
+    ['Raccoon', 'Cat'],
+    (name, b) => {
+      kinds.querySelector('[aria-pressed]')?.removeAttribute('aria-pressed')
+      b.setAttribute('aria-pressed', 'true')
+      species = name
+      rebuild()
+    },
+    tools,
+  )
+  kinds.firstChild.setAttribute('aria-pressed', 'true')
+  const modes = controls(
+    ['Outfits', 'Angles', 'Finishes'],
+    (name, b) => {
+      modes.querySelector('[aria-pressed]')?.removeAttribute('aria-pressed')
+      b.setAttribute('aria-pressed', 'true')
+      compare = name
+      rebuild()
+    },
+    tools,
+  )
+  modes.firstChild.setAttribute('aria-pressed', 'true')
+  controls(
+    ['Front', 'Side', 'Back', 'Face'],
+    (name, b) => {
+      if (name === 'Face') {
+        zoom = !zoom
+        b.setAttribute('aria-pressed', String(zoom))
+        rebuild()
+      } else yaw = { Front: 0, Side: Math.PI / 2, Back: Math.PI }[name]
+    },
+    tools,
+  )
+  controls(
+    ['idle', ...Object.keys(durations)],
+    (kind) => {
+      if (kind === 'idle') action = null
+      else play(kind)
+    },
+    tools,
+  )
   const builds = controls(
     ['balanced', 'slim', 'power', 'agile'],
     (name, b) => {
@@ -97,18 +207,31 @@ if (!early) {
     },
     tools,
   )
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   function tick(t) {
+    if (previous && !paused) clock += Math.min(0.08, (t - previous) / 1000)
+    previous = t
     const mode = action?.kind || 'idle'
-    const duration = durations[mode] || 3
-    const sec = action ? Math.max(0, (t - action.at) / 1000) : 0
-    const frame = sample(action, t, reduce.matches)
-    for (const v of views) v.toy.pose(reduce.matches ? 1 : t / 1000, mode, sec, yaw, duration, frame)
-    if (!reduce.matches && sec >= duration) action = null
+    const duration = durations[mode] || 4
+    const sec = action ? Math.max(0, clock - action.at / 1000) : (clock - 1.59) % duration
+    const frame = paused ? sampleMotion(mode, sec, duration) : sample(action, clock * 1000)
+    for (const [i, v] of views.entries()) {
+      const angle = yaw + (compare === 'Angles' ? (i * Math.PI) / 2 : 0)
+      v.toy.pose(clock, mode, sec, angle, duration, frame)
+    }
+    slider.value = sec / duration
+    time.value = mode + ' · ' + sec.toFixed(2) + ' s'
+    if (action && !paused && sec >= duration) action = null
     requestAnimationFrame(tick)
   }
-  rebuild()
-  requestAnimationFrame(tick)
+  loadRiff()
+    .then((result) => {
+      asset = result
+      rebuild()
+      requestAnimationFrame(tick)
+    })
+    .catch((err) => {
+      box.querySelector('p').textContent = 'Riff could not load. ' + err.message
+    })
 } else
   for (const [id, title] of [
     ['retro', 'Street arcade'],

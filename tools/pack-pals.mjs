@@ -14,21 +14,26 @@ try {
   await fs.mkdir('client/public/pals', { recursive: true })
   const snaps = await p.evaluate(async () => {
     const { makeToy } = await import('/src/toy.js')
-    const { species, starter, goods, mix, collections } = await import('/src/closet.js')
+    const { species, streetLook, starter, goods, mix, collections } = await import('/src/closet.js')
+    const asset = await (await import('/src/riff.js')).loadRiff()
     const details = {
-      shirt: ['torso', 'sleeve'],
-      pants: ['trouser'],
-      feet: ['left-shoe'],
+      shirt: ['Windbreaker', 'Shirt', 'Hood', 'Sleeves'],
+      pants: ['Cargos', 'Pockets'],
+      feet: ['Runners'],
     }
     const c = document.createElement('canvas')
     c.width = c.height = 704
     const pics = {}
     const groups = [
-      ...Object.keys(species).map((kind) => [kind, kind, starter]),
-      ...goods.filter((g) => g.section < 3).map((g) => [g.id, 'raccoon', mix(starter, [g.id])]),
+      ...Object.keys(species).map((kind) => [
+        kind,
+        kind,
+        ['raccoon', 'cat'].includes(kind) ? streetLook : starter,
+      ]),
+      ...goods.filter((g) => g.section < 3).map((g) => [g.id, 'raccoon', mix(streetLook, [g.id])]),
       ...collections.map(([, gear], i) => [
         'set' + i,
-        ['raccoon', 'frog', 'shark', 'ghost', 'pup', 'raccoon', 'tiger', 'wolf', 'cat'][i],
+        ['raccoon', 'frog', 'shark', 'ghost', 'pup', 'raccoon', 'tiger', 'wolf', 'cat'][i] || 'raccoon',
         gear,
       ]),
     ]
@@ -37,8 +42,9 @@ try {
       const targets = details[slot]
       const m = makeToy(c, {
         kind,
+        asset,
         gear: targets ? gear.filter((id) => id !== 'deck') : gear,
-        finish: 'pixel',
+        finish: ['raccoon', 'cat'].includes(kind) ? 'lowpoly' : 'pixel',
       })
       const yaw = slot === 'feet' ? 1.45 : id === 'wings' ? 2.96 : 0.166
       m.pose(1.59, 'idle', 0, yaw)
@@ -64,8 +70,8 @@ try {
           }
           const v = node.geometry.attributes.position
           for (let i = 0; i < v.count; i++) {
-            point
-              .fromBufferAttribute(v, i)
+            node
+              .getVertexPosition(i, point)
               .applyMatrix4(node.matrixWorld)
               .applyMatrix4(camera.matrixWorldInverse)
             min.min(point)

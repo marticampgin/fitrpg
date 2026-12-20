@@ -11,8 +11,18 @@ export const species = {
   pup: 'Puppy',
   ghost: 'Spook',
 }
+export const hasStreetRig = (kind) => kind === 'raccoon' || kind === 'cat'
 export const isSkater = (kind) => ['raccoon', 'tiger', 'wolf', 'cat'].includes(kind)
 export const starter = ['plaza', 'lime', 'flip', 'skate', 'deck']
+export const streetLook = ['loft', 'apex', 'loose', 'peak', 'runner']
+export const signatures = [
+  { key: 'Nod', label: 'Salute' },
+  { key: 'Scout', label: 'Lookout' },
+  { key: 'Sidebeat', label: 'Sidebeat' },
+]
+export function learned(attrs) {
+  return signatures.filter((_, i) => attrs[i] >= 3).map((s) => s.key)
+}
 export const tricks = ['flex', 'run', 'stretch']
 export const trainingKits = [
   ['Heavy hitter', ['plaza', 'flip', 'deck', 'blaze', 'pit', 'ignition']],
@@ -27,9 +37,20 @@ export const collections = [
   ['Rodeo', ['court', 'west', 'lilac', 'jam', 'sunrays', 'hearts']],
   ['Off duty', ['plaza', 'deck', 'flip', 'hood', 'denim', 'gum']],
   ...trainingKits,
+  ['Switchback', streetLook],
+  ['Evergreen', ['loft', 'hood', 'peak', 'loose', 'runner', 'alpine']],
+  ['Night shift', ['city', 'turq', 'denim', 'sneaks', 'phones', 'orchid']],
 ]
 export const sections = ['Sets', 'Outfits', 'Extras', 'Places', 'Effects']
 export const goods = [
+  ['loft', 'Photo studio', 'place'],
+  ['apex', 'Apex shell', 'shirt'],
+  ['loose', 'Stack cargos', 'pants'],
+  ['runner', 'Summit 90', 'feet'],
+  ['peak', 'Ridge cap', 'hat'],
+  ['alpine', 'Pine', 'dye'],
+  ['orchid', 'Orchid', 'dye'],
+  ['cobalt', 'Cobalt', 'dye'],
   ['lime', 'Speed zip', 'shirt'],
   ['flip', 'Snapback', 'hat'],
   ['skate', 'High tops', 'feet'],
@@ -83,13 +104,16 @@ export const goods = [
   price,
   track,
   need,
-  section: ['shirt', 'pants', 'feet'].includes(slot)
-    ? 1
-    : slot === 'fx'
-      ? 4
-      : ['place', 'sky'].includes(slot)
-        ? 3
-        : 2,
+  section:
+    slot === 'dye'
+      ? 6
+      : ['shirt', 'pants', 'feet'].includes(slot)
+        ? 1
+        : slot === 'fx'
+          ? 4
+          : ['place', 'sky'].includes(slot)
+            ? 3
+            : 2,
 }))
 // The shop, workout recap and growth timeline use the same unlock schedule.
 export const gates = [1, ...new Set(goods.filter((g) => g.need).map((g) => g.need))].sort(
@@ -125,10 +149,11 @@ export function palProfile(u, p, mood) {
   const pal = u.pal || {}
   return {
     body: buildFor(pal.build || 'auto', mood),
-    finish: pal.finish || 'pixel',
+    finish: pal.finish || (pal.gear ? 'pixel' : 'lowpoly'),
+    ...(learned(p.attributes).includes(pal.idle) ? { idle: pal.idle } : {}),
     name: pal.name || 'Riff',
     kind: pal.kind || 'raccoon',
-    gear: (pal.gear || starter).filter((id) => owned(good(id), pal.closet || [], p.attributes)),
+    gear: (pal.gear || streetLook).filter((id) => owned(good(id), pal.closet || [], p.attributes)),
   }
 }
 export function snacks(u, p) {

@@ -171,3 +171,73 @@ test('Interruptions preserve the displayed pose and reduced motion holds the req
     }
   }
 })
+
+test('Riff GLB shares mesh data but keeps expressions, wardrobe, actions and bones local', async (t) => {
+  stubShadowCanvas(t)
+  const { readFile } = await import('node:fs/promises')
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js')
+  const { streetLook } = await import('../client/src/closet.js')
+  const raw = await readFile(new URL('../client/public/models/riff.glb', import.meta.url))
+  const asset = await new GLTFLoader().parseAsync(
+    raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length),
+    '',
+  )
+  for (const name of ['Nod', 'Scout', 'Sidebeat']) {
+    const clip = asset.animations.find((c) => c.name === name)
+    assert.ok(clip.tracks.some((t) => t.name === 'Skull.quaternion'))
+    assert.ok(Math.abs(clip.duration - durations[name]) < 0.001)
+  }
+  const renderer = {
+    render(scene, camera) {
+      camera.updateMatrixWorld(true)
+      scene.updateMatrixWorld(true)
+    },
+  }
+  const create = (gear) => makeToy(null, { kind: 'raccoon', asset, gear, finish: 'lowpoly' }, renderer)
+  const a = create(streetLook),
+    b = create(['loft', 'alpine', 'hood'])
+  t.after(() => {
+    a.dispose()
+    b.dispose()
+  })
+  const get = (toy, name) => toy.scene.getObjectByName(name)
+  assert.ok(get(a, 'Windbreaker').visible && !get(b, 'Windbreaker').visible)
+  assert.ok(get(b, 'Hood').visible && !get(a, 'Hood').visible)
+  assert.ok(get(b, 'Paws').visible && !get(a, 'Paws').visible)
+  assert.equal(get(a, 'Sleeves').children[0].geometry, get(b, 'Sleeves').children[0].geometry)
+  const color = (toy) =>
+    get(toy, 'Sleeves')
+      .children.find((o) => o.material.name === 'Shell')
+      .material.color.getHex()
+  assert.notEqual(color(a), color(b))
+  b.pose(1.59)
+  const first = get(b, 'Skull').matrixWorld.clone()
+  a.pose(1.59, 'hello', 1.22)
+  assert.ok(get(a, 'Laugh').visible && !get(a, 'Smile').visible)
+  assert.ok(!get(b, 'Laugh').visible && get(b, 'Smile').visible)
+  for (const [name, duration] of Object.entries(durations)) {
+    for (let i = 0; i < 17; i++) {
+      const time = (duration * i) / 16
+      a.pose(1.59 + time, name, time, time)
+      a.scene.traverseVisible((node) => {
+        if (node.isBone)
+          assert.ok(node.matrixWorld.elements.every(Number.isFinite), name + ' ' + node.name)
+      })
+      for (const [side, label] of [
+        ['L', 'left'],
+        ['R', 'right'],
+      ]) {
+        for (const [bone, target] of [
+          ['Foot', 'shoe'],
+          ['Paw', 'wrist'],
+        ]) {
+          const at = get(a, bone + side).getWorldPosition(new Vector3())
+          assert.ok(at.distanceTo(get(a, label + '-' + target).getWorldPosition(new Vector3())) < 1e-5)
+        }
+      }
+    }
+  }
+  assert.ok(get(b, 'Skull').matrixWorld.equals(first))
+  a.pose(1.59)
+  assert.ok(get(a, 'Skull').matrixWorld.equals(first))
+})

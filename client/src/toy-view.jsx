@@ -2,8 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WebGLRenderer } from 'three'
 import { durations, playback } from './pal-motion'
 import { pixelGrid } from './ink'
+import { loadRiff } from './riff'
 import { makeToy } from './toy'
-import { good, starter, isSkater } from './closet'
+import { good, streetLook as starter, hasStreetRig, isSkater } from './closet'
 import { Heart, Star, Snowflake, Sparkle, Flower } from 'lucide-react'
 
 const particles = { hearts: Heart, stars: Star, petals: Flower, flurry: Snowflake, glitter: Sparkle }
@@ -44,7 +45,7 @@ export function Scape({ gear = starter, children, className = '' }) {
     </div>
   )
 }
-const homeAngle = 0.166
+const homeAngle = 0.253
 function faceFront(yaw) {
   const turn = 2 * Math.PI
   return homeAngle + Math.round((yaw - homeAngle) / turn) * turn
@@ -68,6 +69,24 @@ export function Toy({
   const [sample] = useState(playback)
   const [fallback, fail] = useState(false)
   const look = pal || { kind: 'raccoon', name: 'Riff', gear: starter }
+  const [asset, setAsset] = useState()
+  const street = hasStreetRig(look.kind)
+  const pending = street && asset === undefined && !fallback
+  useEffect(() => {
+    if (!pending) return
+    let alive = true
+    loadRiff().then(
+      (result) => {
+        if (alive) setAsset(result)
+      },
+      () => {
+        if (alive) setAsset(null)
+      },
+    )
+    return () => {
+      alive = false
+    }
+  }, [pending])
   const key =
     look.body?.form +
     ':' +
@@ -77,7 +96,8 @@ export function Toy({
     '/' +
     look.finish +
     '/' +
-    look.gear.join('.')
+    look.gear.join('.') +
+    (street && asset ? '/street' : '')
   useLayoutEffect(() => {
     const c = ref.current
     const context = c.getContext('webgl2', {
@@ -119,14 +139,14 @@ export function Toy({
     return () => ro.disconnect()
   }, [look.kind, look.finish])
   useLayoutEffect(() => {
-    if (!renderer.current) return
-    const toy = makeToy(ref.current, look, renderer.current)
+    if (!renderer.current || pending) return
+    const toy = makeToy(ref.current, { ...look, asset }, renderer.current)
     model.current = toy
     return () => {
       toy.dispose()
       model.current = null
     }
-  }, [key])
+  }, [key, pending])
   useLayoutEffect(() => {
     if (!action) return
     anim.current = action
@@ -135,6 +155,8 @@ export function Toy({
   useEffect(() => {
     if (!model.current) return
     const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+    const routine =
+      street && asset ? [habit, 'rest', 'hello', habit, 'nuzzle'] : [habit, 'hello', 'rest']
     let id,
       last = 0,
       hidden = false,
@@ -156,8 +178,8 @@ export function Toy({
         last = now
         if (now > next && !pan.current && !passive && !paused && !still) {
           if (!anim.current && Math.abs(Math.sin(a.target / 2)) < 0.24)
-            anim.current = move([habit, 'hello', 'rest'][count++ % 3])
-          next = now + 13900
+            anim.current = move(routine[count++ % routine.length])
+          next = now + 11000 + 5200 * Math.random()
         }
         const ac = anim.current
         const elapsed = ac ? (now - ac.at) / 1000 : 0
@@ -192,11 +214,12 @@ export function Toy({
       document.removeEventListener('visibilitychange', wake)
       reduce.removeEventListener('change', wake)
     }
-  }, [key, paused, passive, habit, action, sample])
+  }, [key, pending, paused, passive, habit, action, sample])
   const redraw = () => ref.current.dispatchEvent(new Event('redraw'))
-  function greet() {
+  function greet(zone) {
     const cycle = habit === 'hello' ? ['hello', 'jump', 'rest'] : ['hello', habit, 'jump', 'rest']
-    anim.current = move(cycle[touch.current++ % cycle.length])
+    const reaction = street && asset && (zone < 0.37 ? 'nuzzle' : zone > 0.78 ? 'jump' : null)
+    anim.current = move(reaction || cycle[touch.current++ % cycle.length])
     angle.current.target = faceFront(angle.current.target)
     redraw()
   }
@@ -220,8 +243,11 @@ export function Toy({
               redraw()
             }
           },
-          onPointerUp: () => {
-            if (pan.current && !pan.current.moved) greet()
+          onPointerUp: (e) => {
+            if (pan.current && !pan.current.moved) {
+              const box = e.currentTarget.getBoundingClientRect()
+              greet((e.clientY - box.top) / box.height)
+            }
             pan.current = null
           },
           onPointerCancel: () => {
@@ -245,11 +271,12 @@ export function Toy({
     <div
       className="petModel"
       data-kind={look.kind}
+      data-rig={pending ? 'loading' : street && asset ? 'street' : 'classic'}
       data-build={look.body?.form}
       data-finish={look.finish}
     >
       <canvas ref={ref} {...props} hidden={fallback} />
-      {fallback && <img src={'/pals/' + look.kind + '.webp'} alt={look.name} />}
+      {(fallback || pending) && <img src={'/pals/' + look.kind + '.webp'} alt={look.name} />}
     </div>
   )
 }
