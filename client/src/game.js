@@ -27,6 +27,7 @@ export const catalog = [
   ['Cycling', 2, 'Legs', 'Glutes', 'bike ride|cycling|cycled|biking|rode', 'distance', 'Bike'],
   ['Swim', 2, 'Back', 'Shoulders', 'swim(?:ming)?|swam', 'distance', 'Pool'],
   ['Jumping jacks', 2, 'Legs', 'Shoulders', 'jumping jacks?', 'time'],
+  ['Boxing', 2, 'Arms', 'Shoulders', '(?:shadow ?)?boxing', 'time'],
   ['Yoga', 3, 'Core', 'Back', 'yoga', 'time'],
   ['Hip stretch', 3, 'Glutes', 'Legs', 'hip stretch(?:es)?', 'time'],
   ['Stretching', 3, 'Legs', 'Back', 'stretch(?:ing|es)?', 'time'],

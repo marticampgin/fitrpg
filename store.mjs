@@ -1,6 +1,8 @@
+import { roomIds, roomIn, badges, cheers } from './client/src/places.js'
 import { appearance, formFor, rankFor, paths } from './client/src/evolution.js'
 import {
   builds,
+  buildFor,
   palProfile,
   learned,
   goods,
@@ -152,6 +154,30 @@ function makeUser(handle, zone, demo = false) {
   }
   return u
 }
+// Each player has seven local dates beginning when both have agreed.
+// Only capped counts leave the server. No workout IDs or peer dates are sent.
+function duo(u, v) {
+  const starts = u.duos?.[v.id]
+  if (!starts || !v.duos?.[u.id]) return null
+  const days = (user, from) =>
+    Math.min(
+      3,
+      new Set(user.workouts.filter((w) => w.date >= from && w.date < shift(from, 7)).map((w) => w.date))
+        .size,
+    )
+  const mine = days(u, starts.mine),
+    theirs = days(v, starts.theirs)
+  const complete = mine === 3 && theirs === 3
+  const until = shift(starts.mine, 6)
+  return {
+    mine,
+    theirs,
+    until,
+    complete,
+    expired: day(u.zone) > until && day(v.zone) > shift(starts.theirs, 6),
+  }
+}
+
 function notice(u, from, type, text = '', extra = {}) {
   u.inbox = [
     { id: randomUUID(), from: from.id, name: from.name, type, text, time: Date.now(), ...extra },
@@ -220,7 +246,24 @@ export function createStore(path) {
       let { id, name, avatar, gear, hair, skin, status, handle, title, dyes, crests } = member
       let p = progression(member, stats)
       const look = appearance(p, member.look)
+      const self = member.id === u.id
+      const friend = !self && u.friends.includes(id) && member.friends.includes(u.id)
+      const home = member.pal?.home || roomIn(member.pal?.gear) || 'den'
+      const medals = badges(p, member.duoWon ? 1 : 0)
+      const pal = palProfile(member, p)
+      const visiting = friend && member.pal?.openRoom
+      if (!self && !visiting && roomIn(pal.gear))
+        pal.gear = pal.gear.map((id) => (roomIds.includes(id) ? 'loft' : id))
       return {
+        ...(self
+          ? { home, medals, openRoom: !!member.pal?.openRoom }
+          : friend
+            ? {
+                duo: duo(u, member),
+                invited: member.inbox.some((n) => n.from === u.id && n.type === 'challenge'),
+                ...(visiting ? { home, medals: medals.filter((m) => m.earned).map((m) => m.key) } : {}),
+              }
+            : {}),
         id,
         name,
         avatar,
@@ -237,7 +280,7 @@ export function createStore(path) {
         level: p.level,
         titles: p.titles,
         focus: look.rank ? paths[look.track] : p.focus,
-        pal: palProfile(member, p),
+        pal,
         shared: member.workouts
           .filter((w) => w.shared)
           .sort((a, b) => b.date.localeCompare(a.date))
@@ -254,8 +297,18 @@ export function createStore(path) {
         ...['Lysa', 'Borin', 'Elen'].map((name, i) => ({
           name,
           id: 'guide' + i,
+          home: ['garden', 'roof', 'station'][i],
+          medals: ['first', 'power', 'road', 'spring'].slice(0, 2 + i),
           pal: {
-            kind: ['cat', 'raccoon', 'cat'][i],
+            kind: ['fox', 'wolf', 'monkey'][i],
+            body: buildFor(
+              'auto',
+              [
+                [9, 66, 21],
+                [114, 14, 24],
+                [9, 39, 92],
+              ][i],
+            ),
             finish: 'lowpoly',
             name: ['Lily', 'Fin', 'Boo'][i],
             gear: [
@@ -379,6 +432,14 @@ export function createStore(path) {
         u.workouts = [w, ...u.workouts.filter((w) => w.id !== id)]
         break
       }
+      case 'room': {
+        current()
+        const home = choose(b.home, roomIds)
+        assert(typeof b.openRoom === 'boolean', 'Choose who can visit.')
+        const gear = [home, ...(u.pal?.gear || s.pal.gear).filter((id) => good(id)?.slot !== 'place')]
+        u.pal = { ...u.pal, gear, home, openRoom: b.openRoom, finish: s.pal.finish }
+        break
+      }
       case 'style': {
         current()
         const { gear, kind, name, save } = b
@@ -398,12 +459,16 @@ export function createStore(path) {
         u.pal = {
           ...u.pal,
           build: choose(b.build ?? 'auto', Object.keys(builds)),
-          idle: choose(b.idle ?? s.pal.idle ?? 'auto', ['auto', ...learned(s.progress.attributes)]),
+          idle: choose(b.idle ?? s.pal.idle ?? 'auto', [
+            'auto',
+            ...learned(s.progress.attributes, u.workouts),
+          ]),
           finish: choose(b.finish ?? s.pal.finish, ['lowpoly', 'pixel', 'ink']),
           closet,
           outfits,
           name: string(name, 14),
           kind: choose(kind, Object.keys(species)),
+          ...(roomIn(gear) ? { home: roomIn(gear) } : {}),
           gear,
         }
         break
@@ -554,10 +619,64 @@ export function createStore(path) {
         save(v)
         break
       }
+      case 'cheer':
+      case 'challenge':
+      case 'pair': {
+        const v = target()
+        assert(
+          u.friends.includes(v.id) && v.friends.includes(u.id),
+          'Add each other as friends first.',
+          403,
+        )
+        if (b.action === 'cheer') {
+          const key = choose(b.move, Object.keys(cheers))
+          assert(
+            !v.inbox.some((n) => n.from === u.id && n.type === 'cheer' && Date.now() - n.time < 60000),
+            'Just sent a cheer. Try again in a minute.',
+          )
+          notice(v, u, 'cheer', cheers[key], { move: key })
+        } else {
+          const previous = duo(u, v)
+          assert(!previous || previous.expired, 'You already have a duo challenge together.')
+          if (b.action === 'challenge') {
+            assert(
+              !v.inbox.some((n) => n.type === 'challenge' && n.from === u.id),
+              'Your invitation is pending.',
+            )
+            assert(
+              !u.inbox.some((n) => n.type === 'challenge' && n.from === v.id),
+              'Accept their invitation under Notifications.',
+            )
+            notice(v, u, 'challenge')
+          } else {
+            assert(
+              u.inbox.some((n) => n.from === v.id && n.type === 'challenge'),
+              'Invitation unavailable.',
+            )
+            const me = day(u.zone),
+              them = day(v.zone)
+            ;(u.duos ??= {})[v.id] = { mine: me, theirs: them }
+            ;(v.duos ??= {})[u.id] = { mine: them, theirs: me }
+            u.inbox = u.inbox.filter((n) => n.from !== v.id || n.type !== 'challenge')
+            notice(v, u, 'paired')
+          }
+        }
+        save(v)
+        break
+      }
       case 'removeFriend': {
         const v = target()
         u.friends = u.friends.filter((id) => id !== v.id)
         v.friends = v.friends.filter((id) => id !== u.id)
+        for (const [member, other] of [
+          [u, v],
+          [v, u],
+        ]) {
+          if (member.duos) delete member.duos[other.id]
+          member.inbox = member.inbox.filter(
+            (n) => n.from !== other.id || !['challenge', 'paired', 'cheer'].includes(n.type),
+          )
+        }
         save(v)
         break
       }
@@ -646,6 +765,19 @@ export function createStore(path) {
         break
       default:
         assert(false)
+    }
+    if (['log', 'edit'].includes(b.action) && u.duos) {
+      for (const id of Object.keys(u.duos)) {
+        if (!u.friends.includes(id)) continue
+        const v = get(id)
+        if (duo(u, v)?.complete) {
+          u.duoWon = true
+          if (!v.duoWon) {
+            v.duoWon = true
+            save(v)
+          }
+        }
+      }
     }
     u.revision++
     save(u)

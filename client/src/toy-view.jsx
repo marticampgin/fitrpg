@@ -1,5 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WebGLRenderer } from 'three'
+import { rooms } from './places.js'
+import { RoomView } from './room-view'
+import { personality } from './identity.js'
 import { durations, playback, stillTime } from './pal-motion'
 import { pixelGrid } from './ink'
 import { loadSkins, modelKey, cachedSkins } from './skins'
@@ -9,11 +12,12 @@ import { good, streetLook as starter, hasStreetRig, isSkater } from './closet'
 import { Heart, Star, Snowflake, Sparkle, Flower } from 'lucide-react'
 
 const particles = { hearts: Heart, stars: Star, petals: Flower, flurry: Snowflake, glitter: Sparkle }
-export function Scape({ gear = starter, children, className = '' }) {
+export function Scape({ gear = starter, children, className = '', trophies = 0 }) {
   const place = gear.find((id) => good(id)?.slot === 'place') || 'park'
   const fx = gear.filter((id) => good(id)?.slot === 'fx')
   return (
     <div className={'scape ' + place + ' ' + className} data-place={place}>
+      {rooms[place] && <RoomView key={place + '-' + trophies} place={place} trophies={trophies} />}
       <div
         className={
           'weather ' + (gear.includes('dusk') ? 'dusk' : gear.includes('sunrays') ? 'sunrays' : '')
@@ -197,13 +201,16 @@ export function Toy({
   useEffect(() => {
     if (!model.current) return
     const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+    const signature = personality(look.kind)
     const routine =
-      street && asset ? [habit, 'rest', 'hello', habit, 'nuzzle'] : [habit, 'hello', 'rest']
+      street && asset
+        ? [signature.key, habit, 'nuzzle', signature.key, 'rest', habit, 'hello']
+        : [habit, 'hello', 'rest']
     let id,
       last = 0,
       dirty = true,
       hidden = false,
-      next = performance.now() + 8500,
+      next = performance.now() + 6800 / signature.tempo,
       count = 0
     const view = new IntersectionObserver((entries) => {
       hidden = !entries[0].isIntersecting
@@ -223,7 +230,7 @@ export function Toy({
         if (now > next && !pan.current && !passive && !paused && !still) {
           if (!anim.current && Math.abs(Math.sin(a.target / 2)) < 0.24)
             anim.current = move(routine[count++ % routine.length])
-          next = now + 11000 + 5200 * Math.random()
+          next = now + (11400 + 6200 * Math.random()) / signature.tempo
         }
         const ac = anim.current
         const elapsed = ac ? (now - ac.at) / 1000 : 0
@@ -248,6 +255,19 @@ export function Toy({
       if (id == null) id = requestAnimationFrame(tick)
     }
     const canvas = ref.current
+    const compose = () => {
+      const toy = model.current
+      if (!toy) return
+      const size = canvas.width
+      if (look.finish !== 'pixel' && size < 1152) toy.renderer.setSize(1152, 1152, false)
+      toy.redraw()
+      queueMicrotask(() => {
+        if (model.current !== toy) return
+        if (canvas.width !== size) toy.renderer.setSize(size, size, false)
+        wake()
+      })
+    }
+    canvas.addEventListener('compose', compose)
     canvas.addEventListener('redraw', wake)
     document.addEventListener('visibilitychange', wake)
     reduce.addEventListener('change', wake)
@@ -255,6 +275,7 @@ export function Toy({
     return () => {
       cancelAnimationFrame(id)
       view.disconnect()
+      canvas.removeEventListener('compose', compose)
       canvas.removeEventListener('redraw', wake)
       document.removeEventListener('visibilitychange', wake)
       reduce.removeEventListener('change', wake)
@@ -262,7 +283,7 @@ export function Toy({
   }, [key, pending, paused, passive, habit, action, sample])
   const redraw = () => ref.current.dispatchEvent(new Event('redraw'))
   function greet(zone) {
-    const cycle = habit === 'hello' ? ['hello', 'jump', 'rest'] : ['hello', habit, 'jump', 'rest']
+    const cycle = ['hello', personality(look.kind).key, habit, 'jump', 'rest']
     const reaction = street && asset && (zone < 0.37 ? 'nuzzle' : zone > 0.78 ? 'jump' : null)
     anim.current = move(reaction || cycle[touch.current++ % cycle.length])
     angle.current.target = faceFront(angle.current.target)

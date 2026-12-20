@@ -1,11 +1,16 @@
 import { loadRiff } from './riff.js'
-import { durations, playback, sampleMotion } from './pal-motion.js'
+import { forecasts } from './forecast.js'
+import { entry } from './game.js'
+import { projectFocus, trainingFocus } from './physique.js'
+import { personalities, runway, skills } from './identity.js'
+import { durations, playback, sampleMotion, stillTime } from './pal-motion.js'
 import { pixelGrid } from './ink.js'
 import { makeToy } from './toy.js'
 import {
   collections,
   featuredLooks,
   costumeLooks,
+  moves,
   species as roster,
   mix,
   designs,
@@ -13,6 +18,7 @@ import {
   buildFor,
 } from './closet.js'
 import { colorsFor, separateColors } from './palette.js'
+import { collectionsByLabel } from './fashion.js'
 import { WebGLRenderer } from 'three'
 
 {
@@ -20,12 +26,15 @@ import { WebGLRenderer } from 'three'
   const speciesIds = Object.keys(roster)
   const modesList = ['Outfits', 'Pals', 'Angles', 'Finishes', 'Progress']
   const params = new URLSearchParams(location.search)
+  const initialMotion = params.get('motion')
+  let repeat = params.get('loop') === '1'
+  let bare = params.get('fit') === 'body'
   const initialLook = collections.find((look) => look[0] === params.get('look'))
   let yaw = 0.253,
     pan,
     action = null,
     form = 'balanced',
-    wings = false,
+    wings = params.get('wings') === '1',
     index = collections.indexOf(initialLook || featuredLooks[0]),
     compare = modesList.includes(params.get('view')) ? params.get('view') : 'Outfits',
     species = speciesIds.includes(params.get('pal')) ? params.get('pal') : 'raccoon',
@@ -39,7 +48,7 @@ import { WebGLRenderer } from 'three'
   let paused = reduce.matches
   const box = document.createElement('header')
   box.innerHTML =
-    '<h1>Pepstep / Motion studio</h1><p>Drag to turn all views · Tap to jump · Slow down or scrub to inspect a pose</p>'
+    '<h1><a href="/">Pepstep</a> Motion studio</h1><p>Drag to turn · Tap to jump · Scrub to inspect</p>'
   const guide = box.querySelector('p').textContent
   document.body.append(box)
   for (const [id, title] of [
@@ -73,22 +82,55 @@ import { WebGLRenderer } from 'three'
       pan = null
     }
   }
+  function syncLocation() {
+    const growth = compare === 'Progress',
+      piece = items.value
+    const selected = collections[index]
+
+    const url = new URL(location.href)
+    url.searchParams.set('pal', species)
+    url.searchParams.set('look', selected[0])
+    url.searchParams.set('view', compare)
+    for (const [k, v] of [
+      ['track', growth && !practice.value && discipline.value !== '0' && discipline.value],
+      ['practice', growth && practice.value],
+      ['piece', piece],
+      ['swatch', piece && colors.selectedIndex > 0 && colors.value],
+      ['wings', wings && '1'],
+      ['fit', growth && bare && 'body'],
+      ['loop', repeat && '1'],
+      ['motion', motion.value !== 'idle' && motion.value],
+    ]) {
+      if (v) url.searchParams.set(k, v)
+      else url.searchParams.delete(k)
+    }
+    history.replaceState(null, '', url)
+  }
   async function rebuild() {
     const current = ++revision
     dirty = true
     const growth = compare === 'Progress'
     builds.hidden = growth
+    practiceTools.hidden = !growth
+    wingControl.hidden = growth && bare
+    items.hidden = growth && bare
+    colors.hidden = items.hidden || !colors.options.length
     wingControl.firstChild.setAttribute('aria-pressed', String(wings))
     const piece = items.value
     const override = piece && (colors.value || piece)
     const selected = collections[index]
-    const group = costumeLooks.includes(selected) ? costumeLooks : featuredLooks
+    const group = collectionsByLabel.includes(selected)
+      ? collectionsByLabel
+      : costumeLooks.includes(selected)
+        ? costumeLooks
+        : featuredLooks
     const looks = views.map((v, i) => {
       const [label, original] =
         compare === 'Outfits' && i ? group.filter((look) => look !== selected)[i - 1] : selected
       const outfit = separateColors(original)
       let gear = piece ? mix(outfit, [override]) : outfit
       if (wings) gear = mix(gear, ['wings'])
+      if (growth && bare) gear = ['loft', 'shorts', 'runner']
       const kind =
         compare === 'Pals' ? speciesIds[(speciesIds.indexOf(species) + i) % speciesIds.length] : species
       return { gear, label: compare === 'Pals' ? roster[kind] : label, kind }
@@ -103,11 +145,7 @@ import { WebGLRenderer } from 'three'
     }
     if (current !== revision) return
     box.querySelector('p').textContent = guide
-    const url = new URL(location.href)
-    url.searchParams.set('pal', species)
-    url.searchParams.set('look', selected[0])
-    url.searchParams.set('view', compare)
-    history.replaceState(null, '', url)
+    syncLocation()
     dirty = true
     for (const [i, v] of views.entries()) {
       v.toy?.dispose()
@@ -115,6 +153,10 @@ import { WebGLRenderer } from 'three'
       const days = [0, 30, 365][i]
       const counts = [0, 0, 0]
       counts[+discipline.value] = days
+      const focus =
+        growth && practice.value
+          ? projectFocus(trainingFocus(), entry(practice.value), days)
+          : undefined
       const finish = compare === 'Finishes' ? v.canvas.id : 'lowpoly'
       v.caption.textContent = growth
         ? days
@@ -135,7 +177,7 @@ import { WebGLRenderer } from 'three'
           kind,
           gear,
           finish,
-          body: growth ? buildFor('auto', counts) : { form, amount: 1 },
+          body: growth ? buildFor('auto', counts, focus) : { form, amount: 1 },
         },
         v.renderer,
       )
@@ -175,8 +217,10 @@ import { WebGLRenderer } from 'three'
   let sample = playback()
   function play(kind) {
     dirty = true
-    action = { kind, at: clock * 1000 }
-    if (paused) seek(0.4)
+    motion.value = kind
+    action = kind === 'idle' ? null : { kind, at: clock * 1000 }
+    if (paused) seek(action ? stillTime(kind) / durations[kind] : 0)
+    syncLocation()
   }
   function controls(labels, choose, parent) {
     const block = document.createElement('div')
@@ -201,7 +245,12 @@ import { WebGLRenderer } from 'three'
     paused = state
     toggle.textContent = paused ? 'Play' : 'Pause'
   }
-  toggle.onclick = () => pause(!paused)
+  toggle.onclick = () => {
+    if (paused && !action && motion.value !== 'idle') {
+      pause(false)
+      play(motion.value)
+    } else pause(!paused)
+  }
   const slider = document.createElement('input')
   slider.type = 'range'
   slider.min = '0'
@@ -231,7 +280,58 @@ import { WebGLRenderer } from 'three'
   rate.onchange = () => {
     speed = +rate.value
   }
-  bar.append(toggle, slider, time, rate, looks)
+  const motion = document.createElement('select')
+  motion.setAttribute('aria-label', 'Movement')
+  const groups = {
+    Everyday: {
+      idle: 'Idle',
+      hello: 'High five',
+      jump: 'Jump',
+      spin: 'Spin',
+      eat: 'Snack',
+      rest: 'Rest',
+      nuzzle: 'Nuzzle',
+      sit: 'Take a seat',
+      bounce: 'Dribble',
+      record: 'Victory jump',
+    },
+    Personalities: Object.fromEntries(
+      Object.entries(personalities).map(([id, [key, label]]) => [key, roster[id] + ' · ' + label]),
+    ),
+    'Training tricks': {
+      flex: 'Power pose',
+      run: 'Quick feet',
+      stretch: 'Stretch',
+      ...Object.fromEntries([...skills, ...moves].map((m) => [m.key, m.label])),
+    },
+    'Outfit gestures': Object.fromEntries(runway.map((m) => [m.key, m.label])),
+  }
+  for (const [name, entries] of Object.entries(groups)) {
+    const group = document.createElement('optgroup')
+    group.label = name
+    for (const [key, label] of Object.entries(entries)) group.append(new Option(label, key))
+    motion.append(group)
+  }
+  for (const key of Object.keys(durations))
+    if (!motion.querySelector('option[value="' + key + '"]')) motion.add(new Option(key, key))
+  if (Object.hasOwn(durations, initialMotion)) motion.value = initialMotion
+  motion.onchange = () => play(motion.value)
+  const loop = document.createElement('button')
+  loop.textContent = 'Loop'
+  loop.setAttribute('aria-pressed', String(repeat))
+  loop.onclick = () => {
+    repeat = !repeat
+    loop.setAttribute('aria-pressed', String(repeat))
+    if (repeat && !action) play(motion.value)
+    else syncLocation()
+  }
+  const restart = document.createElement('button')
+  restart.textContent = 'Replay'
+  restart.onclick = () => {
+    pause(false)
+    play(motion.value)
+  }
+  bar.append(toggle, slider, time, rate, motion, restart, loop)
   tools.append(bar)
   const items = document.createElement('select')
   items.setAttribute('aria-label', 'Inspect piece')
@@ -242,22 +342,61 @@ import { WebGLRenderer } from 'three'
     items.add(new Option(g.name, g.id))
   const colors = document.createElement('select')
   colors.setAttribute('aria-label', 'Inspect color')
-  items.onchange = () => {
+  function setColors() {
     colors.replaceChildren()
     const options = colorsFor(items.value)
     for (const c of options) colors.add(new Option(c.label, c.id))
     colors.hidden = !options.length
     if (items.value && good(items.value).slot === 'back') wings = false
+  }
+  items.onchange = () => {
+    setColors()
     rebuild()
   }
-  colors.hidden = true
+  if (Array.from(items.options).some((o) => o.value === params.get('piece')))
+    items.value = params.get('piece')
+  setColors()
+  if (Array.from(colors.options).some((o) => o.value === params.get('swatch')))
+    colors.value = params.get('swatch')
   colors.onchange = rebuild
   const discipline = document.createElement('select')
   discipline.setAttribute('aria-label', 'Preview training')
   for (const [i, name] of ['Strength', 'Endurance', 'Agility'].entries())
     discipline.add(new Option(name, i))
-  discipline.onchange = () => modes.lastChild.click()
-  tools.append(items, colors, discipline)
+  const practice = document.createElement('select')
+  practice.setAttribute('aria-label', 'Practice')
+  const preset = params.get('practice')
+  const setPractice = (target) => {
+    practice.replaceChildren(new Option('All exercises', ''))
+    for (const name of forecasts[+discipline.value]) practice.add(new Option(name, name))
+    if (forecasts[+discipline.value].includes(target)) practice.value = target
+  }
+  const track = forecasts.findIndex((list) => list.includes(preset))
+  if (track >= 0) discipline.value = String(track)
+  else if (['1', '2'].includes(params.get('track'))) discipline.value = params.get('track')
+  setPractice(preset)
+  discipline.onchange = () => {
+    setPractice()
+    rebuild()
+  }
+  practice.onchange = rebuild
+  const practiceTools = document.createElement('div')
+  const kit = document.createElement('button')
+  const updateFit = () => {
+    kit.textContent = bare ? 'My outfit' : 'Show build'
+    kit.setAttribute('aria-pressed', String(bare))
+  }
+  updateFit()
+  kit.onclick = () => {
+    bare = !bare
+    updateFit()
+    rebuild()
+  }
+  practiceTools.append(discipline, practice, kit)
+  const choices = document.createElement('div')
+  choices.className = 'choices'
+  choices.append(looks, items, colors, practiceTools)
+  tools.append(choices)
   const kinds = controls(
     speciesIds.map((id) => (id === 'cat' ? 'Cat' : roster[id])),
     (_, b, i) => {
@@ -305,15 +444,6 @@ import { WebGLRenderer } from 'three'
     tools,
   )
   focus.firstChild.setAttribute('aria-pressed', 'true')
-  controls(
-    ['idle', ...Object.keys(durations)],
-    (kind) => {
-      dirty = true
-      if (kind === 'idle') action = null
-      else play(kind)
-    },
-    tools,
-  )
   const builds = controls(
     ['balanced', 'slim', 'power', 'agile'],
     (name, b) => {
@@ -355,10 +485,12 @@ import { WebGLRenderer } from 'three'
       v.toy.pose(clock, mode, sec, angle, duration, frame, v.frame)
     }
     slider.value = sec / duration
-    time.value = mode + ' · ' + sec.toFixed(2) + ' s'
-    if (action && !paused && sec >= duration) action = null
+    time.value = Math.min(sec, duration).toFixed(2) + ' / ' + duration.toFixed(2) + 's'
+    if (action && !paused && sec >= duration) action = repeat ? { kind: mode, at: clock * 1000 } : null
     requestAnimationFrame(tick)
   }
-  rebuild()
+  rebuild().then(() => {
+    if (motion.value !== 'idle') play(motion.value)
+  })
   requestAnimationFrame(tick)
 }

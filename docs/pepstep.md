@@ -24,6 +24,36 @@ The three default costumes are free. **Black Tie** combines a single-button dinn
 
 Select the top or a set to preview a move. The green button beside the worn items replays it. Seven dates in the matching discipline add it to **Play & care** and **Favorite move** in any outfit. Training uses the worn jacket’s move once learned, unless a favorite overrides it. On day 21 a finish appears as owned under **Colors → Top**. Each training date counts once per discipline.
 
+## Street collections and personality
+
+![Eight animals in different rooms wearing the eight collections](collections.webp)
+
+The 26 pieces in the two [clothing packs](../client/src/fashion.js) have 78 color choices in total. Every default look is free. Each top carries a gesture even when the rest of the set changes. The watch and wristbands share a slot. The wallet chain attaches at the belt, leaving room for a watch. The cape shares the back slot with wings and packs. A room stays selected when trying a studio look. Saved combinations still recall the exact place and effects.
+
+| Set | Details to try | Gesture |
+| --- | --- | --- |
+| Neon Ronin | Wrap jacket, wide hakama, braided kasa brim | Palm salute |
+| Cyberpunk | Signal jacket, paneled trousers, scan lens | Lens scan |
+| Retro Racer | Podium jacket, pit leathers, helmet | Hairpin turn |
+| Superhero | Helios suit, boots, separate cape | Liftoff |
+| Secret Agent | Double-breasted tailoring, aviators, chronograph | Time check |
+| Old Money | Cable knit, chinos, loafers | Tee off |
+| Heavy Metal | Studded jacket, wallet chain, boots | Air guitar |
+| Beach Club | Floral shirt, board shorts, cork slides | Island wave |
+
+Tap the personality button in **Play & care** or **Customize → Pal**. Riff taps his brim or brow, the cat grooms a paw, the fox adjusts its collar and the wolf presses its knuckles together. The dog hops, the shark spars, the turtle takes a quiet breath and the monkey kicks up into a handstand. Each pal has a different cadence for spontaneous gestures. A favorite move, a worn top or recent training influences the rest of the routine. Reduced motion keeps a representative still pose when a player requests a move.
+
+## Rooms, photos and friends
+
+![A photo saved from the Together tab in the Kyoto courtyard](together.webp)
+
+Open **My room** on Home. Take a seat in the apartment, lift at the rooftop gym, meditate in Kyoto, dribble on the court, dance in the penthouse or spin in orbit. **Set as home** changes the location and saves the visiting preference. The shelf tracks the first training day, seven dates in each discipline, thirty total dates and a completed duo.
+
+- Visits and badge sharing are off by default. A mutual friend can visit after the owner enables sharing. Other profiles substitute the photo studio for a private room. Existing workout sharing remains separate.
+- **Together** places up to four pals in a local scene. Turn a pal, choose Wave, Celebrate or Dance and take a photo. The 1,440-pixel-wide PNG uses the current camera views. The browser handles saving. Guests are rendered from their saved appearances and do not have to be online. These are local poses, with no live multiplayer session or automatic posting.
+- **Compare builds** shows two pals in the same shorts and shoes. The slider blends starter and current proportions. Only the owner can scrub their actual dated training history. Friends see the resulting appearance, including any chosen fixed build.
+- **Send a cheer** places a move in a friend’s inbox. **Invite to challenge** proposes a seven-day duo. On acceptance each person gets seven local dates, starting with their own current date. Each needs three distinct training days. Only counts up to three are shown, even when someone trains several times on one day. After both windows close, the pair can start again. The Better together badge stays earned. Removing a friend clears the pair and pending invitations.
+
 ## Mixing the street sets
 
 ![Full court, Trail mix and Campus in the game renderer](wardrobe.webp)
@@ -59,6 +89,21 @@ The earlier skater comparison held the clothing and pose constant across pixel a
 
 **Training** starts slim. Each distinct training date adds a credit to each discipline practiced that day. Strength develops the shoulders, chest and arms. Endurance refines the waist and stride. Agility develops the legs and changes the stance. The [build curves](../client/src/physique.js) respond fastest early on and continue changing over years. Contributions blend. The leading discipline only names the build. Rest preserves every credit. These are artistic choices for fictional companions and make no estimate of a person’s physique.
 
+![Example training profiles for Riff over 365 strength dates](training.webp)
+
+Six regional counters reflect the primary focus stored with the exercise. A day with several movements can contribute to several regions, once each. Glutes count with legs. Shoulders, arms, back, chest, core and legs change continuously. Related regions also contribute to the silhouette. For example, pull-ups count toward back and affect the arms. Compare a future shoulder press with a squat under **Growth → Training preview → Practice**. The image above uses illustrative mixed strength logs. Your own log determines the result.
+
+![Four training tricks shown on the actual character rigs](tricks.webp)
+
+| Collectible move | Activity | Distinct dates |
+| --- | --- | --- |
+| First pull-up | Pull-ups | 1 |
+| Boxing combo | Push-ups, boxing or shadowboxing | 4 |
+| Handstand | Yoga, plank or a manually logged handstand | 5 |
+| Muscle-up | Pull-ups | 12 |
+
+Personal records trigger a victory jump. Newly learned tricks can be replayed right from the workout receipt. They stay available across characters and can be selected as favorites. The counts come from saved workouts. A preview never awards a move. Editing or deleting a qualifying log can take the count below the threshold.
+
 The last eight training dates inform personality and idle gestures. Fixed builds and favorite gestures remain available under **Customize → Pal**.
 
 | Activity | Day 1 | Day 3 | Summit 90 · Day 5 | Day 7 | Bottoms · Day 10 | Apex shell · Day 14 | Costume color · Day 21 |
@@ -80,7 +125,8 @@ A mixed workout can advance multiple tracks. Repeating the same activity that da
 - [Character](../client/src/toy.js), [expressions and garments](../client/src/riff.js), [joint placement](../client/src/stance.js) and [swatches](../client/src/palette.js) share a pose clock. Headwear travels with the head, wings pivot from the back and the ankle and knee targets follow the deck. Check the back view during a jump and a stretch for separation or clipping.
 - [Riff’s earlier pixel pose](riff.png) documents the previous skater proportions. [Rig tests](../tests/rig.test.js) check those bounds and load the shipped street GLB to verify clip timing, independent poses, dyes, expressions and hand and shoe alignment.
 - [Ink and pixel rendering](../client/src/ink.js) samples depth and color after posing. [The view](../client/src/toy-view.jsx) supports pointer and keyboard input, reduced motion and offscreen suspension. Browsers without WebGL 2 show a static species portrait. Live gear and pose previews need WebGL 2.
-- [Motion timing](../client/src/pal-motion.js) blends overlapping actions before solving limb positions. To check for visible gaps, run `node tools/check-pal-motion.mjs --pieces` and repeat with `--cat` while the development server is running with Playwright Chromium installed. Use `--webkit` to check WebKit. The per-piece pass checks 40 designs across 12 common actions at 20 angles and tests the costume moves on their matching tops. Use `--costumes --kind=wolf` to check a single animal in three sets and three mixes. It flags missing or clipped frames, WebGL errors and detached groups of ten or more opaque pixels. Check seams and occlusion by eye in the motion studio as well. A connected silhouette can still hide a crossing sleeve or a texture glitch.
+- [Motion timing](../client/src/pal-motion.js) blends overlapping actions before solving limb positions. To check for visible gaps, run `node tools/check-pal-motion.mjs --pieces` and repeat with `--cat` while the development server is running with Playwright Chromium installed. Use `--webkit` to check WebKit. The per-piece pass checks 66 designs across 12 common actions at 20 angles and tests the costume moves on their matching tops. Use `--costumes --kind=wolf` to check a single animal in three sets and three mixes. It flags missing or clipped frames, WebGL errors and detached groups of ten or more opaque pixels. Check seams and occlusion by eye in the motion studio as well. A connected silhouette can still hide a crossing sleeve or a texture glitch.
+- [Street journeys](../tests/street.spec.js) exercise the collections, six rooms, photos, growth and a paired challenge in separate browser sessions. [Identity tests](../tests/identity.test.js) check dates, privacy, invitations and earned trophies. Run `node tools/check-pal-motion.mjs --showcase --kind=wolf` to sample 2,800 frames of the collections and two mixed looks for one animal.
 - [Progress and purchase checks](../tests/pep.test.js) exercise price validation, entitlement changes, privacy, body selection and dated snacks. [Browser journeys](../tests/pep.spec.js) cover account creation, mixed activity, wardrobe combinations, live workouts, accessibility and classic mode.
 
 ## Art tools

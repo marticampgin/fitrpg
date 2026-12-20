@@ -1,10 +1,10 @@
 # Pepstep
 
-A mobile-first training journal with an interactive workout companion. Log workouts, explore your training history, teach your pal new moves and combine outfits, places and effects. Choose from eight animals and mix streetwear with a tuxedo, knight armor or a flight suit. Training shapes each pal’s build and teaches new moves.
+A mobile-first training journal with an interactive workout companion. Log workouts, explore your training history, teach your pal new moves and combine outfits, places and effects. Choose from eight animals and dress your pal in anything from a tailored suit to a racing kit. Your workouts shape your pal’s build and teach new moves. Visit friends, take photos together and earn trophies for your room.
 
-![Six new companions in the Pepstep wardrobe](docs/lineup.webp)
+![Eight pals wearing the new collections in their 3D rooms](docs/collections.webp)
 
-[Design, research and progression](docs/pepstep.md) · [Wardrobe preview](docs/wardrobe.webp) · [Strength progression](docs/growth.webp)
+[Design, research and progression](docs/pepstep.md) · [Wardrobe preview](docs/wardrobe.webp) · [Strength progression](docs/training.webp) · [Training tricks](docs/tricks.webp) · [Group photo](docs/together.webp)
 
 ## Local development
 
@@ -20,8 +20,11 @@ Open [Pepstep](http://127.0.0.1:5173). The server binds to loopback by default. 
 - **Explore** with Riff in a seeded demo. The profile button opens account creation and sign-in. Demo training and purchases stay in the demo.
 - **Meet your pal** by tapping or dragging the character. Tap the name for Growth or Play to feed, rest and practice moves. The shirt button opens Customize. Under Pal you can pick a character, the Pixel arcade, Comic ink or Low-poly 3D finish, and a fixed or training-driven build. The wardrobe supports three saved gear combinations.
 - **See your progress** by tapping Pal growth on Home or opening Play & care → Growth. Scrub previous training days, preview a training discipline or use Show build to compare proportions in shorts. Strength, endurance and agility each shape your pal over time.
+- **Practice a trick** under Play & care. Try logging “3 pull ups” with a fresh pal, play First pull-up on the workout receipt, then choose the move as a favorite under Customize → Pal. Growth → Training preview lets you choose an exercise and preview additional practice days.
+- **Open My room** using the armchair on Home. Try Dribble at the basketball court or Meditate in Kyoto. Choose Together to pose with up to three friends. Save a PNG locally. Visits and badge sharing start turned off. Friends can opt into a seven-day challenge from each other’s profiles.
+- **Explore the eight collections** under Shop → Sets. Try Neon Ronin, Cyberpunk, Retro Racer, Superhero, Secret Agent, Old Money, Heavy Metal and Beach Club. Mix the 26 pieces and change one color at a time. Each top has a gesture you can replay from the preview.
 - **Try a costume** in Shop → Sets. Choose Black Tie, Round Table or Orbit and press the green move button to replay a gesture. Switch animals in Pal and mix the pieces in Outfits, Extras and Colors. Each discipline earns a second signature on seven distinct dates and a special finish on 21.
-- **Make a character** with the [Blender and animation guide](art/riff/README.md). Each new species or costume has an editable source, a separate download and a shared skeleton.
+- **Make a character** with the [Blender and animation guide](art/riff/README.md). Each species and clothing pack has an editable source, an on-demand download and a shared skeleton.
 - **Compare movement** in the [development motion studio](http://127.0.0.1:5173/lab.html). Inspect an item and color, compare 0, 30 and 365 training days under Progress, or use Shoes and Angles to check the fit during a jump.
 - **Try logging** with “Four sets of pull-ups: 20, 15, 12 and 10 repetitions. Three sets of dips with 20 repetitions each, followed by a three-kilometer easy run.” Verify the proposed entries. Add total minutes when time is unknown. Use Manual to add a custom movement. Save a named routine to reuse its entries. Select a history row to repeat, change or remove a workout.
 - **Try a group** in two separate browser profiles with two registered accounts. Use Friends → Add friend, send a request by username and accept it under the bell. Create a club and invite a friend from their profile, or share the private code. Activity is private unless you enable sharing for a workout. Club totals still count private training days.

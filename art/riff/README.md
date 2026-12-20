@@ -40,6 +40,8 @@ blender -b art/riff/fox.blend --python-exit-code 1 --python tools/riff/export.py
 | [dinner](dinner.blend) | Dinner jacket, pleated trousers and Oxfords | Straighten turns the bow as the paw reaches the knot. |
 | [knight](knight.blend) | Armor, greaves, sabatons and circlet | Inspect the overlapping plates while crouching. |
 | [orbit](orbit.blend) | Suit, flight pants, moon boots and jetpack | The harness flexes. The cylinders stay rigid. |
+| [tech](tech.blend) | Neon Ronin, Cyberpunk, Retro Racer and Superhero | Check the kasa braid edge in profile, the lens across all eight heads and the cape during a turn. |
+| [luxe](luxe.blend) | Secret Agent, Old Money, Heavy Metal and Beach Club | Check the Agent pocket lining, wristwatch, knit edges, hanging chain and slides on bent feet. |
 
 To make a new module, use the following workflow.
 
@@ -69,7 +71,7 @@ Panel 02 informed the faceted cheek line, high angular ears, forward bill, cropp
 - Wear Windbreaker with Sleeves or Hood with Sleeves. Shirt has short sleeves. Cargos supply the base trousers and Pockets add storage. Runners replace Paws. Peak follows Visor. Flight uses WingL and WingR parented to Chest. Headset and its optional Band follow Skull. Snap, Knit, Club, Bloom, Ranch, Sunband and Sunwear follow Skull. The halo, board and handheld props still use the Three.js attachment points.
 - The named materials Shell, Fold, Sun, Shoe, Twill and Flap are recolored per instance. The Shade vertex color layer adds soft shadow across folds without changing the saved dye. Maintain the active color layer through export. For future patterns, add UVs to the garment and a separate print material. Store a validated design identifier in the wardrobe. No generated textures or arbitrary texture URLs are accepted today.
 - In the Action Editor select Scout, Nod or Sidebeat. Actions begin at frame zero at 30 fps. The runtime samples local rotation curves on the chest, skull, ears and tail. Add new movement channels explicitly in [pal-motion.js](../../client/src/pal-motion.js) and bind the chosen joints in [riff.js](../../client/src/riff.js). Upper and lower limbs are solved after sampling so a shoe can meet a tilted deck and the paw can meet the moving brim. Root motion, scale keys and arbitrary new action tracks do not play automatically.
-- Shared geometry is immutable after load. Each visible companion has its own skin pose and materials. The asset includes inactive variant meshes. A standalone GLB viewer will show overlapping garments and both heads until the visibility selection is applied. The other six species and three costume packs have their own exports.
+- Shared geometry is immutable after load. Each visible companion has its own skin pose and materials. The asset includes inactive variant meshes. A standalone GLB viewer will show overlapping garments and both heads until the visibility selection is applied. The other six species and five clothing packs have their own exports.
 
 ## Expressions and clothing
 
@@ -95,11 +97,15 @@ The Stack cargos and their Trail olive and Pit crew colors share the Pockets mes
 
 The [training model](../../client/src/physique.js) computes three independent strengths from the credited dates. Each uses `0.44d/(d+11) + 0.56d/(d+143)` for d days. The two rates give visible early feedback and a long taper toward the modeled endpoint. Every additional date changes the mathematical weight. Day-to-day changes can be smaller than a pixel, especially late on. The labels only summarize which discipline leads. The server derives these weights from the existing log on read, with no decay on days off. Avoid persisting shape weights or using the eight-day mood window to drive them.
 
+The six regional controls in [contours.js](../../client/src/contours.js) follow the bind-space loops in the authored Body and Arms. The renderer prepares these additional shape targets from the existing geometry at load. Keep the abdomen bands, upper arm centers and collar height in sync with any edits to [physique.py](../../tools/riff/physique.py). The shared clothing shapes use a blend of upper-body and lower-body controls. Check the uncovered body, sleeveless jersey, a bulky jacket and pocket release with an asymmetric training history. [Focus tests](../../tests/focus.test.js) compare the timeline and future preview against real log replay.
+
 ## Athletic motion
 
 Jump lasts 1.68 seconds, with 0.478 seconds in flight. Inspect the load at 0.42 s, takeoff at 0.60 s, apex at 0.84 s and landing compression at 1.24 s. Spin has its own flight interval. Both reserve space for headwear and the board at rest and hold their apex for reduced motion.
 
 Quick feet and Jump guide both arm segments relative to the rotating chest. Adjust their swing and lateral clearance in `skaterArm` before changing bone weights. The run has a short flight phase between steps. The planted sole stays fixed during each contact. With a board equipped, the skating push uses a separate foot path. Check a front view and a side view at half speed, then check Play & care at phone size. The canvas can pass a silhouette check while the interface still covers a hat.
+
+[Choreography](../../client/src/choreography.js) adds shoulder-relative hand targets, chest, hips, expression and prop channels to the shared pose clock. [Identity](../../client/src/identity.js) links each movement to a pal, a top or a dated unlock. Use [the motion studio](http://127.0.0.1:5173/lab.html?pal=wolf&look=Neon+Ronin&view=Angles) to check the start, hold and release, plus an interruption. The telescoping [training rails](../../client/src/apparatus.js) track both palms and the dribble and seat appear on the same timeline. The rails are a stylized prop. Poses are demonstrations by the companion and do not simulate exercise technique.
 
 ## Street wardrobe
 
@@ -119,7 +125,7 @@ Daypack uses the torso's Reach and Gather keys and a separate Cinched key to tak
 
 [footwear.py](../../tools/riff/footwear.py) defines separate soles, welt, uppers and lacing paths for the three shoe cuts, plus bare paws. The Wide roll key lifts the hem for higher collars. Taper has a shaped knee and snug ankle. The deck solver lowers the lead foot before the pushing foot leaves. Check the transition at 0.375 s and 3.375 s in Quick feet. [Footwear tests](../../tests/footwear.test.js) measure ground and deck contact, ankle continuity and the cuff response.
 
-The 8.02 MB base GLB includes Riff, the cat and the shared streetwear. Each additional animal adds roughly 0.37–0.48 MB. A costume pack adds 1.24–1.70 MB on first use, including its individually wearable pieces. Complicated outfits can still intersect in extreme poses. The cuffs and fingers use authored deformations and joint constraints, with no cloth simulation.
+The 8.02 MB base GLB includes Riff, the cat and the shared streetwear. Each additional animal adds roughly 0.37–0.48 MB. The dinner, knight and orbit packs add 1.24–1.70 MB each on first use. The two larger collections add 5.04 MB for tech and 5.09 MB for luxe when first worn. Each contains thirteen separately wearable pieces. Both can be active in the same outfit. Complicated outfits can still intersect in extreme poses. The cuffs and fingers use authored deformations and joint constraints, with no cloth simulation.
 
 ## Add a color or design
 
@@ -128,9 +134,11 @@ The 8.02 MB base GLB includes Riff, the cat and the shared streetwear. Each addi
 3. Map each swatch to the named material slots on that piece only. A shared fabric name like Shell may occur on a jacket, a hat and a headset at the same time. The previous Pine, Orchid and Cobalt dyes expand to per-piece swatches when a look is edited.
 4. Regenerate portraits, inspect the item at shop size and run [palette tests](../../tests/palette.test.js). Confirm color choices survive a character change, reset, save and reload.
 
+For a collection like [tech](../../client/src/tech.js) or [luxe](../../client/src/luxe.js), use the [catalog adapter](../../client/src/fashion.js). It maps IDs to a pack, mesh names, wardrobe slot, per-piece material names, colors and full sets. Keep the order of existing variants stable. The server and client consume the same catalog. [Tech tailoring](../../tools/riff/tech_tailor.py) and [luxe patterns](../../tools/riff/luxe_patterns.py) build the initial panels. Save subsequent edits in the corresponding blend. Use the same export command as for fox, substituting the pack name.
+
 ## Validate a change
 
-Open the studio with the dev server running. Select Outfits, Pals, Angles, Finishes or Progress. [Compare the first three canines](http://127.0.0.1:5173/lab.html?pal=fox&look=Black+Tie&view=Pals) in Black Tie. Pals shows the selected animal and the next two in the roster. Copy the studio URL to share the selected animal, set and view with another developer running the server. Pick a piece and swatch. Under Progress, compare 0, 30 and 365 dates for the selected discipline. Drag for a synchronized turn. Pause and scrub the timeline to review the contact and release frames. Choose Face, Torso, Legs or Shoes for a tracking close-up and use 0.5× or 0.25× playback to inspect the transition. Full resets the camera. Repeat at a narrow viewport on the home screen and in the closet.
+Open the studio with the dev server running. Select Outfits, Pals, Angles, Finishes or Progress. [Compare the first three canines](http://127.0.0.1:5173/lab.html?pal=fox&look=Black+Tie&view=Pals) in Black Tie. Pals shows the selected animal and the next two in the roster. Choose a movement from Everyday, Personalities, Training tricks or Outfit gestures. Loop keeps it playing at the selected speed. Copy the studio URL to share a movement, loop setting, animal, set, view, inspected piece and swatch. Under Progress, choose a discipline and optionally an exercise, then compare 0, 30 and 365 dates. Try [a shoulder press comparison](http://127.0.0.1:5173/lab.html?pal=raccoon&look=Switchback&view=Progress&practice=Shoulder+press&fit=body&motion=flex&loop=1) or [a Jade wrap in three views](http://127.0.0.1:5173/lab.html?pal=wolf&look=Neon+Ronin&view=Angles&piece=ronin&swatch=ronin_v2&motion=bow&loop=1). Drag for a synchronized turn. Pause and scrub the timeline to review the contact and release frames. Choose Face, Torso, Legs or Shoes for a tracking close-up and use 0.5× or 0.25× playback to inspect the transition. Full resets the camera. Repeat at a narrow viewport on the home screen and in the closet.
 
 In a second terminal, with the Playwright browsers installed, run the commands below. Set `$env:CHROME='1'` for local Chrome. The optional preview recorder needs ffmpeg on PATH for video. Append `--still` to capture a PNG alone.
 
@@ -138,6 +146,9 @@ In a second terminal, with the Playwright browsers installed, run the commands b
 node tools/pack-pals.mjs
 # Limit a thumbnail pass to individual animals, packs and set IDs
 node tools/pack-pals.mjs fox wolf dog shark turtle monkey dinner knight orbit set15 set16 set17
+node tools/pack-pals.mjs tech luxe set18 set19 set20 set21 set22 set23 set24 set25
+node tools/pack-rooms.mjs
+node tools/check-pal-motion.mjs --showcase --kind=wolf
 node tools/check-pal-motion.mjs --costumes --kind=fox
 node tools/check-pal-motion.mjs --costumes --kind=turtle --webkit
 node tools/check-pal-motion.mjs --street
@@ -155,9 +166,12 @@ node tools/riff/reel.mjs "$env:TEMP/pepstep-preview" --wardrobe
 node tools/riff/reel.mjs "$env:TEMP/pepstep-preview" --mix
 node tools/riff/reel.mjs "$env:TEMP/pepstep-preview" --costumes
 node tools/riff/reel.mjs "$env:TEMP/pepstep-preview" --cast
+node tools/riff/reel.mjs "$env:TEMP/pepstep-preview" --showcase
 npm test
 ```
 
-The original street scan renders twelve actions in five outfits spanning four builds, with ninety samples per action (5,400 frames). The wardrobe scan runs those actions with the three new outfits and seven mixes (10,800 frames per character per browser). The per-piece scan reads every wearable design from the shop and tests 20 samples of each action, cycling between starter, specialized and mixed builds and adding the signature of each matching top. The costume scan checks three sets and three mixed outfits at 20 phases in 13 actions per outfit (1,560 frames per animal). Use `--kind=` with the lowercase species ID. These checks cover finite joint transforms, edge contact, missing frames, detached opaque components and GL errors. Only the projected halo is allowed to float. On failure, inspect the first affected frame for each issue in `test-results/pal-motion/`. The scanner saves the original pixel data alongside the pose information in the console. A connected silhouette can still hide intersections. Review wrists inside pockets, raised elbows, tail clearance, hat seams, sole contact and layered accessories visually.
+The original street scan renders twelve actions in five outfits spanning four builds, with ninety samples per action (5,400 frames). The wardrobe scan runs those actions with the three new outfits and seven mixes (10,800 frames per character per browser). The per-piece scan reads every wearable design from the shop and tests 20 samples of each action, cycling between starter, specialized and mixed builds and adding the signature of each matching top. The costume scan checks three sets and three mixed outfits at 20 phases in 13 actions per outfit (1,560 frames per animal). Use `--kind=` with the lowercase species ID. These checks cover finite joint transforms, edge contact, missing frames, detached opaque components and GL errors. The scanner checks intentional gaps against the projected geometry of the halo, basketball, training rails and seat. On failure, inspect the first affected frame for each issue in `test-results/pal-motion/`. The scanner saves the original pixel data alongside the pose information in the console. A connected silhouette can still hide intersections. Review wrists inside pockets, raised elbows, tail clearance, hat seams, sole contact and layered accessories visually.
+
+The showcase scan checks eight complete outfits and two mixes under fourteen actions at twenty phases for each pal. It samples 22,400 frames over eight species. The showcase recorder captures four sheets with the app’s actual room and character renderers. It also records a 35.6-second video of the sets, personality gestures, sample training builds and unlocks. The recordings use illustrative training dates and a fixed animation clock. Always test actual controls and performance on the Home, Play, Friends and Shop screens as well.
 
 The home view was profiled in desktop Chrome with a 390 × 844 touch viewport on Intel UHD graphics. The browser canvas is rendered above CSS resolution. Phone GPU cost, battery use and long sessions on physical iOS and Android hardware still require device testing.

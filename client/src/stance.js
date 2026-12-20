@@ -38,6 +38,7 @@ function contact(points, rotation, x, z, deck) {
   for (const v of points) {
     p.copy(v).applyQuaternion(rotation)
     bottom = Math.min(bottom, p.y)
+    if (scale <= 0.001) continue // Board tucked away for a handstand or pull-up.
     const dx = x + p.x - deck.position.x,
       dz = z + p.z - deck.position.z
     const along = dx * cos - dz * sin
@@ -278,7 +279,7 @@ export function skaterLeg({
     )
     const { sole, surface } = contact(points, shoe.quaternion, x, z, deck)
     let y
-    if (ride) {
+    if (ride && deck.scale.x > 0.001) {
       const floor = sole - 0.282
       const flat = deck.position.y + 0.068 * deck.scale.y + sole
       const lower = T.MathUtils.smoothstep(sit, rig ? 0.22 : 0.43, 1)
@@ -296,6 +297,13 @@ export function skaterLeg({
         (rig ? 0.355 * recovery + (right ? 0.173 : 0.306) * tuck : 0.142 * (run + step * s))
     }
     const ankle = new V(x, y, z)
+    if (rig && !ride) {
+      ankle.z += 0.694 * motion.seated
+      ankle.x += s * (0.105 * motion.kick + 0.16 * motion.inversion)
+      ankle.y += 0.14 * motion.kick * (s > 0 ? 1 : 0.27) + 0.325 * motion.leanLeg * (s > 0 ? 1 : 0)
+      ankle.z += s * (0.19 * motion.kick + 1.26 * motion.leanLeg)
+      shoe.rotation.x += 0.345 * motion.kick + 0.64 * motion.inversion
+    }
     const hip = new V(s * (rig ? 0.289 : 0.165) + 0.116 * stand, -0.033 - 0.176 * stand, 0)
       .applyQuaternion(hips.quaternion)
       .add(hips.position)
@@ -624,6 +632,18 @@ export function skaterArm({
       if (Sidebeat)
         add(s * 0.484 * Sidebeat + 0.136 * beat, -0.172 * Sidebeat + s * 0.392 * beat, 0.466 * Sidebeat)
     }
+    if (rig && motion.flair) {
+      const prefix = s > 0 ? 'r' : 'l'
+      const offset = drive
+        .set(motion[prefix + 'X'], motion[prefix + 'Y'], motion[prefix + 'Z'])
+        .applyQuaternion(rig.chestRotation)
+      if (motion.rings) {
+        const grip = forearm.set(1.088 * s, 3.027, 0.49).sub(shoulder)
+        offset.lerp(grip.multiplyScalar(motion.rings), T.MathUtils.smoothstep(motion.rings, 0.43, 1))
+      }
+      hand.add(offset)
+      add(s * 0.136 * motion.flair * (1 - motion.flair), 0, 0.84 * motion.flair * (1 - motion.flair))
+    }
     hand.add(shoulder)
     // Slide across the opening first, then raise and turn the paw. The
     // same path in reverse guides the fingertips back under the welt.
@@ -645,7 +665,9 @@ export function skaterArm({
     const pole = new V(s * 1.5, s > 0 ? 0.91 : 0.37, -0.628)
     if (rig) {
       pole.z -= 0.64 * (1 - ease)
-      pole.y -= 1.4 * motion.Nod
+      pole.y -= 1.4 * motion.Nod + 2.71 * motion.flair
+      pole.x += s * motion.flair
+      pole.z += 0.51 * motion.flair
       if (s > 0) {
         pole.y -= 3.3 * (motion.tie + motion.oath)
         pole.z += 1.38 * (motion.tie + motion.oath)
@@ -692,6 +714,11 @@ export function skaterArm({
         wrist.rotation.z += 0.88 * weight
         wrist.rotation.y -= 0.43 * weight
         wrist.quaternion.premultiply(chest.identity().slerp(rig.chestRotation, weight))
+      }
+      if (motion.flair) {
+        wrist.rotation.z += (s > 0 ? motion.rRoll : motion.lRoll) - relaxed * motion.flair
+        wrist.rotation.x -= 0.28 * motion.flair
+        wrist.quaternion.premultiply(chest.identity().slerp(rig.chestRotation, motion.flair))
       }
       if (guided) wrist.quaternion.premultiply(chest.identity().slerp(rig.chestRotation, guided))
       if (tuck)

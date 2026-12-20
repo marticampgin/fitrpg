@@ -1,4 +1,5 @@
 import { durations, sampleMotion } from './pal-motion.js'
+import { apparatus } from './apparatus.js'
 import { streetRig } from './riff.js'
 import { characters } from './characters.js'
 import { bodyChannels } from './physique.js'
@@ -189,6 +190,8 @@ export function makeToy(canvas, look, shared) {
     root.scale.x *= 0.864
     root.scale.z *= 0.864
   }
+  let equipment
+  let restSize = root.scale.x
   const pivot = group(root)
   const rig = modern ? streetRig(pivot, look, initialBuild) : null
   const hips = group(pivot, 0, 0.99)
@@ -724,6 +727,53 @@ export function makeToy(canvas, look, shared) {
       wings.push({ w, s })
     }
   }
+  let lounge, basketball
+  function furniture(motion) {
+    if (motion.seated && !lounge) {
+      lounge = group(pivot)
+      const ottoman = new T.CylinderGeometry(0.918, 0.912, 1, 16)
+      for (const [color, y, h, w] of [
+        ['#281d3a', 0.074, 0.146, 0.906],
+        ['#197976', 0.373, 0.478, 0.975],
+        ['#ffc26e', 0.612, 0.037, 0.985],
+        ['#31948c', 0.696, 0.147, 1],
+      ])
+        shape(lounge, ottoman, 0, y, 0, w, h, w * 0.742, color)
+      lounge.name = 'Ottoman'
+    }
+    if (lounge) {
+      lounge.visible = motion.seated > 0.001
+      lounge.scale.setScalar(T.MathUtils.smoothstep(motion.seated, 0, 0.842))
+      lounge.position.set(0, ride ? 0.134 : 0, -0.339)
+    }
+    if (motion.dribble && !basketball) {
+      basketball = group(pivot)
+      basketball.name = 'Basketball'
+      shape(basketball, new T.IcosahedronGeometry(0.271, 2), 0, 0, 0, 1, 1, 1, '#ff8537')
+      for (const a of [0, 1.57]) {
+        const stripe = hoop(basketball, 0, 0, 0, 0.269, 0.008, '#442034')
+        stripe.rotation.x = a
+      }
+      for (const s of [-1, 1]) {
+        const stripe = hoop(basketball, s * 0.161, 0, 0, 0.216, 0.009, '#442034')
+        stripe.rotation.set(0, 1.571, 0)
+      }
+    }
+    if (basketball) {
+      basketball.visible = motion.dribble > 0.001
+      const size = T.MathUtils.smoothstep(motion.dribble, 0.33, 0.932)
+      basketball.scale.setScalar(size)
+      const hand = limbs[1].armRig.wrist.position
+      const height = motion.dribble ? motion.ball / motion.dribble : 0
+      const groundY = ride ? -0.01 : 0.271
+      basketball.position.set(
+        hand.x + 0.079,
+        groundY + (hand.y - 0.426 - groundY) * height,
+        hand.z + 0.03,
+      )
+      basketball.rotation.set(-height * 1.35, 0, 1.057 * height)
+    }
+  }
   const food = group(hips, 0, 0.042, 1)
   food.name = 'snack'
   ball(food, 0, 0, 0, 0.211, 0.202, 0.193, '#ff314c')
@@ -763,18 +813,20 @@ export function makeToy(canvas, look, shared) {
 
   if (racerMode && look.finish === 'pixel' && !rig) batchPaintedParts(root)
 
+  let currentBuild = initialBuild
   function setBody(body) {
     const next = bodyChannels(body)
+    const keys = Object.keys(next)
     if (
-      power === next.power &&
-      lean === next.lean &&
-      agile === next.agile &&
-      endurance === next.endurance
+      Object.keys(currentBuild).length === keys.length &&
+      keys.every((k) => currentBuild[k] === next[k])
     )
       return
+    currentBuild = next
     ;({ power, lean, agile, endurance } = next)
     frameBuild()
     sizeTorso()
+    restSize = root.scale.x
     rig.setBuild(next)
   }
   function pose(
@@ -809,7 +861,9 @@ export function makeToy(canvas, look, shared) {
     } = motion
     const rise = spring * (modern ? 0.327 : racerMode ? 0.264 : 0.301)
     const running = modern && !ride
-    const air = rise + (modern || (racerMode && ride) ? 0 : 0.055 * swing * swing)
+    const training = modern ? motion.rings + motion.stands : 0
+    const boost = modern ? motion.popUp + motion.hang : 0
+    const air = boost + rise + (modern || (racerMode && ride) ? 0 : 0.055 * swing * swing)
     const breath = sin(t * 3.2)
     const stand = ride && racerMode ? 1 - board : 0
     const blink = t % 3.73
@@ -826,7 +880,18 @@ export function makeToy(canvas, look, shared) {
       const tilt = deck.rotation.z
       deck.position.y = -0.282 + air + deck.scale.y * (1.104 * sin(tilt) + 0.194 * cos(tilt) + 0.191)
     }
-    pivot.rotation.y = yaw + 2 * pi * turn
+    if (modern) {
+      root.scale.setScalar(restSize * (1 - 0.225 * training - 0.077 * motion.leanLeg))
+      pivot.rotation.order = 'YXZ'
+      const angle = pi * motion.inversion
+      pivot.rotation.x = angle
+      // Center the forward kick over the hands and protect the tallest ears.
+      const offset = 2.464 * (1 - cos(angle))
+      const shift = -1.945 * sin(angle)
+      pivot.position.set(shift * sin(yaw + angle), offset, shift * cos(yaw + angle))
+      if (ride) kit.deck.scale.multiplyScalar(1 - T.MathUtils.smoothstep(training, 0.04, 0.68))
+    }
+    pivot.rotation.y = yaw + 2 * pi * turn + pi * motion.inversion
     pivot.rotation.z = ride ? rise * 0.48 : 0
     hips.position.y =
       (racerMode ? 1.677 - 0.032 * stand - 0.09 * agile * (1 - sit) : 0.987) +
@@ -844,8 +909,8 @@ export function makeToy(canvas, look, shared) {
       (racerMode && ride ? 0.208 * run : 0)
     hips.position.z = 0
     if (modern) {
-      hips.position.y += 0.039 * motion.rebound
-      hips.position.z -= (ride ? 0.065 : 0.146) * push
+      hips.position.y += 0.039 * motion.rebound - motion.crunch
+      hips.position.z -= (ride ? 0.065 : 0.146) * push + motion.seated * 0.157
       if (running) {
         hips.position.y += 0.087 * swing * swing - 0.127 * run
         hips.position.x -= 0.075 * step
@@ -972,9 +1037,12 @@ export function makeToy(canvas, look, shared) {
         rig ? T.MathUtils.smoothstep(flex, 0.61, 0.93) : flex * (racerMode ? 1.19 : 1),
       )
     }
+    if (modern) furniture(motion)
+    if (training && !equipment) equipment = apparatus(root)
+    equipment?.(yaw + pi * motion.inversion, motion, limbs)
     ground.position.y = ride ? -0.04 : 0.04
     ground.scale.x = 3.45 - air
-    shade.opacity = 0.87 - air
+    shade.opacity = Math.max(0.19, 0.87 - air - 0.37 * motion.inversion)
     shadows.forEach((disk, i) => {
       const foot = limbs[i].shoe
       foot.getWorldPosition(disk.position)
@@ -983,6 +1051,9 @@ export function makeToy(canvas, look, shared) {
       disk.position.z += 0.1
     })
     frameCamera?.()
+    redraw()
+  }
+  function redraw() {
     if (ink) ink.render(scene, camera)
     else renderer.render(scene, camera)
   }
@@ -1008,6 +1079,7 @@ export function makeToy(canvas, look, shared) {
   return {
     pose,
     dispose,
+    redraw,
     scene,
     camera,
     renderer,

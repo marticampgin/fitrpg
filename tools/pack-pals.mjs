@@ -1,5 +1,7 @@
 // Run alongside npm run dev. Render item details and full portraits from the game models.
 import { chromium } from 'playwright'
+import { skinByDesign } from '../client/src/characters.js'
+import { designOf } from '../client/src/palette.js'
 import { species, good } from '../client/src/closet.js'
 import fs from 'node:fs/promises'
 import sharp from 'sharp'
@@ -17,6 +19,7 @@ try {
     const { species, streetLook, goods, mix, collections, costumeLooks } =
       await import('/src/closet.js')
     const { designOf } = await import('/src/palette.js')
+    const { collectionsByLabel } = await import('/src/fashion.js')
     const { loadRiff } = await import('/src/skins.js')
     const { extensions, skinByDesign } = await import('/src/characters.js')
     const costumes = Object.assign({}, ...Object.values(extensions))
@@ -59,7 +62,10 @@ try {
         ]),
       ...collections.map(([, gear], i) => [
         'set' + i,
-        ['fox', 'wolf', 'shark'][costumeLooks.indexOf(collections[i])] ||
+        ['wolf', 'cat', 'dog', 'shark', 'fox', 'turtle', 'raccoon', 'monkey'][
+          collectionsByLabel.indexOf(collections[i])
+        ] ||
+          ['fox', 'wolf', 'shark'][costumeLooks.indexOf(collections[i])] ||
           ([1, 3, 5, 8, 11, 14].includes(i) ? 'cat' : 'raccoon'),
         gear,
       ]),
@@ -84,7 +90,7 @@ try {
           ? 1.59
           : slot === 'wrists'
             ? 1.23
-            : ['pack', 'jetpack'].includes(design)
+            : ['pack', 'jetpack', 'sunveil'].includes(design)
               ? 2.96
               : 0.166
       if (['hat', 'ears', 'eyes', 'halo'].includes(slot))
@@ -115,7 +121,7 @@ try {
           // sock liners out of the flat-lay. Never edit shared asset geometry.
           const v = node.geometry.attributes.position
           const oneSide = slot === 'feet' || slot === 'wrists'
-          const hem = { shorts: 0.96, loose: 0.5, wide: 0.455, denim: 0.46 }[design]
+          const hem = { boardshorts: 0.86, shorts: 0.96, loose: 0.5, wide: 0.455, denim: 0.46 }[design]
           const keep = (i) => (!oneSide || v.getX(i) < 0) && (!hem || v.getY(i) >= hem)
           if (oneSide || hem) {
             const index = node.geometry.index.array
@@ -160,7 +166,7 @@ try {
     const raw = Buffer.from(img.split(',')[1], 'base64')
 
     const crop =
-      !name.startsWith('crown') &&
+      !skinByDesign.has(designOf(name)) &&
       {
         hat: [158, 10, 388],
         ears: [158, 10, 388],

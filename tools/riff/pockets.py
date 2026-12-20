@@ -17,6 +17,7 @@ def pocket_panels(part):
         'Windbreaker': (.227, .344, .496, 'Shell', 'Night', 'Sun'),
         'Varsity': (.135, .325, .51, 'Shell', 'Fold', 'Canvas'),
         'Dinner': (.135, .325, .51, 'Barathea', 'Lapel', 'Selvedge'),
+        'Agent': (.137, .328, .51, 'AgentWool', 'AgentShadow', 'AgentEdge'),
         'Gilet': (.176, .354, .515, 'Shell', 'Night', 'Ochre'),
         'Hood': (0, .327, .492, 'Fold', 'Fold', 'Sun'),
     }

@@ -1,0 +1,242 @@
+@import '@fontsource/barlow-condensed/latin-800-italic.css';
+@import '@fontsource/barlow/latin-900-italic.css';
+@import '@fontsource-variable/nunito';
+
+:root {
+  color-scheme: dark;
+  --lime: #b6ff59;
+  --cream: #fff2cf;
+  --muted: #d0b9cf;
+  --plum: #39203d;
+  background: #201228;
+  color: var(--cream);
+  font:
+    800 16px/1.26 'Nunito Variable',
+    sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 1192px;
+  margin: 0 auto;
+  padding: 0 16px 24px;
+  gap: 12px;
+}
+header,
+footer {
+  grid-column: 1/-1;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 24px 0 7px;
+}
+h1,
+p {
+  margin: 0;
+}
+h1 {
+  font:
+    italic 800 29px/1 'Barlow Condensed',
+    sans-serif;
+  text-transform: uppercase;
+}
+a {
+  font:
+    italic 900 29px/1 'Barlow',
+    sans-serif;
+  color: var(--cream);
+  text-decoration: none;
+  letter-spacing: -0.04em;
+}
+a:after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 22px;
+  background: var(--lime);
+  transform: skew(-16deg);
+  margin: 0 12px -1px 15px;
+}
+p {
+  color: var(--muted);
+  font-size: 14px;
+}
+section {
+  position: relative;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 48% 54%, #b69479, #745448 54%, #38272b);
+  overflow: hidden;
+  box-shadow: 0 4px #15091d;
+}
+section span {
+  display: block;
+  text-align: center;
+  padding-top: 14px;
+  font:
+    italic 800 23px/1 'Barlow Condensed',
+    sans-serif;
+  text-transform: uppercase;
+}
+canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  touch-action: none;
+  cursor: grab;
+}
+canvas:active {
+  cursor: grabbing;
+}
+button,
+select {
+  padding: 10px 13px;
+  font:
+    900 14px/1.2 'Nunito Variable',
+    sans-serif;
+  border: 0;
+  border-radius: 10px;
+  background: var(--plum);
+  color: var(--cream);
+  min-height: 40px;
+  margin: 3px;
+  cursor: pointer;
+  text-transform: capitalize;
+}
+button:hover,
+select:hover {
+  background: #582f53;
+}
+button[aria-pressed='true'],
+.transport button:first-child {
+  color: #170b22;
+  background: var(--lime);
+}
+button:focus-visible,
+select:focus-visible {
+  outline: 3px solid #ffbc66;
+}
+select {
+  max-width: 100%;
+  border: 1px solid #725272;
+  color: var(--cream);
+  padding: 9px 10px;
+}
+footer {
+  text-align: center;
+  min-width: 0;
+}
+footer > div:not([hidden]),
+.choices div:not([hidden]) {
+  display: inline-block;
+}
+footer > .transport:not([hidden]) {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 7px;
+  margin: 5px 0;
+  border-radius: 15px;
+  background: #140a1c;
+}
+.transport input {
+  accent-color: var(--lime);
+  flex: 1;
+  min-width: 85px;
+}
+output {
+  font-size: 14px;
+  min-width: 105px;
+  font-variant-numeric: tabular-nums;
+  color: #ffdf88;
+}
+.transport select:last-of-type {
+  width: 221px;
+}
+.choices {
+  margin-bottom: 3px;
+}
+@media (max-width: 760px) {
+  body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 470px;
+    gap: 8px;
+    padding: 0 8px 18px;
+  }
+  header {
+    padding: 16px 4px 5px;
+  }
+  header p {
+    font-size: 12px;
+  }
+  a,
+  h1 {
+    font-size: 24px;
+  }
+  a:after {
+    height: 17px;
+  }
+  section {
+    border-radius: 15px;
+  }
+  section:has(#lowpoly) {
+    grid-column: 1/-1;
+  }
+  section:has(#lowpoly) canvas {
+    max-width: min(100%, 36svh);
+    margin: auto;
+  }
+  section span {
+    font-size: 18px;
+    padding-top: 10px;
+  }
+  button,
+  select {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  footer > .transport:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.82fr) minmax(0, 0.82fr);
+    gap: 6px;
+    padding: 8px;
+  }
+  .transport :is(select, button, input, output) {
+    margin: 0;
+    min-width: 0;
+    width: 100%;
+    font-size: 12px;
+    padding: 4px;
+  }
+  .transport input {
+    grid-column: span 2;
+  }
+  .transport output {
+    font-size: 12px;
+    line-height: 1.05;
+    padding: 0;
+  }
+  .transport select:last-of-type {
+    grid-column: 1/3;
+    grid-row: 3;
+    width: 100%;
+  }
+  .transport select:first-of-type {
+    grid-column: 3/5;
+    grid-row: 3;
+  }
+  .transport button:nth-last-child(2) {
+    grid-column: 1/3;
+  }
+  .transport button:last-child {
+    grid-column: 3/5;
+  }
+}

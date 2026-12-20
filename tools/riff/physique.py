@@ -79,7 +79,8 @@ def grip_paws(body,thumbs,obj):
         if i in fingers:
             pt.co=(x, -.181+.89*(y-1.279), 1.304-.95*(d+.127)-.28*(y-1.279))
         elif i in thumbs['L'] or i in thumbs['R']:
-            pt.co=(x*1.04,d-.048,y+.004)
+            # Keep the thumb root embedded through a full equipment grip.
+            pt.co=(x*1.081,d-.017,y+.004)
 
 
 def arm_form(point,fit,flex=False):

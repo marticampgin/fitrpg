@@ -1,0 +1,122 @@
+.roomLayer {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-position: center;
+  background-size: cover;
+}
+.roomLayer canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  opacity: 0;
+}
+.roomLayer canvas[data-ready='true'] {
+  opacity: 1;
+}
+.roomLayer:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 46%, transparent 35%, #1b10232b 75%, #1f102660);
+}
+.pep .showroom:has(.roomLayer):after {
+  background: linear-gradient(180deg, #170d25d1, #1b0d2661 30%, transparent 57%);
+}
+.pep .scape:has(.roomLayer) .palName {
+  text-shadow: 0 2px 6px #190e22;
+}
+.pep .actBar {
+  background: linear-gradient(115deg, #4c304f, #37213e);
+  color: var(--ink);
+  border: 1px solid #765277;
+  width: 100%;
+  min-height: 46px;
+  gap: 9px;
+  font-size: 0.96rem;
+  padding: 9px 13px;
+  justify-content: flex-start;
+  border-radius: 12px;
+}
+.pep .actBar svg,
+.pep .trickGrid svg {
+  color: var(--mint);
+  flex: none;
+}
+.pep .actBar small {
+  margin-left: auto;
+  color: var(--mint);
+  text-align: right;
+}
+.pep .tiles.pals + .actBar {
+  margin-top: 12px;
+}
+.trickGrid,
+.focusMatrix {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.pep .trickGrid button {
+  border-radius: 11px;
+  background: var(--surface);
+  align-items: stretch;
+  line-height: 1.15;
+  flex-direction: column;
+  padding: 12px;
+  gap: 7px;
+  font-size: 0.96rem;
+  text-align: left;
+}
+.trickGrid button > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pep .trickGrid .bar {
+  flex: none;
+  height: 6px;
+  margin-top: auto;
+}
+.pep .trickGrid small {
+  font-size: 0.77rem;
+}
+.pep .focusMatrix span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #211527a8;
+  border-radius: 8px;
+  padding: 7px 10px;
+  text-transform: capitalize;
+  color: #bc9fb8;
+  font-size: 0.87rem;
+  font-weight: 800;
+}
+.pep .focusMatrix .active {
+  color: var(--ink);
+}
+.focusMatrix b {
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+.focusMatrix .active b {
+  color: var(--mint);
+}
+.focusMatrix {
+  grid-template-columns: repeat(auto-fit, minmax(min(calc((100% - 7px) / 2), 140px), 1fr));
+}
+@media (max-width: 370px) {
+  .pep .focusMatrix span {
+    font-size: 0.79rem;
+    padding: 7px 6px;
+  }
+  .pep .actBar small {
+    font-size: 0.72rem;
+  }
+  .pep .trickGrid button {
+    padding: 9px;
+  }
+}

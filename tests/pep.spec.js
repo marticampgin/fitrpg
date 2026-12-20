@@ -94,7 +94,7 @@ test('Pepstep previews layered gear, swaps locations, saves a look and restores 
   await expect(p.locator('.pepBar .currency')).toHaveText(balance)
   await click(p, 'Friends')
   await click(p, 'View')
-  await expect(p.locator('dialog .petModel')).toHaveAttribute('data-kind', 'cat')
+  await expect(p.locator('dialog .petModel')).toHaveAttribute('data-kind', 'fox')
 })
 test('Pepstep adjusts to small screens, desktop and reduced motion and retains frozen poses', async ({
   page: p,
@@ -447,7 +447,7 @@ test('Per-piece colors keep their price, transfer to the cat and remain in saved
   const startCoins = await coins()
   await click(p, 'Customize')
   await click(p, 'Shoes')
-  await expect(p.locator('.designTile')).toHaveCount(6)
+  await expect(p.locator('.designTile')).toHaveCount(10)
   await click(p, 'Colors for Summit 90')
   await click(p, 'Jam')
   await expect(button(p, 'Buy & wear · 20 coins')).toBeEnabled()

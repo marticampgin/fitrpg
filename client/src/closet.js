@@ -1,5 +1,8 @@
 import { colorOf, designOf, newColors } from './palette.js'
-import { buildFor } from './physique.js'
+import { buildFor, trainingFocus } from './physique.js'
+import { rooms } from './places.js'
+import { earnedSkills, runway } from './identity.js'
+import { fashionPieces, collectionsByLabel } from './fashion.js'
 
 import { hasStreetRig } from './characters.js'
 export { species, hasStreetRig } from './characters.js'
@@ -21,11 +24,14 @@ export const moves = [...signatures, ...flourishes].map((s, i) => ({
   track: i % 3,
   days: i < 3 ? 3 : 7,
 }))
-export function learned(attrs) {
-  return moves.filter((s) => attrs[s.track] >= s.days).map((s) => s.key)
+export function learned(attrs, workouts) {
+  return moves
+    .filter((s) => attrs[s.track] >= s.days)
+    .concat(earnedSkills(workouts))
+    .map((s) => s.key)
 }
 export const outfitMove = (gear) =>
-  moves.find((s) => s.top && gear.some((id) => designOf(id) === s.top))
+  [...moves, ...runway].find((s) => s.top && gear.some((id) => designOf(id) === s.top))
 export const tricks = ['flex', 'run', 'stretch']
 export const trainingKits = [
   ['Heavy hitter', ['plaza', 'flip', 'deck', 'blaze', 'pit', 'ignition']],
@@ -86,12 +92,15 @@ export const collections = [
   ['Night shift', ['city', 'turq', 'denim', 'sneaks', 'phones', 'orchid']],
   ...featuredLooks,
   ...costumeLooks,
+  ...collectionsByLabel,
 ]
 export const sections = ['Sets', 'Outfits', 'Extras', 'Places', 'Effects']
 export const goods = [
   ['loft', 'Photo studio', 'place'],
+  ...Object.entries(rooms).map(([id, room]) => [id, room.name, 'place']),
   ...streetPieces,
   ...costumePieces,
+  ...fashionPieces,
   ['apex', 'Apex shell', 'shirt'],
   ['loose', 'Stack cargos', 'pants'],
   ['runner', 'Summit 90', 'feet'],
@@ -218,9 +227,9 @@ export function toggle(gear, id) {
 export function palProfile(u, p) {
   const pal = u.pal || {}
   return {
-    body: buildFor(pal.build || 'auto', p.attributes),
+    body: buildFor(pal.build || 'auto', p.attributes, trainingFocus(u.workouts)),
     finish: pal.finish || (pal.gear ? 'pixel' : 'lowpoly'),
-    ...(learned(p.attributes).includes(pal.idle) ? { idle: pal.idle } : {}),
+    ...(learned(p.attributes, u.workouts).includes(pal.idle) ? { idle: pal.idle } : {}),
     name: pal.name || 'Riff',
     // Retired species keep their name, purchases and outfit in an editable street rig.
     kind: hasStreetRig(pal.kind) ? pal.kind : 'raccoon',

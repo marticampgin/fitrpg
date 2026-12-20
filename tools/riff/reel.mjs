@@ -5,11 +5,13 @@ import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import fs from 'node:fs/promises'
+import { lookbook } from './lookbook.mjs'
 
 const base = process.env.PEPSTEP_URL || 'http://127.0.0.1:5173'
 const folder = process.argv[2]
 const mode =
-  ['cast', 'costumes', 'wardrobe', 'mix'].find((m) => process.argv.includes('--' + m)) || 'street'
+  ['cast', 'costumes', 'wardrobe', 'mix', 'showcase'].find((m) => process.argv.includes('--' + m)) ||
+  'street'
 if (!folder) throw new Error('Provide an output folder for the street preview.')
 await fs.mkdir(folder, { recursive: true })
 const browser = await chromium.launch(process.env.CHROME ? { channel: 'chrome' } : {})
@@ -19,7 +21,7 @@ try {
     r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }),
   )
   await p.goto(base + '/preview.html')
-  const duration = await p.evaluate(async (mode) => {
+  const prepare = async (mode) => {
     const { makeToy } = await import('/src/toy.js')
     const { loadRiff } = await import('/src/riff.js')
     const { collections, featuredLooks, costumeLooks, mix } = await import('/src/closet.js')
@@ -194,9 +196,14 @@ try {
       return c.toDataURL(snapshot ? 'image/png' : 'image/jpeg', 0.957).split(',')[1]
     }
     return mode === 'street' ? 20 : mode === 'mix' ? 11 : 12
-  }, mode)
-  const still = await p.evaluate(() => window.sample(0, true))
-  await fs.writeFile(path.join(folder, 'pepstep-' + mode + '.png'), Buffer.from(still, 'base64'))
+  }
+  const duration = await p.evaluate(mode === 'showcase' ? lookbook : prepare, mode)
+  const sheets = mode === 'showcase' ? ['streetwear', 'leisure', 'physique', 'tricks'] : [mode]
+  for (const [i, label] of sheets.entries()) {
+    const still = await p.evaluate((time) => window.sample(time, true), i * 10)
+    await fs.writeFile(path.join(folder, 'pepstep-' + label + '.png'), Buffer.from(still, 'base64'))
+  }
+  const fps = mode === 'showcase' ? 30 : 48
   if (!process.argv.includes('--still')) {
     const proc = spawn(
       'ffmpeg',
@@ -207,7 +214,7 @@ try {
         '-f',
         'image2pipe',
         '-framerate',
-        '48',
+        String(fps),
         '-vcodec',
         'mjpeg',
         '-i',
@@ -229,8 +236,8 @@ try {
       { stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true },
     )
     const done = once(proc, 'close')
-    for (let f = 0; f < Math.round(48 * duration); f++) {
-      const jpeg = await p.evaluate((t) => window.sample(t), f / 48)
+    for (let f = 0; f < Math.round(fps * duration); f++) {
+      const jpeg = await p.evaluate((t) => window.sample(t), f / fps)
       if (!proc.stdin.write(Buffer.from(jpeg, 'base64'))) await once(proc.stdin, 'drain')
     }
     proc.stdin.end()

@@ -1,3 +1,5 @@
+import { fashionLayers } from './fashion.js'
+
 // The base GLB carries the two original heads. Additional species use one
 // small skin file each. Every mesh keeps its own face and tail topology.
 export const characters = {
@@ -68,6 +70,7 @@ export const hasStreetRig = (kind) => Object.hasOwn(characters, kind)
 // Items in an outfit can come from different files. The visibility table is
 // independent of the order in which the user picked or recolored the pieces.
 export const extensions = {
+  ...fashionLayers,
   dinner: { dinner: ['Dinner', 'DinnerArms'], pleats: ['Pleats'], oxford: ['Oxford'] },
   knight: {
     knight: ['Knight', 'KnightArms'],

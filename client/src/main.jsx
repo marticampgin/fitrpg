@@ -10,6 +10,7 @@ import { Context, Camp, Character, Icon, Button, useApp } from './ui'
 import { LiveChip } from './live'
 import { readSession } from './session'
 import { Training, Log, WorkoutDay, LiveWorkout } from './training'
+import { House } from './house'
 import { Clan, Social } from './clan'
 import { Collection, Profile, Challenges } from './journey'
 import { ClubHome, PepBar, PepPanel, PepShop } from './pep'
@@ -258,6 +259,7 @@ function App() {
       quest: Challenges,
       inbox: Social,
       person: Social,
+      house: House,
       friends: Social,
       join: Social,
     }[modal?.type] || Profile

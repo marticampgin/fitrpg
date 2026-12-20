@@ -1,3 +1,4 @@
+import { FriendActions } from './house'
 import { Scape, Toy } from './toy-view'
 import { Bar } from './ui'
 import { Stage } from './actor'
@@ -61,9 +62,19 @@ export function Clan() {
               )}
             </div>
           ) : (
-            <Scape className="tryOn" gear={u.pal.gear}>
+            <Scape
+              className="tryOn"
+              gear={u.pal.gear}
+              trophies={u.medals?.filter((m) => m.earned).length}
+            >
               <Toy pal={u.pal} paused={!!modal} />
             </Scape>
+          )}
+          {!classic && (
+            <button className="actBar" onClick={() => open('house', { mode: 'Together' })}>
+              <img src={'/pals/' + (u.home || 'den') + '.webp'} alt="" />
+              Group photo<small>My room</small>
+            </button>
           )}
           <div className="spread">
             <h2>{c?.name || (classic ? 'Clan hall' : 'Your club')}</h2>
@@ -208,12 +219,13 @@ export function Social() {
           </>
         ) : (
           <>
-            <Scape gear={v.pal.gear} className="tryOn">
+            <Scape gear={v.pal.gear} trophies={v.medals?.length} className="tryOn">
               <Toy pal={v.pal} />
             </Scape>
             <h3>
               {v.pal.name} · Level {v.level}
             </h3>
+            <FriendActions v={v} />
             {!v.shared.length && <p>No workouts shared yet.</p>}
           </>
         )}
@@ -333,10 +345,27 @@ export function Social() {
                 train: 'wants to train together.',
                 friend: 'sent a friend request.',
                 accepted: 'accepted your friend request.',
+                challenge:
+                  'invited you to a seven-day duo. Train on three days each to earn a trophy. Only counts are shared.',
+                paired: 'joined your duo challenge. Your week starts now!',
+                cheer: 'sent a cheer · ' + n.text,
               }[n.type]
             }
           </p>
           <div className="line">
+            {n.type === 'challenge' && (
+              <Button small onClick={() => send('pair', { uid: n.from })}>
+                Accept challenge
+              </Button>
+            )}
+            {!classic && n.type === 'cheer' && u.friends.includes(n.from) && (
+              <Button
+                small
+                onClick={() => open('house', { guest: n.from, mode: 'Together', reaction: n.move })}
+              >
+                Play cheer
+              </Button>
+            )}
             {n.type === 'friend' && (
               <Button small onClick={() => send('friend', { uid: n.from })}>
                 Accept

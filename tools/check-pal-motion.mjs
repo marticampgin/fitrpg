@@ -20,7 +20,7 @@ try {
   )
   await p.goto(base + '/motion-probe.html')
   const result = await p.evaluate(
-    async ({ street, cat, wardrobe, pieces, selected, costumes }) => {
+    async ({ street, cat, wardrobe, pieces, selected, costumes, showcase, only }) => {
       const { makeToy } = await import('/src/toy.js')
       const {
         starter,
@@ -35,6 +35,9 @@ try {
       } = await import('/src/closet.js')
       const { loadRiff } = await import('/src/skins.js')
       const { durations } = await import('/src/pal-motion.js')
+      const { personality, runway } = await import('/src/identity.js')
+      const { lengths } = await import('/src/choreography.js')
+      const { collectionsByLabel } = await import('/src/fashion.js')
       const { pixelGrid } = await import('/src/ink.js')
       const c = document.createElement('canvas'),
         N = pixelGrid(true)
@@ -70,55 +73,64 @@ try {
         [30, 15, 365],
         [180, 120, 90],
       ]
-      const cases = costumes
+      const cases = showcase
         ? [
-            ...costumeLooks.map(([, gear], i) => [profiles[i], gear]),
-            [profiles[3], mix(campus, ['knight', 'moonboots', 'phones', 'jetpack'])],
-            [profiles[4], mix(trail, ['dinner', 'guards', 'bands', 'oxford', 'shades'])],
-            [profiles[1], mix(streetLook, ['spacesuit', 'pleats', 'sabatons', 'crown', 'wings'])],
+            ...collectionsByLabel.map(([, gear], i) => [profiles[i % profiles.length], gear]),
+            [profiles[3], mix(campus, ['aloha', 'circuits', 'chrono', 'sunveil', 'slides', 'optics'])],
+            [
+              profiles[4],
+              mix(trail, ['agent', 'hakama', 'stompers', 'bands', 'chains', 'aviators', 'pitlid']),
+            ],
           ]
-        : pieces
-          ? cuts.map(({ id }, i) => [
-              profiles[(i + (cat ? 2 : 0)) % profiles.length],
-              mix([streetLook, trail, court, campus][i % 4], [id]),
-            ])
-          : wardrobe
-            ? [
-                ['balanced', court],
-                ['balanced', trail],
-                ['balanced', campus],
-                ['agile', mix(court, ['deck', 'pack', 'bucket', 'readers', 'wide'])],
-                ['slim', mix(campus, ['hikers', 'shorts', 'bands', 'pack', 'peak'])],
-                ['power', mix(trail, ['phones', 'readers', 'bands', 'courts', 'wide'])],
-                ['power', mix(streetLook, ['pack', 'shorts', 'bands', 'hikers', 'readers'])],
-                ['slim', mix(court, ['hood', 'bucket', 'pack', 'alpine'])],
-                ['agile', mix(campus, ['wings', 'courts', 'bands', 'cobalt'])],
-                ['balanced', mix(trail, ['turq', 'shades', 'shorts', 'bands'])],
-              ]
-            : street
+        : costumes
+          ? [
+              ...costumeLooks.map(([, gear], i) => [profiles[i], gear]),
+              [profiles[3], mix(campus, ['knight', 'moonboots', 'phones', 'jetpack'])],
+              [profiles[4], mix(trail, ['dinner', 'guards', 'bands', 'oxford', 'shades'])],
+              [profiles[1], mix(streetLook, ['spacesuit', 'pleats', 'sabatons', 'crown', 'wings'])],
+            ]
+          : pieces
+            ? cuts.map(({ id }, i) => [
+                profiles[(i + (cat ? 2 : 0)) % profiles.length],
+                mix([streetLook, trail, court, campus][i % 4], [id]),
+              ])
+            : wardrobe
               ? [
-                  ['balanced', streetLook],
-                  ['slim', ['loft', 'hood', 'peak', 'runner', 'loose', 'alpine']],
-                  ['power', [...streetLook, 'wings', 'shades', 'phones']],
-                  ['agile', [...starter, 'wings']],
-                  ['balanced', ['city', 'turq', 'denim', 'sneaks', 'phones', 'orchid']],
+                  ['balanced', court],
+                  ['balanced', trail],
+                  ['balanced', campus],
+                  ['agile', mix(court, ['deck', 'pack', 'bucket', 'readers', 'wide'])],
+                  ['slim', mix(campus, ['hikers', 'shorts', 'bands', 'pack', 'peak'])],
+                  ['power', mix(trail, ['phones', 'readers', 'bands', 'courts', 'wide'])],
+                  ['power', mix(streetLook, ['pack', 'shorts', 'bands', 'hikers', 'readers'])],
+                  ['slim', mix(court, ['hood', 'bucket', 'pack', 'alpine'])],
+                  ['agile', mix(campus, ['wings', 'courts', 'bands', 'cobalt'])],
+                  ['balanced', mix(trail, ['turq', 'shades', 'shorts', 'bands'])],
                 ]
-              : [
-                  ['balanced', starter],
-                  ['slim', []],
-                  ['power', [...starter, 'wings', 'shades', 'phones']],
-                  ['agile', ['deck', 'west', 'wings', 'track', 'sneaks']],
-                  ['power', [...trainingKits[0][1], 'wings'], 'cat'],
-                  ['slim', trainingKits[1][1], 'raccoon'],
-                  ['agile', trainingKits[2][1], 'cat'],
-                  [
-                    'balanced',
-                    mix(starter, ['knit', 'cargo', 'gum', 'hood', 'phones', 'wings']),
-                    'raccoon',
-                  ],
-                  ['slim', mix(starter, ['denim', 'gum', 'hood']), 'cat'],
-                ]
-      const samples = pieces || costumes ? 20 : 90
+              : street
+                ? [
+                    ['balanced', streetLook],
+                    ['slim', ['loft', 'hood', 'peak', 'runner', 'loose', 'alpine']],
+                    ['power', [...streetLook, 'wings', 'shades', 'phones']],
+                    ['agile', [...starter, 'wings']],
+                    ['balanced', ['city', 'turq', 'denim', 'sneaks', 'phones', 'orchid']],
+                  ]
+                : [
+                    ['balanced', starter],
+                    ['slim', []],
+                    ['power', [...starter, 'wings', 'shades', 'phones']],
+                    ['agile', ['deck', 'west', 'wings', 'track', 'sneaks']],
+                    ['power', [...trainingKits[0][1], 'wings'], 'cat'],
+                    ['slim', trainingKits[1][1], 'raccoon'],
+                    ['agile', trainingKits[2][1], 'cat'],
+                    [
+                      'balanced',
+                      mix(starter, ['knit', 'cargo', 'gum', 'hood', 'phones', 'wings']),
+                      'raccoon',
+                    ],
+                    ['slim', mix(starter, ['denim', 'gum', 'hood']), 'cat'],
+                  ]
+      const samples = pieces || costumes || showcase ? 20 : 90
       for (const [form, gear, kind = selected || (cat ? 'cat' : 'raccoon')] of cases) {
         const m = makeToy(c, {
           kind,
@@ -135,7 +147,31 @@ try {
           })
         const gl = c.getContext('webgl2')
         for (const [mode, d] of Object.entries(durations)) {
-          if (['oath', 'tie', 'bound'].includes(mode) && outfitMove(gear)?.key !== mode) continue
+          if (only && !only.includes(mode)) continue
+          const special = outfitMove(gear)?.key
+          if (['oath', 'tie', 'bound', ...runway.map((m) => m.key)].includes(mode) && special !== mode)
+            continue
+          if (showcase) {
+            if (
+              ![
+                'jump',
+                'run',
+                'stretch',
+                'flex',
+                'rest',
+                'sit',
+                'bounce',
+                'pull',
+                'muscle',
+                'box',
+                'invert',
+                'record',
+                personality(kind).key,
+                special,
+              ].includes(mode)
+            )
+              continue
+          } else if (lengths[mode] && mode !== special) continue
           if (!street && ['Nod', 'Scout', 'Sidebeat', 'nuzzle'].includes(mode)) continue
           for (let i = 0; i < samples; i++) {
             const sec = (d * i) / samples
@@ -198,6 +234,26 @@ try {
                   }
                 }
               }
+              // The ball leaves the hand on purpose. The feet of the
+              // parallel bars extend before the paws make contact.
+              const props = ['Basketball', 'Training rails', 'Ottoman']
+              for (const name of props) {
+                if (!stray.length) break
+                const object = m.scene.getObjectByName(name)
+                if (!object?.visible) continue
+                const v = object.position.clone()
+                object.traverseVisible((node) => {
+                  if (!node.isMesh) return
+                  const pos = node.geometry.attributes.position
+                  for (let k = 0; k < pos.count && stray.length; k++) {
+                    v.fromBufferAttribute(pos, k).applyMatrix4(node.matrixWorld).project(m.camera)
+                    const i = stray.findIndex(
+                      ([, x, y]) => Math.hypot(((v.x + 1) * N) / 2 - x, ((v.y + 1) * N) / 2 - y) < 5,
+                    )
+                    if (i >= 0) stray.splice(i, 1)
+                  }
+                })
+              }
               if (stray.length) record('detached', [...id, stray])
             }
             stats.frames++
@@ -212,9 +268,14 @@ try {
       street: process.argv.some(
         (arg) =>
           arg.startsWith('--kind=') ||
-          ['--street', '--cat', '--wardrobe', '--pieces', '--costumes'].includes(arg),
+          ['--street', '--cat', '--wardrobe', '--pieces', '--costumes', '--showcase'].includes(arg),
       ),
       selected: process.argv.find((arg) => arg.startsWith('--kind='))?.slice(7),
+      only: process.argv
+        .find((arg) => arg.startsWith('--only='))
+        ?.slice(7)
+        .split(','),
+      showcase: process.argv.includes('--showcase'),
       costumes: process.argv.includes('--costumes'),
       pieces: process.argv.includes('--pieces'),
       wardrobe: process.argv.includes('--wardrobe'),

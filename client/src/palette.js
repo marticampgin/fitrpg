@@ -1,4 +1,5 @@
 import { extensions } from './characters.js'
+import { fashion, localDyes } from './fashion.js'
 
 // A design selects a mesh. A swatch selects only its local material slots.
 // Existing purchase and achievement IDs double as color IDs in old saves.
@@ -297,6 +298,14 @@ for (const part of ['spacesuit', 'moonpants', 'moonboots', 'jetpack']) {
   ])
 }
 
+for (const [id, piece] of Object.entries(fashion)) {
+  design(
+    id,
+    piece.colors[0],
+    piece.colors.slice(1).map((swatch, i) => [id + '_v' + (i + 1), swatch, swatch[4] || 0]),
+  )
+}
+
 export const colorOf = (id) => choices.get(id)
 export const designOf = (id) => colorOf(id)?.base ?? id
 export const colorsFor = (id) => swatches[designOf(id)] || []
@@ -324,6 +333,11 @@ export function paintFor(gear) {
     if (!color) continue
     const { base, primary, accent, shadow } = color
     const cloth = { Shell: primary, Sun: accent, Fold: shadow }
+    if (fashion[base]) {
+      const piece = fashion[base]
+      for (const mesh of piece.meshes) paints[mesh] = localDyes(piece, color)
+      continue
+    }
     switch (base) {
       case 'dinner':
         paints.Dinner = paints.DinnerArms = {

@@ -125,7 +125,7 @@ test('Friends see their pal without private inventory and edited training recalc
     finish: 'ink',
     name: 'Fin',
     gear,
-    body: buildFor('auto', [7, 0, 0]),
+    body: buildFor('auto', [7, 0, 0], { chest: 7 }),
   })
   assert.equal(state(friend).contacts[0].closet, undefined)
   act({ action: 'delete', id: 'workout-0' })
@@ -162,9 +162,12 @@ test('Build follows lifetime training dates, supports a manual choice and ignore
   )
   log(9, 8)
   assert.equal(state().pal.body.form, 'balanced')
-  assert.deepEqual(style(starter, 0, { build: 'auto' }).pal.body, buildFor('auto', [8, 8, 0]))
+  assert.deepEqual(
+    style(starter, 0, { build: 'auto' }).pal.body,
+    buildFor('auto', [8, 8, 0], { chest: 8, legs: 8 }),
+  )
   const revised = act({ action: 'delete', id: 'workout-0' })
-  assert.deepEqual(revised.pal.body, buildFor('auto', [7, 8, 0]))
+  assert.deepEqual(revised.pal.body, buildFor('auto', [7, 8, 0], { chest: 7, legs: 8 }))
 })
 
 test('The catalog has wearable sets, one reward per track milestone and independent bottom slots', () => {
@@ -186,7 +189,7 @@ for (const [track, [set, gear]] of trainingKits.entries()) {
   test(set + ' projections match actual logs, unlocks, saves and edits', (t) => {
     const { act, style, state } = setup(t)
     const start = state()
-    const item = entry(['Push-ups', 'Run', 'Stretching'][track])
+    const item = entry(['Squats', 'Run', 'Yoga'][track])
     for (let n = 1; n <= 14; n++) {
       const view = forecast(start, track, n, true)
       const date = shift(day(), n - 14)

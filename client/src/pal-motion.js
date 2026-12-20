@@ -1,4 +1,7 @@
+import { accent, lengths } from './choreography.js'
+
 export const durations = {
+  ...lengths,
   hello: 2.08,
   nuzzle: 1.86,
   jump: 1.68,
@@ -28,6 +31,11 @@ function arc(x) {
 
 export const stillTime = (mode) => {
   if (mode === 'jump' || mode === 'spin') return durations[mode] / 2
+  if (Object.hasOwn(lengths, mode))
+    return (
+      lengths[mode] *
+      (mode === 'box' || mode === 'spar' ? 0.29 : mode === 'record' || mode === 'pounce' ? 0.34 : 0.52)
+    )
   if (mode === 'bound') return 0.94
   if (mode === 'oath') return 1.02
   return mode === 'flex' ? 1.08 : 0.65
@@ -87,6 +95,7 @@ export function sampleMotion(mode, seconds, duration = durations[mode] || 3) {
   const stride = (t - 0.48) * 10.12
   const u = t / duration
   return {
+    ...accent(mode, t, ease, u),
     ease: ease - active('nuzzle'),
     nuzzle: active('nuzzle'),
     purr: active('nuzzle') * Math.sin(t * 7.9 - 1.6),
@@ -110,7 +119,10 @@ export function sampleMotion(mode, seconds, duration = durations[mode] || 3) {
     jump,
     nap,
     // Level the deck before sitting down, stand up before lifting the nose.
-    board: mode === 'rest' ? smooth(edge / 0.51) : jump + stretch + run + active('Sidebeat'),
+    board:
+      mode === 'rest'
+        ? smooth(edge / 0.51)
+        : jump + stretch + run + active('Sidebeat') + (lengths[mode] ? ease : 0),
     sit: mode === 'rest' ? smooth((edge - 0.176) / 0.71) : 0,
     ...leap(t - duration / 2, mode, jump),
     swing: run * sin(stride),

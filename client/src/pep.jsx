@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef } from 'react'
 import {
   Home,
+  Armchair,
   Users,
   ShoppingBag,
   Dumbbell,
@@ -65,13 +66,18 @@ import {
   gates,
   lines,
 } from './closet'
-import { forecast } from './forecast'
+import { forecast, forecasts } from './forecast'
+import { personality, mastery, earnedSkills } from './identity'
+import { rooms, roomIn } from './places'
+import { collectionsByLabel } from './fashion'
+import { focusRegions, trainingFocus, focusFor } from './physique'
+import './training-style.css'
 import { buildHistory, previewBody } from './build-history'
 import { colorsFor, colorOf, designOf, separateColors } from './palette'
 import { temperament } from './evolution'
 
 const scenes = ['loft', 'city', 'plaza', 'park', 'beach', 'court', 'snow']
-const highlights = [...costumeLooks, ...featuredLooks]
+const highlights = [...costumeLooks, ...collectionsByLabel, ...featuredLooks]
 const shopLooks = [...highlights, ...collections.filter((look) => !highlights.includes(look))]
 const moods = ['Strong', 'Speedy', 'Chill', 'All-rounder', 'Curious']
 const symbols = [Dumbbell, Footprints, Flower2]
@@ -80,7 +86,8 @@ const habits = (u) => {
   if (hasStreetRig(u.pal.kind)) {
     if (u.pal.idle) return u.pal.idle
     const special = outfitMove(u.pal.gear)
-    if (special && u.progress.attributes[special.track] >= special.days) return special.key
+    if (special && (special.days == null || u.progress.attributes[special.track] >= special.days))
+      return special.key
     if (u.progress.attributes[track] >= 3) return signatures[track].key
   }
   return tricks[track] || 'hello'
@@ -223,7 +230,10 @@ export function ClubHome() {
   const { u, open, modal, session } = useApp()
   return (
     <div className="club">
-      <Scape gear={u.pal.gear} className="showroom">
+      <Scape gear={u.pal.gear} trophies={u.medals?.filter((m) => m.earned).length} className="showroom">
+        <button className="roomEntry" aria-label="My room" onClick={() => open('house')}>
+          <Armchair />
+        </button>
         <PalName />
         <Toy pal={u.pal} paused={!!modal} habit={habits(u)} />
         <button className="orb closetKey" aria-label="Customize" onClick={() => open('studio')}>
@@ -258,6 +268,11 @@ export function ClubHome() {
                   : 'Earn a snack today'}
             </strong>
             <ChevronRight size={19} />
+          </button>
+          <button className="roomKey" onClick={() => open('house')}>
+            <img src={'/pals/' + (u.home || 'den') + '.webp'} alt="" />
+            My room<span>{rooms[u.home || 'den'].name}</span>
+            <ChevronRight size={16} />
           </button>
           <ProgressRows short />
           <div className="reportLinks">
@@ -310,6 +325,7 @@ const slots = {
   feet: 'Shoes',
   hat: 'Hat',
   wrists: 'Wrists',
+  belt: 'Belt',
   back: 'Back',
   eyes: 'Eyewear',
   ears: 'Audio',
@@ -423,11 +439,15 @@ function Studio({ page = false, intro = false }) {
   const [remember, rememberColors] = useState({})
   const worn = gear.map(designOf)
   const special = outfitMove(gear)
+  const available = learned(u.progress.attributes, u.workouts)
   const price = cost(gear, u.closet)
   const locked = gear.map(good).filter((g) => g.need && !owned(g, u.closet, u.progress.attributes))
   const can = price <= u.progress.coins && !locked.length && !!name.trim()
   function apply(input, preview = 'piece') {
-    const ids = separateColors(input)
+    const room = roomIn(gear)
+    const ids = separateColors(
+      preview === 'set' && room && input.includes('loft') ? mix(input, [room]) : input,
+    )
     set({ ...draft, gear: ids })
     const added = ids.filter((id) => !gear.includes(id))
     rememberColors({
@@ -480,7 +500,7 @@ function Studio({ page = false, intro = false }) {
     <div className="styler" ref={panel}>
       <div className="stickyPal">
         <div className="fitting">
-          <Scape gear={gear} className="tryOn">
+          <Scape gear={gear} trophies={u.medals?.filter((m) => m.earned).length} className="tryOn">
             <Toy pal={draft} action={act} paused={page && !!modal} />
             <button
               className="orb turnView"
@@ -557,6 +577,10 @@ function Studio({ page = false, intro = false }) {
                 </button>
               ))}
             </div>
+            <button className="actBar" onClick={() => play(move(personality(kind).key))}>
+              <Play size={16} fill="currentColor" />
+              {personality(kind, gear).label} <small>{personality(kind).trait}</small>
+            </button>
             <small>Change your pal anytime. All training and perks carry over.</small>
             <Field
               value={name}
@@ -582,7 +606,11 @@ function Studio({ page = false, intro = false }) {
                   key={id}
                   aria-pressed={draft.build === id}
                   onClick={() =>
-                    set({ ...draft, build: id, body: buildFor(id, u.progress.attributes) })
+                    set({
+                      ...draft,
+                      build: id,
+                      body: buildFor(id, u.progress.attributes, trainingFocus(u.workouts)),
+                    })
                   }
                 >
                   {title}
@@ -598,21 +626,25 @@ function Studio({ page = false, intro = false }) {
               <>
                 <h3>Favorite move</h3>
                 <div className="tabs favoriteMoves">
-                  {[{ key: 'auto', label: 'Training' }, ...moves].map(({ key, label }) => (
-                    <button
-                      key={key}
-                      aria-pressed={(draft.idle || 'auto') === key}
-                      disabled={key !== 'auto' && !learned(u.progress.attributes).includes(key)}
-                      onClick={() => {
-                        set({ ...draft, idle: key })
-                        play(
-                          move(key === 'auto' ? habits({ ...u, pal: { ...draft, idle: null } }) : key),
-                        )
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
+                  {[{ key: 'auto', label: 'Training' }, ...moves, ...earnedSkills(u.workouts)].map(
+                    ({ key, label }) => (
+                      <button
+                        key={key}
+                        aria-pressed={(draft.idle || 'auto') === key}
+                        disabled={key !== 'auto' && !available.includes(key)}
+                        onClick={() => {
+                          set({ ...draft, idle: key })
+                          play(
+                            move(
+                              key === 'auto' ? habits({ ...u, pal: { ...draft, idle: null } }) : key,
+                            ),
+                          )
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ),
+                  )}
                 </div>
                 <small>
                   On days 3 and 7, strength teaches Salute and Royal bow, endurance teaches Lookout and
@@ -635,7 +667,9 @@ function Studio({ page = false, intro = false }) {
                 return (
                   <button
                     key={label}
-                    aria-pressed={separateColors(ids).every((id) => gear.includes(id))}
+                    aria-pressed={separateColors(ids).every(
+                      (id) => gear.includes(id) || (id === 'loft' && !!roomIn(gear)),
+                    )}
                     onClick={() => apply(ids, 'set')}
                   >
                     <Thumb id={'set' + collections.indexOf(look)} />
@@ -645,7 +679,7 @@ function Studio({ page = false, intro = false }) {
                         <small className="setMove">
                           <Play size={12} fill="currentColor" /> {gesture.label}
                         </small>
-                        {u.progress.attributes[gesture.track] < gesture.days && (
+                        {gesture.days && u.progress.attributes[gesture.track] < gesture.days && (
                           <small>
                             {tracks[gesture.track]} · {u.progress.attributes[gesture.track]}/
                             {gesture.days}d
@@ -669,7 +703,7 @@ function Studio({ page = false, intro = false }) {
             <h3>Saved looks</h3>
             <div className="line">
               {u.outfits.map((ids, i) => (
-                <button key={i} className="link" disabled={!ids} onClick={() => apply(ids, 'set')}>
+                <button key={i} className="link" disabled={!ids} onClick={() => apply(ids, 'saved')}>
                   {ids ? 'Wear ' + (i + 1) : 'Empty ' + (i + 1)}
                 </button>
               ))}
@@ -935,14 +969,19 @@ function Care() {
   const [future, showFuture] = useState(false)
   const [simple, showBuild] = useState(false)
   const [wearKit, tryKit] = useState(false)
-  const preview = forecast(u, track, growth && future ? days : 0, wearKit && !simple)
+  const [exercise, setExercise] = useState('')
+  const targetExercise = forecasts[track].includes(exercise) ? exercise : forecasts[track][0]
+  const preview = forecast(u, track, growth && future ? days : 0, wearKit && !simple, targetExercise)
+  const trait = personality(u.pal.kind, u.pal.gear)
+  const skills = mastery(u.workouts)
   const viewing = growth && future && days > 0
   const at = Math.min(past ?? today, today)
   const selected = history[at]
   const counts = future
     ? u.progress.attributes.map((d, i) => d + (i === track ? days : 0))
     : selected.attributes
-  const pal = growth ? previewBody(preview.pal, counts, simple) : u.pal
+  const focusDays = future ? preview.focus : selected.focus
+  const pal = growth ? previewBody(preview.pal, counts, simple, focusDays) : u.pal
   const moment =
     future && days
       ? '+' + days + ' ' + tracks[track].toLowerCase() + (days === 1 ? ' day' : ' days')
@@ -974,6 +1013,7 @@ function Care() {
   function react(kind, line) {
     play(move(kind))
     say(line)
+    document.querySelector('dialog:has(.palTabs)')?.scrollTo(0, 0)
   }
   const quote = mood.days
     ? [
@@ -992,7 +1032,11 @@ function Care() {
         </button>
       }
     >
-      <Scape gear={pal.gear} className={growth ? 'tryOn growthStage' : 'tryOn'}>
+      <Scape
+        gear={pal.gear}
+        trophies={u.medals?.filter((m) => m.earned).length}
+        className={growth ? 'tryOn growthStage' : 'tryOn'}
+      >
         <Toy pal={pal} habit={habits(u)} action={action} passive={growth} />
         {viewing && (
           <button
@@ -1049,6 +1093,12 @@ function Care() {
       </div>
       {!growth ? (
         <>
+          <button className="actBar" onClick={() => react(trait.key, trait.line)}>
+            <Play size={16} fill="currentColor" /> {trait.label}
+            <small>
+              {trait.trait} · {species[u.pal.kind]}
+            </small>
+          </button>
           <div className="palMoves">
             <button onClick={() => react('hello', 'Up top, ' + u.name + '!')}>
               <Hand />
@@ -1108,6 +1158,41 @@ function Care() {
                   </button>
                 )
               })}
+          </div>
+          <div className="spread">
+            <h3>Training tricks</h3>
+            <b>
+              {skills.filter((s) => s.earned).length} / {skills.length}
+            </b>
+          </div>
+          <div className="trickGrid">
+            {skills.map(({ key, label, hint, days, goal, earned }) => (
+              <button
+                key={key}
+                aria-label={(earned ? 'Play ' : 'Unlock ') + label}
+                onClick={() =>
+                  earned
+                    ? react(key, label + '! ' + name + ' learned this with you.')
+                    : react(
+                        trait.key,
+                        'Log ' +
+                          hint.toLowerCase() +
+                          ' on ' +
+                          (goal - days) +
+                          ' more ' +
+                          (goal - days === 1 ? 'day.' : 'days.'),
+                      )
+                }
+              >
+                <span>
+                  {earned ? <Play size={16} fill="currentColor" /> : <Lock size={15} />} {label}
+                </span>
+                <small>
+                  {hint} · {Math.min(goal, days)}/{goal}d
+                </small>
+                <Bar val={Math.min(days, goal)} max={goal} />
+              </button>
+            ))}
           </div>
           <Button
             disabled={!left || busy}
@@ -1180,6 +1265,14 @@ function Care() {
                 ))}
               </div>
             )}
+            {future && (
+              <Select
+                label="Practice"
+                value={targetExercise}
+                options={forecasts[track]}
+                set={setExercise}
+              />
+            )}
             <div className="spread">
               <h3>{moment}</h3>
               <b>{!future ? 'Day ' + at : 'Preview'}</b>
@@ -1233,6 +1326,15 @@ function Care() {
               )
             )}
             <BuildMeter attributes={counts} />
+            <div className="focusMatrix" aria-label="Training days by focus">
+              {focusRegions.map((key) => (
+                <span key={key} className={focusDays?.[key] ? 'active' : ''}>
+                  {key}
+                  <b>{focusDays?.[key] || 0}d</b>
+                </span>
+              ))}
+            </div>
+            <small>Primary focus by training day. These changes are part of {name}’s design.</small>
             {u.build !== 'auto' && (
               <small>
                 Showing the training build here. Your saved {builds[u.pal.body.form]} build stays fixed.
@@ -1346,19 +1448,31 @@ function Reward() {
   const newMoves = hasStreetRig(u.pal.kind)
     ? moves.filter(({ track, days }) => m.gains[track] && u.progress.attributes[track] === days)
     : []
-  const kind = newMoves[0]?.key || tricks[idx < 0 ? trackOf(w.items[0]) : idx]
+  const past = u.workouts.filter((row) => row.id !== m.workoutId)
+  const previousSkills = earnedSkills(past)
+  const freshSkills = earnedSkills(u.workouts).filter(
+    (skill) => !previousSkills.some((x) => x.key === skill.key),
+  )
+  const trained = [...new Set(w.items.map(focusFor).filter(Boolean))]
+  const oldFocus = trainingFocus(past)
+  const currentFocus = trainingFocus(u.workouts)
+  const added = trained.filter((k) => currentFocus[k] > oldFocus[k])
+  const kind = m.records.length
+    ? 'record'
+    : freshSkills[0]?.key || newMoves[0]?.key || tricks[idx < 0 ? trackOf(w.items[0]) : idx]
   const [act, play] = useState(() => move(kind))
   const [before, compare] = useState(false)
-  const change = idx >= 0 && u.build === 'auto'
+  const change = (idx >= 0 || added.length > 0) && u.build === 'auto'
   const previous = buildFor(
     'auto',
     u.progress.attributes.map((d, i) => d - m.gains[i]),
+    oldFocus,
   )
   const shown = before ? { ...u.pal, body: previous } : u.pal
   const clothes = rewards.filter(
     (g) => g.need && m.gains[g.track] && u.progress.attributes[g.track] === g.need && g.section === 1,
   )
-  const unlocks = newMoves
+  const unlocks = [...newMoves, ...freshSkills]
     .map((s) => s.label)
     .concat(
       m.gains.flatMap((n, i) =>
@@ -1367,7 +1481,11 @@ function Reward() {
     )
   return (
     <Sheet title={m.level ? 'Level ' + u.progress.level + '!' : 'Workout saved'}>
-      <Scape gear={[...new Set([...u.pal.gear, 'stars'])]} className="tryOn">
+      <Scape
+        gear={[...new Set([...u.pal.gear, 'stars'])]}
+        trophies={u.medals?.filter((m) => m.earned).length}
+        className="tryOn"
+      >
         <Toy pal={shown} action={act} />
         <button
           className="orb"
@@ -1392,6 +1510,20 @@ function Reward() {
           </b>
         )}
       </div>
+      {freshSkills.map((skill) => (
+        <button
+          key={skill.key}
+          className="actBar"
+          onClick={() => {
+            compare(false)
+            play(move(skill.key))
+          }}
+        >
+          <Play size={16} fill="currentColor" />
+          Play {skill.label}
+          <small>Learned today</small>
+        </button>
+      ))}
       {change && (
         <section className="projection">
           <div className="spread">
@@ -1414,6 +1546,16 @@ function Reward() {
               </button>
             ))}
           </div>
+          {added.length > 0 && (
+            <div className="focusMatrix">
+              {added.map((k) => (
+                <span className="active" key={k}>
+                  {k}
+                  <b>{before ? oldFocus[k] : currentFocus[k]}d</b>
+                </span>
+              ))}
+            </div>
+          )}
           <BuildMeter attributes={u.progress.attributes.map((n, i) => n - (before ? m.gains[i] : 0))} />
           <small>
             {m.gains

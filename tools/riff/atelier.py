@@ -22,7 +22,7 @@ from footwear import ankle
 from export import export_skin
 
 name, folder = sys.argv[sys.argv.index('--') + 1:]
-if not name.isalpha() or name not in ['fox', 'wolf', 'dog', 'monkey', 'shark', 'turtle', 'dinner', 'knight', 'orbit']:
+if not name.isalpha() or name not in ['fox', 'wolf', 'dog', 'monkey', 'shark', 'turtle', 'dinner', 'knight', 'orbit', 'tech', 'luxe']:
     raise ValueError('Unknown character or costume')
 dst = Path(folder).resolve()
 dst.mkdir(parents=True, exist_ok=True)

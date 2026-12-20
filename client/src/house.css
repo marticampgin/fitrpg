@@ -1,0 +1,290 @@
+.pep .hangout {
+  position: relative;
+  aspect-ratio: 1.13;
+  width: 100%;
+  border-radius: 16px;
+  isolation: isolate;
+}
+.hangout.cast2 {
+  aspect-ratio: 1.28;
+}
+.lineup {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: 2%;
+}
+.lineup .petModel {
+  height: auto;
+  width: 80%;
+  margin: 0;
+}
+.cast2 .petModel {
+  width: 53%;
+  margin-inline: -2.3%;
+}
+.cast3 .lineup .petModel:nth-child(2) {
+  margin-bottom: 5%;
+  z-index: -1;
+}
+.hangout.cast4 {
+  aspect-ratio: 1.88;
+}
+.cast4 .petModel {
+  width: 31%;
+  margin-inline: -3.35%;
+}
+.cast4 .petModel:first-child,
+.cast4 .petModel:last-child {
+  margin-bottom: 3%;
+  z-index: -1;
+}
+.hangout.cast3 {
+  aspect-ratio: 1.59;
+}
+.hangout.cast3 .petModel {
+  width: 40%;
+  margin-inline: -3.5%;
+}
+.pep .hangout:is(.cast4, .cast3) .snapControl {
+  display: none;
+}
+.pep .snapControl {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 41px;
+  height: 41px;
+  box-shadow: 0 3px #241533;
+}
+.pep .houseTabs button {
+  flex: 1;
+}
+.pep .trickChoices,
+.roomSelector,
+.badges,
+.guestPicker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.pep .trickChoices button,
+.guestPicker button,
+.roomSelector button,
+.pep .souvenir :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 900;
+  font-size: 0.88rem;
+  line-height: 1.14;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.pep .trickChoices button svg {
+  flex: none;
+  color: var(--mint);
+}
+.pep .trickChoices button:first-child {
+  background: #443052;
+}
+.roomSelector button {
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 0 0 7px;
+  overflow: hidden;
+  font-size: 0.825rem;
+}
+.roomSelector button img {
+  width: 100%;
+  aspect-ratio: 1.56;
+  object-fit: cover;
+}
+.pep :is(.roomSelector, .guestPicker) button[aria-pressed='true'] {
+  background: #263c3a;
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.pep .roomPrivacy {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  font-size: 0.95rem;
+  flex-direction: row;
+  cursor: pointer;
+}
+.pep .roomPrivacy input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  accent-color: var(--mint);
+}
+.pep .roomKey {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 0.94rem;
+  min-height: 49px;
+  padding: 6px 12px;
+  width: 100%;
+}
+.roomKey img,
+.actBar img {
+  width: 52px;
+  height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.roomKey span {
+  color: var(--mint);
+  margin-left: auto;
+}
+.pep .roomEntry {
+  position: absolute;
+  left: 3%;
+  top: calc(var(--head) + 3%);
+  width: 42px;
+  height: 42px;
+  z-index: 2;
+  border: 2px solid var(--deep);
+  border-radius: 12px;
+  background: #201228c9;
+  color: var(--ink);
+}
+@media (min-width: 850px) {
+  .pep .roomEntry {
+    top: 5%;
+  }
+}
+.pep .roomEntry svg {
+  width: 21px;
+}
+.guestPicker {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.guestPicker button {
+  padding: 5px 10px;
+  justify-content: flex-start;
+}
+.guestPicker button img {
+  width: 35px;
+  height: 41px;
+  object-fit: cover;
+}
+.honors,
+.paired,
+.souvenir,
+.compareBodies {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.pep .souvenir img {
+  width: 100%;
+  max-height: 58svh;
+  object-fit: contain;
+  display: block;
+  border-radius: 14px;
+}
+.pep .souvenir :is(a, button),
+.pep .visitLinks > * {
+  flex: 1;
+}
+.pep .souvenir a {
+  background: var(--mint);
+  color: var(--deep);
+}
+.pep .paired {
+  padding: 15px;
+  background: #38213f;
+  border-radius: 13px;
+  border: 1px solid #674264;
+}
+.paired svg {
+  color: var(--gold);
+}
+.crestTile {
+  --foil: #fac76b;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: center;
+  text-align: center;
+  padding: 11px 5px;
+  border-radius: 12px;
+  background: linear-gradient(140deg, #4b3150, #301d36);
+  font-size: 0.84rem;
+  line-height: 1.18;
+}
+.pep .crestTile small {
+  font-size: 0.73rem;
+}
+.crestTile.power {
+  --foil: #ff6b85;
+}
+.crestTile.road {
+  --foil: #67dee1;
+}
+.crestTile.spring {
+  --foil: #d4a9ff;
+}
+.crestTile.crew {
+  --foil: #c6fd6e;
+}
+.crestTile.gold {
+  --foil: #ffe663;
+}
+.badgeFace {
+  width: 54px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  position: relative;
+  background: linear-gradient(140deg, #fff8eb, var(--foil) 38%, #684155 91%);
+  clip-path: polygon(50% 0, 97% 25%, 94% 76%, 50% 100%, 6% 76%, 3% 25%);
+  color: var(--foil);
+}
+.badgeFace:before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  clip-path: inherit;
+  background: linear-gradient(141deg, #2c1a34, #57345a);
+  z-index: -1;
+}
+.crestTile:not(.won) .badgeFace {
+  filter: grayscale(1);
+  opacity: 0.43;
+}
+.pep .crestTile.won small {
+  color: var(--foil);
+}
+@media (max-width: 370px) {
+  .pep .trickChoices button,
+  .roomSelector button {
+    font-size: 0.76rem;
+  }
+  .pep .roomKey,
+  .pep .roomPrivacy {
+    font-size: 0.81rem;
+  }
+  .pep .trickChoices button {
+    flex-wrap: wrap;
+  }
+}
