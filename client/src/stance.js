@@ -497,6 +497,13 @@ export function skaterArm({
     }
     if (rig) {
       const { Scout = 0, Nod = 0, Sidebeat = 0, beat = 0 } = motion
+      // Pull the hand clear of the pocket before lifting it. A straight
+      // interpolation to the brim passes close to the shoulder and
+      // forces the elbow to fold through itself halfway up.
+      const liftOut = 4 * (1 - ease)
+      if (s > 0) add(0.128 * liftOut * motion.saluteReach, 0, 0.446 * liftOut * motion.saluteReach)
+      const reachOut = (stretch + (s > 0 ? hello : 0) + Sidebeat + flex + run) * liftOut
+      add(s * 0.08 * reachOut, 0, 0.166 * reachOut)
       const adjust = Math.min(1, Scout + Nod + Sidebeat)
       if (adjust) {
         if (Scout) {

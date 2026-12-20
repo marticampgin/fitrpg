@@ -172,16 +172,33 @@ test('Interruptions preserve the displayed pose and reduced motion holds the req
   }
 })
 
-test('Riff GLB shares mesh data but keeps expressions, wardrobe, actions and bones local', async (t) => {
-  stubShadowCanvas(t)
+function value(toy, part, key) {
+  const result = []
+  toy.scene.getObjectByName(part).traverse((node) => {
+    if (node.isSkinnedMesh) result.push(node.morphTargetInfluences[node.morphTargetDictionary[key]])
+  })
+  assert.ok(
+    result.length && result.every((v) => Number.isFinite(v) && v === result[0]),
+    part + ' ' + key,
+  )
+  return result[0]
+}
+
+async function sourceAsset() {
   const { readFile } = await import('node:fs/promises')
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js')
-  const { streetLook } = await import('../client/src/closet.js')
   const raw = await readFile(new URL('../client/public/models/riff.glb', import.meta.url))
   const asset = await new GLTFLoader().parseAsync(
     raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length),
     '',
   )
+  return asset
+}
+
+test('Riff GLB shares mesh data but keeps expressions, wardrobe, actions and bones local', async (t) => {
+  stubShadowCanvas(t)
+  const { streetLook } = await import('../client/src/closet.js')
+  const asset = await sourceAsset()
   for (const name of ['Nod', 'Scout', 'Sidebeat']) {
     const clip = asset.animations.find((c) => c.name === name)
     assert.ok(clip.tracks.some((t) => t.name === 'Skull.quaternion'))
@@ -213,8 +230,8 @@ test('Riff GLB shares mesh data but keeps expressions, wardrobe, actions and bon
   b.pose(1.59)
   const first = get(b, 'Skull').matrixWorld.clone()
   a.pose(1.59, 'hello', 1.22)
-  assert.ok(get(a, 'Laugh').visible && !get(a, 'Smile').visible)
-  assert.ok(!get(b, 'Laugh').visible && get(b, 'Smile').visible)
+  assert.ok(value(a, 'Smile', 'Open') > 0.55)
+  assert.equal(value(b, 'Smile', 'Open'), 0)
   for (const [name, duration] of Object.entries(durations)) {
     for (let i = 0; i < 17; i++) {
       const time = (duration * i) / 16
@@ -240,4 +257,76 @@ test('Riff GLB shares mesh data but keeps expressions, wardrobe, actions and bon
   assert.ok(get(b, 'Skull').matrixWorld.equals(first))
   a.pose(1.59)
   assert.ok(get(a, 'Skull').matrixWorld.equals(first))
+})
+
+test('Both faces blink over rigid irises, wink during a salute and ease through a smile', async (t) => {
+  stubShadowCanvas(t)
+  const asset = await sourceAsset()
+  for (const kind of ['raccoon', 'cat']) {
+    const m = makeToy(
+      null,
+      { asset, kind, gear: ['loft', 'peak', 'runner', 'apex'] },
+      { render: (scene) => scene.updateMatrixWorld(true) },
+    )
+    t.after(() => m.dispose())
+    const eyes = kind === 'cat' ? 'FelineLids' : 'Lids',
+      mouth = kind === 'cat' ? 'Grin' : 'Smile'
+    m.pose(2.175)
+    assert.ok(value(m, eyes + 'L', 'Blink') > 0.97 && value(m, eyes + 'R', 'Blink') > 0.97)
+    assert.equal(
+      m.scene.getObjectByName('GazeL').getWorldScale(new Vector3()).y.toFixed(5),
+      m.scene.getObjectByName('Skull').getWorldScale(new Vector3()).y.toFixed(5),
+    )
+    m.pose(2.175, 'Nod', 0.86)
+    assert.equal(value(m, eyes + 'L', 'Blink'), 1)
+    assert.equal(value(m, eyes + 'R', 'Blink'), 0)
+    let prev = 0
+    for (let i = 0; i < 130; i++) {
+      m.pose(i / 60, 'hello', i / 60)
+      const now = value(m, mouth, 'Open')
+      assert.ok(Math.abs(now - prev) < 0.105, 'continuous smile')
+      if (i === 46) assert.ok(now > 0.55)
+      prev = now
+    }
+    assert.equal(prev, 0)
+  }
+})
+
+test('Bent garment loops keep their volume and sleeve rotation stays continuous on release', async (t) => {
+  stubShadowCanvas(t)
+  const { Quaternion } = await import('three')
+  const asset = await sourceAsset()
+  for (const [part, top, form] of [
+    ['Windbreaker', 'apex', 'balanced'],
+    ['Hood', 'hood', 'power'],
+    ['Shirt', 'turq', 'slim'],
+  ]) {
+    const m = makeToy(
+      null,
+      { asset, kind: 'raccoon', gear: ['loft', 'runner', 'loose', top], body: { form, amount: 1 } },
+      { render: (scene) => scene.updateMatrixWorld(true) },
+    )
+    t.after(() => m.dispose())
+    const node = (n) => m.scene.getObjectByName(n)
+    const scale = (n) => node(n).getWorldScale(new Vector3())
+    const rot = (n) => node(n).getWorldQuaternion(new Quaternion()).normalize()
+    m.pose(0)
+    const arm = scale('ElbowR').x,
+      leg = scale('KneeL').x
+    let prior = rot('SleeveR')
+    for (let i = 0; i <= 130; i++) {
+      m.pose(i / 60, 'Nod', i / 60)
+      const current = rot('SleeveR')
+      assert.ok(prior.angleTo(current) < 0.31, part + ' wrist jump at ' + i)
+      prior = current
+      assert.ok(Math.abs(scale('ElbowR').z - arm) < 0.00001)
+    }
+    m.pose(0.7, 'hello', 0.7)
+    assert.ok(value(m, part, 'ReachR') > value(m, part, 'ReachL'))
+    m.pose(1.7, 'rest', 1.7)
+    assert.ok(value(m, part, 'Gather') > 0.8)
+    assert.ok(Math.abs(scale('KneeL').z - leg) < 0.00001)
+    m.pose(1.51)
+    assert.equal(value(m, part, 'Gather'), 0)
+  }
 })

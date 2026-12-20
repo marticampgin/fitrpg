@@ -17,7 +17,9 @@ if (!early) {
     index = 9,
     compare = 'Outfits',
     species = 'Raccoon',
-    zoom = false,
+    framing = 'Full',
+    speed = 1,
+    dirty = true,
     asset,
     clock = 1.59,
     previous = 0
@@ -25,7 +27,7 @@ if (!early) {
   let paused = reduce.matches
   const box = document.createElement('header')
   box.innerHTML =
-    '<h1>Riff / Motion studio</h1><p>Drag to turn all views · Tap to jump · Scrub to inspect the joints</p>'
+    '<h1>Riff / Motion studio</h1><p>Drag to turn all views · Tap to jump · Slow down or scrub to inspect a pose</p>'
   document.body.append(box)
   for (const [id, title] of [
     ['lowpoly', 'Street 3D'],
@@ -47,6 +49,7 @@ if (!early) {
       canvas.setPointerCapture(e.pointerId)
     }
     canvas.onpointermove = (e) => {
+      if (pan) dirty = true
       if (pan) yaw = pan.yaw + ((e.clientX - pan.x) * Math.PI * 2) / canvas.clientWidth
     }
     canvas.onpointercancel = () => {
@@ -59,6 +62,7 @@ if (!early) {
   }
   function rebuild() {
     if (!asset) return
+    dirty = true
     for (const [i, v] of views.entries()) {
       v.toy?.dispose()
       const [label, gear] =
@@ -86,16 +90,27 @@ if (!early) {
         },
         v.renderer,
       )
-      if (zoom) {
-        const { camera } = v.toy
-        camera.zoom = 1.9
-        camera.translateY(1.02)
+      const { camera, scene } = v.toy
+      const skull = scene.getObjectByName('Skull')
+      const waist = scene.getObjectByName('Chest')
+      const target = camera.position.clone()
+      v.frame = () => {
+        if (framing === 'Full') return
+        const face = framing === 'Face',
+          legs = framing === 'Legs'
+        ;(face ? skull : waist).getWorldPosition(target)
+        const x = target.x * (face ? 1 : 0.6)
+        const y = legs ? target.y * 0.55 : target.y + (face ? 0.083 : 0.39)
+        camera.position.set(x, y + 0.36, 9)
+        camera.lookAt(x, y, 0)
+        camera.zoom = face ? 2.36 : legs ? 1.95 : 1.75
         camera.updateProjectionMatrix()
       }
     }
   }
   let sample = playback()
   function play(kind) {
+    dirty = true
     action = { kind, at: clock * 1000 }
     if (paused) seek(0.4)
   }
@@ -117,6 +132,7 @@ if (!early) {
   const toggle = document.createElement('button')
   toggle.textContent = paused ? 'Play' : 'Pause'
   function pause(state) {
+    dirty = true
     paused = state
     toggle.textContent = paused ? 'Play' : 'Pause'
   }
@@ -144,7 +160,13 @@ if (!early) {
     index = +looks.value
     rebuild()
   }
-  bar.append(toggle, slider, time, looks)
+  const rate = document.createElement('select')
+  rate.setAttribute('aria-label', 'Playback speed')
+  for (const n of [1, 0.5, 0.25]) rate.add(new Option(n + '× speed', n))
+  rate.onchange = () => {
+    speed = +rate.value
+  }
+  bar.append(toggle, slider, time, rate, looks)
   tools.append(bar)
   const kinds = controls(
     ['Raccoon', 'Cat'],
@@ -169,19 +191,36 @@ if (!early) {
   )
   modes.firstChild.setAttribute('aria-pressed', 'true')
   controls(
-    ['Front', 'Side', 'Back', 'Face'],
-    (name, b) => {
-      if (name === 'Face') {
-        zoom = !zoom
-        b.setAttribute('aria-pressed', String(zoom))
-        rebuild()
-      } else yaw = { Front: 0, Side: Math.PI / 2, Back: Math.PI }[name]
+    ['Front', 'Side', 'Back'],
+    (name) => {
+      yaw = { Front: 0, Side: Math.PI / 2, Back: Math.PI }[name]
+      dirty = true
     },
     tools,
   )
+  const focus = controls(
+    ['Full', 'Face', 'Torso', 'Legs'],
+    (name, b) => {
+      focus.querySelector('[aria-pressed]')?.removeAttribute('aria-pressed')
+      b.setAttribute('aria-pressed', 'true')
+      framing = name
+      for (const v of views) {
+        if (!v.toy) continue
+        const { camera } = v.toy
+        camera.zoom = 1
+        camera.position.set(0, 2.16, 9)
+        camera.lookAt(0, 1.78, 0)
+        camera.updateProjectionMatrix()
+      }
+      dirty = true
+    },
+    tools,
+  )
+  focus.firstChild.setAttribute('aria-pressed', 'true')
   controls(
     ['idle', ...Object.keys(durations)],
     (kind) => {
+      dirty = true
       if (kind === 'idle') action = null
       else play(kind)
     },
@@ -208,15 +247,20 @@ if (!early) {
     tools,
   )
   function tick(t) {
-    if (previous && !paused) clock += Math.min(0.08, (t - previous) / 1000)
+    if (previous && !paused) clock += speed * Math.min(0.08, (t - previous) / 1000)
     previous = t
+    if (paused && !dirty) {
+      requestAnimationFrame(tick)
+      return
+    }
+    dirty = false
     const mode = action?.kind || 'idle'
     const duration = durations[mode] || 4
     const sec = action ? Math.max(0, clock - action.at / 1000) : (clock - 1.59) % duration
     const frame = paused ? sampleMotion(mode, sec, duration) : sample(action, clock * 1000)
     for (const [i, v] of views.entries()) {
       const angle = yaw + (compare === 'Angles' ? (i * Math.PI) / 2 : 0)
-      v.toy.pose(clock, mode, sec, angle, duration, frame)
+      v.toy.pose(clock, mode, sec, angle, duration, frame, v.frame)
     }
     slider.value = sec / duration
     time.value = mode + ' · ' + sec.toFixed(2) + ' s'

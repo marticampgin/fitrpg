@@ -721,6 +721,7 @@ export function makeToy(canvas, look, shared) {
     yaw = 0,
     duration = durations[mode] || 3,
     motion = sampleMotion(mode, sec, duration),
+    frameCamera,
   ) {
     const {
       ease,
@@ -823,7 +824,7 @@ export function makeToy(canvas, look, shared) {
           ? 1.61
           : 1.28) +
       0.045 * sin(t * 3)
-    rig?.pose({ hips, torso, head, t, motion, blink, stand })
+    rig?.pose({ hips, torso, head, t, motion, stand })
     animateFace?.({ blink, nap, hello, lift, bite, t, rise })
     food.visible = eat > 0.001
     const snackSize = motion.snack
@@ -903,6 +904,7 @@ export function makeToy(canvas, look, shared) {
       disk.position.y = 0.006
       disk.position.z += 0.1
     })
+    frameCamera?.()
     if (ink) ink.render(scene, camera)
     else renderer.render(scene, camera)
   }

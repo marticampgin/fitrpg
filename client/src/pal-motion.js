@@ -55,6 +55,7 @@ export function sampleMotion(mode, seconds, duration = durations[mode] || 3) {
     beat: active('Sidebeat') * sin(t * 3 * Math.PI),
     run,
     hello,
+    helloTime: hello * t,
     eat,
     flex,
     stretch,

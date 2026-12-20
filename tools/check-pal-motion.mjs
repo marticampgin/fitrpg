@@ -40,6 +40,7 @@ try {
             ['slim', ['loft', 'hood', 'peak', 'runner', 'loose', 'alpine']],
             ['power', [...streetLook, 'wings', 'shades', 'phones']],
             ['agile', [...starter, 'wings']],
+            ['balanced', ['city', 'turq', 'denim', 'sneaks', 'phones', 'orchid']],
           ]
         : [
             ['balanced', starter],
@@ -67,7 +68,7 @@ try {
             const yaw = 0.166 + (Math.PI * 2 * (i % 23)) / 23
             m.pose(1.59 + sec, mode, sec, yaw, d)
             gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
-            const id = [kind, form, mode, +sec.toFixed(3), +yaw.toFixed(2)]
+            const id = [kind, form, gear[1], mode, +sec.toFixed(3), +yaw.toFixed(2)]
             if (gl.getError() !== 0) stats.errors.push(id)
             let edge = 0,
               total = 0

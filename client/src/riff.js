@@ -48,6 +48,145 @@ const q = new T.Quaternion(),
 const identity = new T.Quaternion()
 const side = (s) => (s < 0 ? 'L' : 'R')
 
+// Keep display time independent of the sampling rate. Blinks have a
+// quick downstroke and a slower release, with an occasional second blink.
+const smooth = T.MathUtils.smoothstep
+const pulse = (t, a, b, c, d) => smooth(t, a, b) - smooth(t, c, d)
+function blinkAt(t) {
+  const u = t % 17.6
+  return (
+    pulse(u, 2.1, 2.175, 2.203, 2.343) +
+    pulse(u, 5.19, 5.255, 5.284, 5.426) +
+    pulse(u, 9.97, 10.05, 10.11, 10.236) +
+    pulse(u, 10.31, 10.383, 10.397, 10.53) * 0.89 +
+    pulse(u, 13.43, 13.53, 13.6, 13.8)
+  )
+}
+
+// A GLB object is split into one primitive per material. Bind the
+// indices once and update every panel, including the tongue and lashes.
+function shape(object) {
+  const bindings = []
+  object.traverse((node) => {
+    if (node.morphTargetDictionary)
+      bindings.push([node.morphTargetDictionary, node.morphTargetInfluences])
+  })
+  return (key, amount) => {
+    for (const [dict, weights] of bindings) weights[dict[key]] = T.MathUtils.clamp(amount, 0, 1)
+  }
+}
+
+function expressionRig(nodes, cat) {
+  const mouth = shape(cat ? nodes.Grin : nodes.Smile)
+  const face = shape(cat ? nodes.Tux : nodes.Head)
+  const lids = [-1, 1].map((s) => shape(nodes[(cat ? 'FelineLids' : 'Lids') + side(s)]))
+  return (t, motion, interest) => {
+    const {
+      hello,
+      run,
+      nap,
+      bite,
+      eat,
+      lift,
+      nuzzle,
+      purr,
+      Scout,
+      Nod,
+      Sidebeat,
+      beat,
+      jump,
+      spring,
+      push,
+      wave,
+      bend,
+      swing,
+    } = motion
+    const settle = 1 - motion.ease
+    const glance = t % 10.8
+    const scan = pulse(glance, 5.08, 5.24, 6.42, 6.64) * settle
+    // One sustained eye smile within a wave, independent of the wrist oscillation.
+    const waveSmile = hello ? hello * pulse(motion.helloTime / hello, 0.36, 0.61, 0.97, 1.31) : 0
+    const wink = Nod ? Nod * pulse(motion.NodTime / Nod, 0.287, 0.36, 0.445, 0.555) : 0
+    const joy = Math.max(
+      0.94 * hello,
+      nuzzle,
+      0.79 * Sidebeat + 0.13 * beat,
+      0.58 * jump + 0.41 * spring,
+    )
+    const chew = 0.5 * eat - 0.5 * eat * Math.cos(12 * t)
+    const effort = 0.43 * lift + 0.38 * push + 0.11 * run + 0.17 * Math.abs(bend)
+    const curious = 0.85 * Scout + 0.56 * interest * settle
+    const smirk =
+      0.28 * settle * (1 - nuzzle) +
+      0.41 * Nod +
+      0.32 * wink +
+      0.22 * curious +
+      0.58 * joy +
+      0.17 * lift +
+      0.082 * settle * Math.sin(1.31 * t)
+    const open =
+      0.78 * smooth(joy, 0.09, 1) +
+      0.09 * wave +
+      0.082 * purr +
+      0.074 * beat +
+      0.16 * curious +
+      0.42 * bite +
+      0.093 * chew +
+      0.125 * run +
+      0.058 * swing +
+      0.09 * effort
+    mouth('Open', open)
+    mouth('Smirk', smirk)
+    mouth('Purse', 0.35 * eat + 0.38 * chew + 0.37 * effort + 0.19 * nap)
+    face('Cheek', 0.69 * joy + 0.21 * smirk + 0.12 * bite)
+    face('Chin', open)
+    nodes.Jaw.rotation.x = 0.021 * open
+    for (const s of [-1, 1]) {
+      const k = side(s)
+      const close = Math.max(
+        // Keep a spontaneous blink from closing the other eye mid-wink.
+        blinkAt(t + s * 0.004) * (1 - smooth(Nod, 0, 0.68)),
+        s < 0 ? wink : 0,
+        smooth(nap, 0.22, 0.93),
+        0.94 * smooth(bite, 0.3, 0.95),
+        smooth(nuzzle, 0.19, 0.85),
+        0.21 * jump + 0.52 * push,
+        0.13 * hello + 0.89 * waveSmile,
+        0.15 * Sidebeat + 0.87 * smooth(beat, 0.26, 0.88) * smooth(motion.SidebeatTime, 0.18, 0.51),
+        effort * 0.58,
+      )
+      const lid = lids[s < 0 ? 0 : 1]
+      lid('Blink', close)
+      lid('Joy', joy * (0.22 + 0.78 * close) + (s < 0 ? 0.85 * wink : 0))
+      lid('Widen', (1 - close) * (0.89 * curious + 0.42 * spring + 0.36 * hello + 0.14 * settle))
+      const gaze = nodes['Gaze' + k]
+      // Short fixations start before the skull turns. Keep both pupils on
+      // the tangent plane of the mask while looking down at a snack.
+      const peek = pulse(glance, 1.08, 1.2, 1.67, 1.87) - pulse(glance, 8.35, 8.47, 9.1, 9.27)
+      const x =
+        -s * 0.005 -
+        (0.038 * scan + 0.016 * peek * settle + 0.031 * eat + 0.016 * run + 0.018 * Scout) +
+        0.027 * Nod
+      const y = 0.004 * Math.sin(1.86 * t) + 0.014 * Nod + 0.009 * curious - 0.019 * eat - 0.005 * run
+      gaze.position.set(x, -0.002 + y, 0.02 - (cat ? 0.347 : 0.331) * s * x - (cat ? 0.262 : 0.306) * y)
+      const brow = nodes['Brow' + k]
+      const raise =
+        0.017 * s * settle +
+        0.019 * s * wink +
+        (0.037 + 0.022 * s) * curious +
+        0.027 * joy -
+        0.046 * effort -
+        0.017 * nap -
+        0.021 * run -
+        0.012 * close +
+        0.006 * Math.sin(1.58 * t + s * 0.18)
+      brow.position.y = 0.222 + raise
+      brow.position.z = 0.51 - 0.28 * raise
+      brow.rotation.z = s * (0.084 * effort - 0.07 * curious - 0.057 * joy + 0.029 * Nod)
+    }
+  }
+}
+
 // Bone transforms below are in rider coordinates. Recover local matrices
 // after IK so a changing torso width never changes the shoe or cap size.
 export function streetRig(pivot, look, power, lean) {
@@ -70,8 +209,10 @@ export function streetRig(pivot, look, power, lean) {
     Tux: cat,
     Brush: cat,
     Grin: cat,
-    Purr: false,
-    Squint: false,
+    FelineLidsL: cat,
+    FelineLidsR: cat,
+    LidsL: !cat,
+    LidsR: !cat,
     Smile: !cat,
     Head: !cat,
     Plume: !cat,
@@ -86,12 +227,11 @@ export function streetRig(pivot, look, power, lean) {
     Pockets: ['loose', 'cargo', 'pit'].some(has),
     Runners: has('runner') || !!shoe,
     Paws: !has('runner') && !shoe,
-    Wink: false,
-    Laugh: false,
     Fringe: !cat && !has('knit') && !has('west'),
   }
   for (const [name, on] of Object.entries(layers)) nodes[name].visible = on
   if (has('flip')) nodes.Visor.rotation.y = Math.PI
+  const emote = expressionRig(nodes, cat)
   const swatches = {
     Shell,
     Sun,
@@ -175,11 +315,75 @@ export function streetRig(pivot, look, power, lean) {
     bone.matrix.copy(parent ? m.copy(parent).invert().multiply(frame) : frame)
     bone.matrixWorldNeedsUpdate = true
   }
-  function span(name, start, end, length, width) {
-    const direction = end.clone().sub(start)
-    const scale = direction.length() / length
-    place(name, start, q.setFromUnitVectors(axis, direction.normalize()), width, scale, width)
+  // Parallel transport the sleeve along the bend. Independent rotations
+  // from the bind axis used to flip the cuff at vertical forearm poses.
+  const upper = new T.Vector3(),
+    lower = new T.Vector3(),
+    startRot = new T.Quaternion(),
+    hinge = new T.Quaternion()
+  function bend(k, names, start, mid, end, a, b, width) {
+    upper.subVectors(mid, start)
+    lower.subVectors(end, mid)
+    const length1 = upper.length() / a,
+      length2 = lower.length() / b
+    upper.normalize()
+    lower.normalize()
+    startRot.setFromUnitVectors(axis, upper)
+    hinge.setFromUnitVectors(upper, lower)
+    place(names[0] + k, start, startRot, width, length1, width)
+    // The middle loop keeps its cross section even in a deep curl.
+    // Avoid stretching the fold when only one segment lengthens.
+    q.copy(identity).slerp(hinge, 0.5).multiply(startRot)
+    place(names[1] + k, mid, q, width, Math.min(length1, length2), width)
+    place(names[2] + k, mid, hinge.multiply(startRot), width, length2, width)
   }
+  const arms = ['Arm', 'Elbow', 'Sleeve'],
+    legs = ['Thigh', 'Knee', 'Shin']
+  const garment = shape(jacket ? nodes.Windbreaker : has('hood') ? nodes.Hood : nodes.Shirt)
+  const baseTie = nodes.ZipTieR.position.clone()
+  const pin = new T.Vector3()
+  function cloth(t, motion, torso) {
+    const { sit, push, run, bend, swing, step, beat, spring, Sidebeat, turn } = motion
+    const gather = 0.95 * sit + 0.65 * push + 0.22 * run
+    garment('Gather', gather)
+    // Drive both hems from the pose clock. Phase offsets trail a footfall,
+    // a lateral step or a turn, and seeking gives the same result as playback.
+    const lag = -0.107 * (swing - 0.62 * step) - 0.133 * beat + 0.041 * Sidebeat * Math.cos(t * 9.425)
+    const sway = 0.034 * Math.sin(t * 2.83) + 0.044 * Math.sin(t * 1.12) + 0.73 * torso.rotation.z + lag
+    for (const s of [-1, 1]) {
+      const k = side(s)
+      const cord = nodes['Cord' + k]
+      cord.rotation.set(
+        -0.053 - 0.046 * Math.sin(t * 2.9 + s * 0.61) - 0.106 * run - 0.32 * spring,
+        0,
+        sway * 0.7 + 0.042 * s,
+      )
+      const tie = nodes['ZipTie' + k]
+      // Match the root to the same blended chest/waist skinning as
+      // the hem. A raised thigh sweeps that side's tie out of its path.
+      const waist = (0.72 * (2.11 - 1.62)) / 0.59
+      pin.copy(baseTie)
+      pin.x *= s
+      pin.y += 0.123 * gather
+      tie.position
+        .copy(pin)
+        .applyMatrix4(frames.Chest)
+        .lerp(v.copy(pin).applyMatrix4(frames.Pelvis), waist)
+        .applyMatrix4(m.copy(frames.Chest).invert())
+      const stride = 0.5 * (run + s * swing)
+      tie.rotation.set(
+        -0.087 -
+          0.064 * Math.sin(t * 3.23 + s * 0.52) -
+          0.38 * stride -
+          0.79 * sit -
+          0.27 * spring -
+          0.25 * push,
+        0,
+        sway + 0.145 * bend + 0.29 * Math.sin(Math.PI * turn) - s * (0.22 * sit + 0.09 * stride),
+      )
+    }
+  }
+
   const armWidth = 1 + 0.253 * power - 0.12 * lean
   const legWidth = 1 + 0.16 * power - 0.106 * lean
   const sole = []
@@ -194,8 +398,8 @@ export function streetRig(pivot, look, power, lean) {
   const anchor = new T.Vector3(),
     salute = new T.Vector3()
   const torsoWidth = 1 + 0.2 * power - 0.141 * lean
-  function pose({ hips, torso, head, t, motion, blink, stand }) {
-    const { nap, bite, hello, run, flex, jump, sit, Sidebeat = 0, nuzzle, purr } = motion
+  function pose({ hips, torso, head, t, motion, stand }) {
+    const { nap, bite, hello, sit, nuzzle, purr } = motion
     sample(motion)
     const phase = Math.sin(t * 1.41) + 0.29 * Math.sin(t * 2.7 + 0.3)
     const settle = 1 - motion.ease
@@ -244,13 +448,8 @@ export function streetRig(pivot, look, power, lean) {
     nodes.Tip.rotation.set(0.023, 0.16 * Math.sin(2.22 * t - 1.42), 0.134 * Math.sin(2.22 * t - 1.5))
     nodes.Tip.quaternion.multiply(delta.Tip)
     if (cat) nodes.Tip.rotation.z += 0.24 * Math.sin(t * 2.9 - 0.76)
-    const delight = Math.max(hello, jump, Sidebeat, nuzzle)
-    const expression = Math.max(nap, delight * 0.86, bite * 0.72)
-    const closed = expression > 0.666
-    nodes[cat ? 'Squint' : 'Wink'].visible = closed
-    nodes[cat ? 'Purr' : 'Laugh'].visible = delight > 0.53
-    nodes[cat ? 'Grin' : 'Smile'].visible = delight <= 0.53
-    nodes.Jaw.rotation.x = 0.037 * Math.sin(t * 9) * delight
+    cloth(t, motion, torso)
+    emote(t, motion, interest)
     for (const s of [-1, 1]) {
       const k = side(s)
       const ear = nodes['Ear' + k]
@@ -265,23 +464,6 @@ export function streetRig(pivot, look, power, lean) {
             0.079 * purr),
       )
       ear.quaternion.multiply(delta['Ear' + k])
-      const lid = nodes['Lid' + k]
-      const closure = Math.max(
-        T.MathUtils.smoothstep(expression, 0.45, 0.68),
-        1 - T.MathUtils.smoothstep(Math.abs(blink - 0.083), 0.006, 0.083),
-      )
-      const gaze = nodes['Gaze' + k]
-      // Gaze leads the head into the glance. Stay on the sloped mask.
-      const lead =
-        (T.MathUtils.smoothstep(glance, 5.08, 5.24) - T.MathUtils.smoothstep(glance, 6.42, 6.64)) *
-        settle
-      const glanceX = 0.046 * lead + 0.064 * bite + 0.018 * run
-      gaze.position.x = -s * 0.005 - glanceX
-      gaze.position.z = 0.02 + 0.34 * s * glanceX
-      lid.scale.y = closed ? 0.006 : 1 - 0.947 * closure
-      lid.scale.z = closed ? 0.01 : 1 - 0.78 * closure
-      const brow = nodes['Brow' + k]
-      brow.position.y = 0.222 + 0.043 * hello - 0.038 * flex + 0.028 * s * settle - 0.027 * run
     }
   }
   return {
@@ -295,14 +477,13 @@ export function streetRig(pivot, look, power, lean) {
     },
     arm(s, shoulder, elbow, hand, wrist) {
       const k = side(s)
-      span('Arm' + k, shoulder, elbow, 0.459, armWidth)
-      span('Sleeve' + k, elbow, hand, 0.45, armWidth)
+      bend(k, arms, shoulder, elbow, hand, 0.459, 0.45, armWidth)
+      garment('Reach' + k, smooth(upper.y, -0.89, 0.37))
       place('Paw' + k, hand, wrist.quaternion)
     },
     leg(s, hip, knee, shoe) {
       const k = side(s)
-      span('Thigh' + k, hip, knee, 0.7, legWidth)
-      span('Shin' + k, knee, shoe.position, 0.685, legWidth)
+      bend(k, legs, hip, knee, shoe.position, 0.7, 0.685, legWidth)
       place('Foot' + k, shoe.position, shoe.quaternion)
     },
     dispose() {
