@@ -28,6 +28,19 @@ test('Pepstep starts a personal pal, logs mixed activity, learns moves, feeds on
   await click(p, 'Save workout')
   await expect(p.locator('dialog')).toContainText('Power pose + Quick feet')
   await expect(p.locator('.loot')).toContainText('+140 XP')
+  const pal = p.locator('dialog .petModel')
+  const trained = await pal.getAttribute('data-growth')
+  expect(trained.split(',').map(Number)).toEqual([expect.any(Number), expect.any(Number), 0])
+  expect(
+    trained
+      .split(',')
+      .slice(0, 2)
+      .every((value) => Number(value) > 0),
+  ).toBe(true)
+  await click(p, 'Before workout')
+  await expect(pal).toHaveAttribute('data-growth', '0.0000000,0.0000000,0.0000000')
+  await click(p, 'After workout')
+  await expect(pal).toHaveAttribute('data-growth', trained)
   await click(p, 'Share a snack')
   await click(p, 'Share snack · 1 left')
   await expect(button(p, 'Share snack · 0 left')).toBeDisabled()
@@ -81,7 +94,7 @@ test('Pepstep previews layered gear, swaps locations, saves a look and restores 
   await expect(p.locator('.pepBar .currency')).toHaveText(balance)
   await click(p, 'Friends')
   await click(p, 'View')
-  await expect(p.locator('dialog .petModel')).toHaveAttribute('data-kind', 'frog')
+  await expect(p.locator('dialog .petModel')).toHaveAttribute('data-kind', 'cat')
 })
 test('Pepstep adjusts to small screens, desktop and reduced motion and retains frozen poses', async ({
   page: p,
@@ -174,46 +187,63 @@ test('Pepstep mixes new clothes, tests a jump, keeps the animal and previews fut
   await p.setViewportSize({ width: 390, height: 844 })
   await click(p, 'Customize')
   await click(p, 'Bottoms')
-  await tile(p, 'Blue jeans').click()
+  await tile(p, 'Taper jeans').click()
   await click(p, 'Shoes')
-  await tile(p, 'Gum soles').click()
+  await click(p, 'Colors for Summit 90')
+  await click(p, 'Gum')
+  await click(p, 'Outfits')
   await click(p, 'Tops')
   await tile(p, 'Sun hoodie').click()
   await click(p, 'Pal')
   for (const [name, kind] of [
-    ['Arctic wolf', 'wolf'],
     ['Tuxedo cat', 'cat'],
-    ['Tiger', 'tiger'],
+    ['Raccoon', 'raccoon'],
+    ['Tuxedo cat', 'cat'],
   ]) {
     await tile(p, name).click()
     await expect(p.locator('dialog .petModel')).toHaveAttribute('data-kind', kind)
     await click(p, 'Test jump')
   }
   await click(p, 'Wear look')
-  await expect(p.locator('.showroom .petModel')).toHaveAttribute('data-kind', 'tiger')
+  await expect(p.locator('.showroom .petModel')).toHaveAttribute('data-kind', 'cat')
   await p.reload()
-  await click(p, 'Play and care')
-  await click(p, 'Growth')
+  await click(p, 'Pal growth')
   const model = p.locator('dialog .petModel')
   const initial = await model.getAttribute('data-build')
+  const latest = await model.getAttribute('data-growth')
+  await click(p, 'Starting build')
+  await expect(model).toHaveAttribute('data-growth', '0.0000000,0.0000000,0.0000000')
+  await click(p, 'Today')
+  await expect(model).toHaveAttribute('data-growth', latest)
+  await click(p, 'Training preview')
   await click(p, '+14 days')
   for (const [track, form, top] of [
-    ['Strength', 'power', 'Moto jacket'],
-    ['Endurance', 'slim', 'Relay zip'],
-    ['Agility', 'agile', 'Prism puffer'],
+    ['Strength', 'power', 'Apex shell · Ignition'],
+    ['Endurance', 'slim', 'Apex shell · Relay'],
+    ['Agility', 'agile', 'Apex shell · Prism'],
   ]) {
     await click(p, track)
     await expect(model).toHaveAttribute('data-build', form)
     await expect(p.locator('.projection')).toContainText(top)
   }
+  await click(p, 'Try kit')
+  await click(p, 'Show build')
+  await click(p, 'My outfit')
+  await expect(button(p, 'Try kit')).toHaveAttribute('aria-pressed', 'false')
+  await click(p, 'Try kit')
   await click(p, 'Show my gear')
+  const near = await model.getAttribute('data-growth')
+  await click(p, '+365 days')
+  await expect(model).not.toHaveAttribute('data-growth', near)
+  await click(p, 'Show build')
+  await expect(button(p, 'My outfit')).toHaveAttribute('aria-pressed', 'true')
   await click(p, 'Now')
   await expect(model).toHaveAttribute('data-build', initial)
   await click(p, 'Close')
   await click(p, 'Customize')
-  for (const name of ['Sun hoodie', 'Blue jeans', 'Gum soles'])
+  for (const name of ['Sun hoodie', 'Taper jeans', 'Summit 90 · Gum'])
     await expect(button(p, 'Remove ' + name)).toBeAttached()
-  await expect(p.locator('dialog .petModel')).toHaveAttribute('data-kind', 'tiger')
+  await expect(p.locator('dialog .petModel')).toHaveAttribute('data-kind', 'cat')
   await expect(p.locator('dialog .petModel')).toHaveAttribute('data-build', initial)
   await expect
     .poll(() => p.evaluate(() => document.body.scrollWidth - innerWidth))
@@ -227,6 +257,7 @@ test('Riff loads the authored rig, wears a colorway and remembers a favorite mov
   const rig = p.locator('.showroom .petModel')
   await expect(rig).toHaveAttribute('data-rig', 'street')
   await click(p, 'Customize')
+  await click(p, 'Colors')
   await click(p, 'Pine')
   await click(p, 'Pal')
   await click(p, 'Sidebeat')
@@ -235,6 +266,7 @@ test('Riff loads the authored rig, wears a colorway and remembers a favorite mov
   await p.reload()
   await expect(rig).toHaveAttribute('data-rig', 'street')
   await click(p, 'Customize')
+  await click(p, 'Colors')
   await expect(button(p, 'Pine')).toHaveAttribute('aria-pressed', 'true')
   await click(p, 'Pal')
   await expect(button(p, 'Sidebeat')).toHaveAttribute('aria-pressed', 'true')
@@ -262,10 +294,10 @@ test('Trail gear mixes with the court kit, swaps wings and persists on the cat',
   await click(p, 'Tops')
   await tile(p, 'Letter jacket').click()
   await click(p, 'Pal')
-  await tile(p, 'Arctic wolf').click()
-  await expect(p.getByText(/This pal wears a simpler outfit/)).toBeVisible()
+  await expect(p.locator('.tiles.pals button')).toHaveCount(2)
+  await expect(tile(p, 'Arctic wolf')).toHaveCount(0)
   await click(p, 'Sets')
-  await expect(tile(p, 'Full court')).toHaveCount(0)
+  await expect(tile(p, 'Full court')).toHaveCount(1)
   await click(p, 'Pal')
   await tile(p, 'Tuxedo cat').click()
   await expect(button(p, 'Remove Letter jacket')).toBeAttached()
@@ -314,4 +346,63 @@ test('Riff reacts to a head tap or a shoe tap, and the cat uses the same outfit'
   await expect(rig).toHaveAttribute('data-rig', 'street')
   await click(p, 'Customize')
   await expect(button(p, 'Remove Apex shell')).toBeAttached()
+})
+
+test('Per-piece colors keep their price, transfer to the cat and remain in saved looks', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 844 })
+  await start(p)
+  const coins = async () =>
+    Number((await p.locator('.pepBar .currency').innerText()).replaceAll(',', ''))
+  const startCoins = await coins()
+  await click(p, 'Customize')
+  await click(p, 'Shoes')
+  await expect(p.locator('.designTile')).toHaveCount(3)
+  await click(p, 'Colors for Summit 90')
+  await click(p, 'Jam')
+  await expect(button(p, 'Buy & wear · 20 coins')).toBeEnabled()
+  await click(p, 'Top')
+  await click(p, 'Oat')
+  await click(p, 'Bottoms')
+  await click(p, 'Trail olive')
+  await expect(button(p, 'Buy & wear · 75 coins')).toBeEnabled()
+  await click(p, 'Top')
+  await click(p, 'Pine')
+  await click(p, 'Pal')
+  await tile(p, 'Tuxedo cat').click()
+  await p.getByLabel('Save combination').selectOption('0')
+  await click(p, 'Buy & wear · 55 coins')
+  await p.reload()
+  await expect(p.locator('.showroom .petModel')).toHaveAttribute('data-kind', 'cat')
+  expect(await coins()).toBe(startCoins - 55)
+  await click(p, 'Shop')
+  await tile(p, 'Trail mix').click()
+  await click(p, 'Wear 1')
+  for (const item of ['Summit 90 · Jam', 'Stack cargos · Trail olive', 'Apex shell · Pine'])
+    await expect(button(p, 'Remove ' + item)).toBeAttached()
+  await click(p, 'Colors')
+  await click(p, 'Shoes')
+  await expect(button(p, 'Jam')).toHaveAttribute('aria-pressed', 'true')
+  await click(p, 'Wear look')
+  expect(await coins()).toBe(startCoins - 55)
+})
+
+test('The smallest phone can reach the last swatch, preview the price and inspect the chosen shoe', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 320, height: 568 })
+  await start(p)
+  await click(p, 'Customize')
+  await click(p, 'Colors for Summit 90')
+  await click(p, 'Cobalt')
+  await expect(button(p, 'Cobalt')).toHaveAttribute('aria-pressed', 'true')
+  await click(p, 'Jam')
+  await expect(button(p, 'Buy & wear · 20 coins')).toBeEnabled()
+  await click(p, 'Outfits')
+  await click(p, 'Shoes')
+  await expect(tile(p, 'Summit 90').locator('img')).toHaveAttribute('src', '/pals/jam.webp')
+  await expect(p.locator('dialog .rack')).toBeInViewport({ ratio: 1 })
+  await expect(p.locator('dialog .checkout')).toBeInViewport({ ratio: 1 })
+  await click(p, 'Close')
 })

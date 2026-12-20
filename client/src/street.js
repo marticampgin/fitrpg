@@ -262,6 +262,7 @@ export function streetKit({
   head,
   torso,
   gear,
+  deckColor,
   root,
   kind,
   jacket,
@@ -570,8 +571,8 @@ export function streetKit({
     board.rotation.y = 0
     for (const [color, y] of [
       [ink, top.offset],
-      ['#ffbb10', -0.043],
-      [ink, -0.094],
+      [deckColor?.accent || '#ffbb10', -0.043],
+      [deckColor?.shadow || ink, -0.094],
     ]) {
       const geo = new T.SphereGeometry(1, 48, 20)
       const pos = geo.attributes.position
@@ -601,7 +602,7 @@ export function streetKit({
     )
     if (skater) {
       decal.scale.set(1, 1.28, 1)
-      decal.material.color.set('#ff2a66')
+      decal.material.color.set(deckColor?.primary || '#ff2a66')
     }
     decal.rotation.x = Math.PI / 2
     for (const x of [-1.104, 1.104]) {
@@ -609,8 +610,8 @@ export function streetKit({
       for (const s of [-1, 1]) {
         const hub = group(board, x, -0.194, s * (skater ? 0.437 : 0.372))
         for (const [r, z, c] of [
-          [skater ? 0.191 : 0.244, 0, skater ? '#ffc711' : ink],
-          [skater ? 0.17 : 0.213, 0.052, '#ffca12'],
+          [skater ? 0.191 : 0.244, 0, skater ? deckColor?.accent || '#ffc711' : ink],
+          [skater ? 0.17 : 0.213, 0.052, deckColor?.accent || '#ffca12'],
           [0.067, 0.081, ink],
           [0.036, 0.094, skater ? ink : rose],
         ]) {

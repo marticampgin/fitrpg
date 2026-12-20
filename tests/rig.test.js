@@ -526,3 +526,143 @@ test('All cargo panels, flaps, snaps and reflective tabs follow the same thigh a
     }
   }
 })
+
+test('The fingertips sit inside the pocket between its cloth back and the raised welt', async (t) => {
+  stubShadowCanvas(t)
+  const { Ray } = await import('three')
+  const asset = await sourceAsset()
+  const ray = new Ray(new Vector3(), new Vector3(0, 0, -1))
+  const hit = new Vector3()
+  for (const [top, part] of [
+    ['apex', 'Windbreaker'],
+    ['varsity', 'Varsity'],
+    ['hood', 'Hood'],
+    ['gilet', 'Gilet'],
+  ]) {
+    for (const [kind, body] of [
+      ['raccoon', { form: 'power', amount: 1 }],
+      ['cat', { power: 0, lean: 1, agile: 0, endurance: 1 }],
+    ]) {
+      const m = makeToy(
+        null,
+        { asset, kind, gear: ['loft', top, 'loose', 'runner', 'bands', 'pack'], body },
+        { render: (scene) => scene.updateMatrixWorld(true) },
+      )
+      const node = (name) => m.scene.getObjectByName(name)
+      const garment = node(part)
+      const fingers = node('Body').children.find((mesh) => mesh.material.name === 'Coal')
+      const pos = fingers.geometry.attributes.position
+      // Include the first frames of two releases. The fingers must
+      // slide beneath the fabric until they clear the pocket edge.
+      for (const [clip, sec] of [
+        ['idle', 0.2],
+        ['idle', 3.8],
+        ['idle', 5.45],
+        ['jump', 0.072],
+        ['hello', 0.05],
+      ]) {
+        m.pose(sec, clip, sec, sec)
+        const chest = node('Chest').matrixWorld.clone().invert()
+        const inChest = (mesh, i) =>
+          mesh.getVertexPosition(i, new Vector3()).applyMatrix4(mesh.matrixWorld).applyMatrix4(chest)
+        // Sample a vertex on the tip of each of the three curled digits.
+        const tips = []
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i)
+          if (pos.getY(i) < 1.186 && !tips.some((tip) => Math.abs(x - tip.x) < 0.03))
+            tips.push({ x, p: inChest(fingers, i), cover: -Infinity, liner: -Infinity })
+        }
+        assert.equal(tips.length, 6)
+        for (const mesh of garment.children) {
+          const { attributes, index, morphAttributes } = mesh.geometry
+          const vertices = Array.from({ length: attributes.position.count }, (_, i) => inChest(mesh, i))
+          for (let j = 0; j < index.count; j += 3) {
+            const ids = [index.getX(j), index.getX(j + 1), index.getX(j + 2)]
+            const [a, b, c] = ids.map((i) => vertices[i])
+            if (Math.min(a.y, b.y, c.y) > 0.41 || Math.max(a.z, b.z, c.z) < 0.1) continue
+            const key = mesh.morphTargetDictionary[a.x < 0 ? 'PocketL' : 'PocketR']
+            const layer = ids.some((i) => morphAttributes.position[key].getZ(i) > 0.001)
+              ? 'cover'
+              : 'liner'
+            if (layer === 'liner' && !['Shell', 'Fold'].includes(mesh.material.name)) continue
+            for (const tip of tips) {
+              ray.origin.set(tip.p.x, tip.p.y, 1)
+              if (ray.intersectTriangle(a, b, c, false, hit)) tip[layer] = Math.max(tip[layer], hit.z)
+            }
+          }
+        }
+        for (const { p, cover, liner } of tips) {
+          assert.ok(
+            cover > p.z && p.z > liner && liner > 0,
+            [kind, top, clip, sec, p.x, p.y, p.z, cover, liner].join(' '),
+          )
+        }
+      }
+      m.dispose()
+    }
+  }
+})
+
+test('The welt and digits release on the active side, then recover together', async (t) => {
+  stubShadowCanvas(t)
+  const asset = await sourceAsset()
+  const m = makeToy(
+    null,
+    { asset, kind: 'raccoon', gear: ['loft', 'varsity'] },
+    { render: (scene) => scene.updateMatrixWorld(true) },
+  )
+  t.after(() => m.dispose())
+  for (const [clip, sec, left, right] of [
+    ['idle', 0, 1, 1],
+    ['Nod', 0.86, 1, 0],
+    ['run', 1.25, 0, 0],
+    ['hello', 0.91, 1, 0],
+    ['jump', 0.84, 0, 0],
+    ['Scout', 1.22, 1, 1],
+  ]) {
+    m.pose(sec, clip, sec)
+    for (const panel of ['Body', 'Varsity']) {
+      assert.equal(value(m, panel, 'PocketL'), left)
+      assert.equal(value(m, panel, 'PocketR'), right)
+    }
+  }
+})
+
+test('Changing the hat, shell and shoe colors in place preserves the pose and other materials', async (t) => {
+  stubShadowCanvas(t)
+  const asset = await sourceAsset()
+  const { streetLook, mix } = await import('../client/src/closet.js')
+  const toy = makeToy(
+    null,
+    { asset, kind: 'raccoon', gear: streetLook },
+    {
+      render(scene) {
+        scene.updateMatrixWorld(true)
+      },
+    },
+  )
+  t.after(() => toy.dispose())
+  const node = (name) => toy.scene.getObjectByName(name)
+  const slot = (part, fabric) => node(part).children.find((o) => o.material.name === fabric).material
+  const body = slot('Windbreaker', 'Shell')
+  const peak = slot('Peak', 'Shell')
+  const sole = slot('Runners', 'Sole')
+  const start = [body, peak, sole].map((s) => s.color.getHexString())
+  toy.pose(1.59, 'run', 0.75)
+  const paw = node('PawR').matrixWorld.clone()
+  toy.recolor(mix(streetLook, ['apex_alpine', 'peak_alpine', 'gum']))
+  assert.notEqual(body.color.getHexString(), start[0])
+  assert.notEqual(peak.color.getHexString(), start[1])
+  assert.notEqual(sole.color.getHexString(), start[2])
+  toy.recolor(mix(streetLook, ['apex_alpine']))
+  assert.equal(peak.color.getHexString(), start[1])
+  assert.equal(sole.color.getHexString(), start[2])
+  assert.equal(body.color.getHexString(), '186763')
+  toy.recolor(streetLook)
+  assert.deepEqual(
+    [body, peak, sole].map((s) => s.color.getHexString()),
+    start,
+  )
+  assert.deepEqual(node('PawR').matrixWorld, paw)
+  assert.equal(slot('Windbreaker', 'Shell'), body)
+})

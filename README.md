@@ -1,8 +1,8 @@
 # Pepstep
 
-A mobile-first training journal with an interactive workout companion. Log workouts, explore your training history, teach your pal new moves and combine outfits, places and effects. The default is Riff, a pixel-art raccoon on a skateboard.
+A mobile-first training journal with an interactive workout companion. Log workouts, explore your training history, teach your pal new moves and combine outfits, places and effects. Choose Riff the raccoon or the tuxedo cat. Training shapes their build over time.
 
-[Design, research and progression](docs/pepstep.md) · [Character preview](docs/riff.png)
+[Design, research and progression](docs/pepstep.md) · [Wardrobe preview](docs/wardrobe.webp) · [Strength progression](docs/growth.webp)
 
 ## Local development
 
@@ -17,10 +17,11 @@ Open [Pepstep](http://127.0.0.1:5173). The server binds to loopback by default. 
 
 - **Explore** with Riff in a seeded demo. The profile button opens account creation and sign-in. Demo training and purchases stay in the demo.
 - **Meet your pal** by tapping or dragging the character. Tap the name for Growth or Play to feed, rest and practice moves. The shirt button opens Customize. Under Pal you can pick a character, the Pixel arcade, Comic ink or Low-poly 3D finish, and a fixed or training-driven build. The wardrobe supports three saved gear combinations.
-- **Compare movement** in the [development motion studio](http://127.0.0.1:5173/lab.html). Drag a model to turn all three, toggle wings and try different moves.
+- **See your progress** by tapping Pal growth on Home or opening Play & care → Growth. Scrub previous training days, preview a training discipline or use Show build to compare proportions in shorts. Strength, endurance and agility each shape Riff and the tuxedo cat over time.
+- **Compare movement** in the [development motion studio](http://127.0.0.1:5173/lab.html). Inspect an item and color, compare 0, 30 and 365 training days under Progress, or use Shoes and Angles to check the fit during a jump.
 - **Try logging** with “Four sets of pull-ups: 20, 15, 12 and 10 repetitions. Three sets of dips with 20 repetitions each, followed by a three-kilometer easy run.” Verify the proposed entries. Add total minutes when time is unknown. Use Manual to add a custom movement. Save a named routine to reuse its entries. Select a history row to repeat, change or remove a workout.
 - **Try a group** in two separate browser profiles with two registered accounts. Use Friends → Add friend, send a request by username and accept it under the bell. Create a club and invite a friend from their profile, or share the private code. Activity is private unless you enable sharing for a workout. Club totals still count private training days.
-- **Try equipment** in Shop. Preview sets or combine individual items. Select a place and an optional sky, then layer multiple effects. Check the coin total before buying.
+- **Try equipment** in Shop. Preview sets or combine individual items. Each wearable has a palette button. Pick a swatch under Colors to see its price, unlock condition or ownership. Select a place and an optional sky, then layer multiple effects. Check the coin total before buying.
 
 ## Waybound Classic
 

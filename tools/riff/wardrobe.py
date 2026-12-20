@@ -1,8 +1,56 @@
 """Patterns for the court, campus and trail sets. Distances use the Riff bind pose."""
 from math import sin, cos, pi
+from mathutils import Vector
 
 SIDES = [(-1, 'L'), (1, 'R')]
 CHEST, HEAD = 'Chest', 'Skull'
+
+
+def webbing(pack,side,cinch):
+    """Flat padded strap. Route it above the pocket and around the ribs."""
+    # Corresponding landmarks for a padded coat and the bare torso. The
+    # jersey and other tops use intermediate lengths on the same slider.
+    points = [
+        ((.228,2.38,-.524),(.228,2.38,-.524)),
+        ((.354,2.528,-.266),(.35,2.519,-.225)),
+        ((.375,2.548,.07),(.357,2.514,.067)),
+        ((.375,2.473,.31),(.335,2.452,.206)),
+        ((.376,2.329,.393),(.347,2.317,.255)),
+        ((.378,2.236,.432),(.344,2.227,.254)),
+        ((.382,2.226,.432),(.344,2.217,.254)),
+        ((.389,2.157,.421),(.347,2.148,.237)),
+        ((.393,2.147,.418),(.348,2.138,.231)),
+        ((.435,2.1,.394),(.369,2.087,.188)),
+        ((.521,2.073,.32),(.393,2.054,.129)),
+        ((.597,2.045,.24),(.404,2.011,.089)),
+        ((.646,1.996,.128),(.404,1.961,.038)),
+        ((.665,1.961,-.014),(.395,1.942,-.027)),
+        ((.625,1.922,-.183),(.36,1.903,-.134)),
+        ((.52,1.896,-.316),(.318,1.873,-.279)),
+        ((.356,1.85,-.44),(.308,1.845,-.413)),
+    ]
+
+    def profile(path):
+        vs=[Vector(p) for p in path]
+        for i,p in enumerate(vs):
+            direction=(vs[min(i+1,len(vs)-1)]-vs[max(i-1,0)]).normalized()
+            radial=Vector((.37*p.x,max(0,p.y-2.27)*1.6,p.z))
+            tangent=direction.cross(radial).normalized()
+            normal=tangent.cross(direction).normalized()
+            w,h=(.072,.043) if i in (6,7) else (.058,.031) if i<9 else (.042,.022)
+            for across,depth in [(-1,-1),(-1,.52),(-.83,1),(.83,1),(1,.52),(1,-1)]:
+                x,y,z=p+across*w*tangent+depth*h*normal
+                yield side*x,y,z
+
+    path,bare=zip(*points)
+    rings=[]
+    for i,(current,target) in enumerate(zip(profile(path),profile(bare),strict=True)):
+        if i%6==0:
+            rings.append([])
+        index=pack.vert(current,CHEST)
+        cinch[index]=(target[0],-target[2],target[1])
+        rings[-1].append(index)
+    pack.join([r[::side] for r in rings],lambda j,i: 'Ochre' if j==6 else 'Night')
 
 
 def make_collection(Part, tailor, embroidery, chevron, elbow_weights):
@@ -32,8 +80,10 @@ def make_collection(Part, tailor, embroidery, chevron, elbow_weights):
         (2.503,.449,.321,.131), (2.551,.423,.311,.144), (2.566,.301,.277,.146)
     ]:
         ring = []
-        for i in range(16):
-            a = i*pi/8
+        # Continue contrast armhole tape directly into the knit. Separate
+        # trim at this angle can sink under the cloth as the shoulder lifts.
+        angles = [0,pi/8,pi/4,.862,.997,3*pi/8,pi/2,5*pi/8,3*pi/4,7*pi/8]
+        for a in [*angles,pi,*[-v for v in reversed(angles[1:])]]:
             neck = dip*max(0, 1-abs(sin(a))*1.7) if cos(a) > 0 else 0
             ring.append(jersey.vert((w*sin(a), y-neck, d*cos(a)+.31*neck), CHEST))
         rings.append(ring)
@@ -41,22 +91,16 @@ def make_collection(Part, tailor, embroidery, chevron, elbow_weights):
     def knit(j, i):
         if j in (0,9): return 'Night'
         if j in (1,8): return 'Tape'
-        if i in (3,4,11,12): return 'Fold'
+        if min(i,19-i)==3: return 'Tape'
+        if min(i,19-i) in (5,6): return 'Fold'
         return 'Shell'
 
     jersey.join(rings, knit, facets=True)
-    for s,k in SIDES:
-        stitch(jersey, [(s*.416,1.493),(s*.431,1.786),(s*.429,2.104),
-                        (s*.393,2.315),(s*.361,2.461)], .023)
-        # Exposed shoulder cap, blended into the upper arm.
-        jersey.loft([(2.156,.184,.182),(2.369,.185,.165),(2.463,.145,.12,0,-s*.04),
-                     (2.513,.074,.066,0,-s*.127)], 'Cocoa',
-                    lambda j:['Arm'+k,'Arm'+k,{'Arm'+k:.77,CHEST:.23},CHEST][j],.556*s,10)
     for back in (False,True):
         size = 1.16 if back else 1
         for line in [
             [(-.225,.145),(-.181,.184),(-.094,.184),(-.051,.142),(-.051,-.131),
-             (-.096,-.174),(-.18,-.174),(-.225,-.131),(-.225,.154)],
+             (-.096,-.174),(-.18,-.174),(-.225,-.131),(-.225,.145)],
             [(.055,.108),(.055,.179),(.248,.179),(.119,-.183)]
         ]:
             stitch(jersey, [((-1 if back else 1)*x*size,2.013+y*size) for x,y in line],
@@ -81,9 +125,6 @@ def make_collection(Part, tailor, embroidery, chevron, elbow_weights):
         # Recess the stem past the placket, including when Gather forms
         # a ridge across the front of the jacket during a jump.
         varsity.gem((.013,y,z-.013),(.032,.034,.052),'Tape',CHEST,8)
-    for s,k in SIDES:
-        stitch(varsity,[(s*.263,1.747),(s*.434,1.952)],.036,'Fold')
-        stitch(varsity,[(s*.263,1.747),(s*.434,1.952)],.019,'Canvas')
     for width,color in [(.043,'Fold'),(.029,'Canvas')]:
         stitch(varsity,[(.18,2.058),(.18,2.333),(.31,2.333),(.36,2.292),
                         (.36,2.204),(.312,2.16),(.18,2.16)],width,color)
@@ -105,16 +146,24 @@ def make_collection(Part, tailor, embroidery, chevron, elbow_weights):
         fills.extend(['Shell','Shell','Shell','Fold'])
     rows.extend([(2.492,.525,.392),(2.549,.418,.334),(2.584,.327,.292)])
     fills.extend(['Sun']*3)
-    vest.loft(rows, stripes(fills),CHEST,n=14)
+    # Collapse the quilt relief at the zipper. Both sides of the placket
+    # share the same centre line so the tape has a clean silhouette.
+    rings=[]
+    for y,w,d in rows:
+        z=.467+.033*cos((y-1.932)*4.7)-.064*max(0,(y-2.389)/.181)
+        row=[vest.vert((0,y,z),CHEST),vest.vert((.081,y,z-.004),CHEST)]
+        for i in range(1,14):
+            a=i*pi/7
+            row.append(vest.vert((w*sin(a),y,d*cos(a)),CHEST))
+        row.append(vest.vert((-.081,y,z-.004),CHEST))
+        rings.append(row)
+    vest.join(rings,stripes(fills),facets=True)
     vest.loft([(2.46,.412,.348),(2.502,.473,.406),(2.607,.475,.402),
                (2.644,.447,.388),(2.648,.315,.296)],
               stripes(['Fold','Shell','Sun','Fold']),CHEST,n=14)
     stitch(vest,[(0,1.529),(0,2.62)],.034,'Night')
     stitch(vest,[(0,1.529),(0,2.609)],.009,'Sole')
     stitch(vest,[(.018,2.483),(.043,2.288)],.018,'Ochre')
-    for s,k in SIDES:
-        stitch(vest,[(s*.304,1.645),(s*.452,1.923)],.023,'Night')
-        stitch(vest,[(s*.395,1.84),(s*.455,1.937)],.013,'Ochre')
     stitch(vest,[(-.29,2.261),(-.125,2.261)],.056,'Night')
     chevron(vest,-.208,2.266,.068,CHEST,'Tape')
     tailor(vest)
@@ -149,20 +198,25 @@ def make_collection(Part, tailor, embroidery, chevron, elbow_weights):
 
     # Independent lower halves. Keep the socks inside the shorts mesh so
     # their length stays correct even with the tall hiking boot or bare paws.
+    from footwear import ankle, make_shoe
     shorts = pattern('Shorts')
     wide = pattern('Wide')
-    for part, fabric in [(shorts,'Scarlet'),(wide,'Wash')]:
+    hem = {}
+    taper = pattern('Taper')
+    for part, fabric in [(shorts,'Scarlet'),(wide,'Wash'),(taper,'Twill')]:
         part.loft([(1.21,.329,.261),(1.386,.506,.312),(1.532,.487,.336),
                    (1.605,.462,.33),(1.674,.431,.289)],stripes([fabric]*2+['Night']*2),'Pelvis',n=14)
     for s,k in SIDES:
         x=.285*s
         thigh, knee, shin='Thigh'+k,'Knee'+k,'Shin'+k
-        shorts.loft([(.175,.124,.129),(.592,.137,.138),(.632,.157,.157),
+        shorts.loft([(.268,.105,.109),(.412,.116,.116),(.537,.132,.132),
+                     (.592,.139,.135),(.632,.149,.153),
                      (.667,.158,.158),(.705,.168,.168),(.74,.172,.172),
                      (.779,.165,.168),(.911,.179,.176),(1.092,.194,.193),
                      (1.264,.222,.213)],
-                    stripes(['Canvas','Canvas','Scarlet','Canvas','Night','Canvas','Cocoa','Cocoa','Cocoa']),
-                    lambda j:([shin]*6+[{shin:.66,knee:.34},knee,{thigh:.81,knee:.19},thigh])[j],x)
+                    stripes(['Canvas']*4+['Scarlet','Canvas','Night','Canvas','Cocoa','Cocoa','Cocoa']),
+                    lambda j:([ankle(k,t) for t in (0,.05,.27,.54,.72,.84,.92,1)]
+                              +[{shin:.66,knee:.34},knee,{thigh:.81,knee:.19},thigh])[j],x)
         def blocks(j,i):
             side=i if s>0 else 11-i
             if j < 3: return ['Night','Tape','Night'][j]
@@ -174,96 +228,76 @@ def make_collection(Part, tailor, embroidery, chevron, elbow_weights):
                      (1.598,.212,.221)],blocks,lambda j:thigh if j<5 else
                     {thigh:.78,'Pelvis':.22} if j==5 else {thigh:.39,'Pelvis':.61},x,12)
         # Cuffed jeans with a slightly bowed outer seam and a folded facing.
-        rows=[(.216,.138),(.364,.196),(.412,.256),(.457,.278),(.53,.288),
-              (.559,.269),(.604,.317),(.716,.293),(.812,.308),(.93,.306),
+        rows=[(.262,.108),(.422,.123),(.456,.151),(.498,.226),(.57,.256),
+              (.58,.257),(.62,.291),(.712,.287),(.815,.301),(.93,.306),
               (1.063,.318),(1.283,.327),(1.456,.321),(1.62,.192)]
-        weights=[shin]*7+[{shin:.86,knee:.14},{shin:.48,knee:.52},knee,
+        rolled=[(.262,.108),(.427,.123),(.564,.146),(.646,.202),(.704,.246),
+                (.715,.241),(.743,.29),(.783,.283),(.838,.301)]
+        weights=[ankle(k,t) for t in (0,.05,.21,.54,.74,.85,1)]+[
+                         {shin:.81,knee:.19},{shin:.48,knee:.52},knee,
                          {thigh:.72,knee:.28},thigh,{thigh:.92,'Pelvis':.08},{thigh:.45,'Pelvis':.55}]
         def selvedge(j,i):
-            if j in (2,3): return 'Seam'
-            if j in (0,1,4): return 'Raw'
+            if j == 3: return 'Seam'
+            if j in (0,1,2,4): return 'Raw'
             return 'Raw' if (i if s>0 else 11-i)==3 else 'Wash'
         rings=[]
         for j,(y,r) in enumerate(rows):
             ring=[]
             for i in range(12):
                 a=i*pi/6
-                turn=.026*sin(2*a+.93*j) if j in (6,7,8,10) else 0
-                dx=.027*s if j<9 else 0
-                ring.append(wide.vert((x+dx+r*sin(a),y+turn,r*cos(a)),weights[j]))
+                turn=.015*sin(2*a+.93*j) if j in (6,7,8,10) else 0
+                dx=.017*s if 4<=j<9 else 0
+                idx=wide.vert((x+dx+r*sin(a),y+turn,r*cos(a)),weights[j])
+                if j<len(rolled):
+                    h,w=rolled[j]
+                    hem[idx]=(x+dx+w*sin(a),-w*cos(a),h+turn)
+                ring.append(idx)
             rings.append(ring)
         wide.join(rings,selvedge,facets=True)
+
+        # A slim technical cut with an articulated knee, a side insert
+        # folded into the leg, and a contrasting cuff just above the shoe.
+        rows=[(.268,.105,.108),(.428,.119,.122),(.484,.147,.145),
+              (.51,.153,.149),(.565,.16,.154),(.622,.157,.16),
+              (.706,.195,.19),(.806,.207,.194),(.93,.212,.212),
+              (1.052,.22,.21),(1.226,.267,.26),(1.434,.293,.311),(1.619,.216,.213)]
+        weights=[ankle(k,t) for t in (0,.05,.18,.22,.42,.71)]+[
+             {shin:.85,knee:.15},{shin:.48,knee:.52},knee,
+             {thigh:.58,knee:.42},thigh,{thigh:.91,'Pelvis':.09},{thigh:.45,'Pelvis':.55}]
+        def insert(j,i):
+            if j<2: return 'Cuff'
+            if j<5: return 'Flap' if j==3 else 'Contrast'
+            side = i if s>0 else 15-i
+            if side==3 and j==6: return 'Tape'
+            if side==3 or (side==4 and j>8): return 'Flap'
+            if side==5 and j>=9: return 'Contrast'
+            return 'Twill'
+        rings=[]
+        for j,(y,w,d) in enumerate(rows):
+            ring=[]
+            for i in range(16):
+                turn = -.29 if j in (6,7,8) else .097 if j in (10,11) else 0
+                a = i*pi/8 + s*turn
+                dy = .054*cos(a) if j==6 else -.042*cos(a) if j==9 else 0
+                ring.append(taper.vert((x+w*sin(a),y+dy,d*cos(a)),weights[j]))
+            rings.append(ring)
+        taper.join(rings,insert,facets=True)
     shorts.finish()
-    wide.finish()
+    # High tops and boots lift the folded hem. Skin both shapes to the
+    # same ankle blend so the shoe cannot emerge through the turned edge.
+    jeans=wide.finish()
+    jeans.shape_key_add(name='Basis')
+    roll=jeans.shape_key_add(name='Roll',from_mix=False)
+    for i,point in hem.items():
+        roll.data[i].co=point
+    taper.finish()
 
-    # Each shoe uses its own ground outline. The game samples the bottom
-    # ring of the selected last to fit the floor or the pitched board.
-    for boot in [False,True]:
-        shoe=pattern('Hikers' if boot else 'Courts')
+    # Shoes, angled ankle sockets and soles are made against the same
+    # bind foot. Keep style changes visible from the back and underneath.
+    for name in ['Hikers', 'Courts']:
+        shoe = pattern(name)
         for s,k in SIDES:
-            x=.285*s
-            foot='Foot'+k
-            toe=.668 if boot else .646
-            half=[(0,toe),(.192,toe-.028),(.295,toe-.131),(.312,.291),(.277,.082),
-                  (.262,-.197),(.245,-.335),(.166,-.403),(0,-.418)]
-            outline=half+[(-dx,z) for dx,z in half[-2:0:-1]]
-            if boot:
-                bands=[(0,.962,1),( .042,1,1),(.126,1.016,1),(.17,.988,.98),
-                       (.238,.954,.951),(.319,.92,.906),(.392,.88,.792),(.538,.84,.492),
-                       (.583,.876,.406),(.642,.851,.377),(.661,.729,.328)]
-            else:
-                bands=[(0,.947,1),(.045,1,1),(.116,1,1),(.142,.969,.981),
-                       (.216,.943,.966),(.281,.912,.896),(.351,.846,.68),(.44,.8,.479),
-                       (.515,.82,.408),(.555,.743,.343)]
-            rings=[]
-            for j,(h,w,stride) in enumerate(bands):
-                ring=[]
-                for dx,z in outline:
-                    height=h+max(0,z-.418)*.105*min(1,h/.047) if h<.22 else h-max(0,z-.08)*.091
-                    ring.append(shoe.vert((x+w*dx,height,z*(w if z<0 else stride)),foot))
-                rings.append(ring)
-
-            def panel(j,i):
-                edge=min(i,15-i)
-                if boot:
-                    if j<=1:return 'Rubber'
-                    if j==2:return 'Khaki'
-                    if j==3 or (j==4 and edge<2):return 'Rubber'
-                    if j>=7:return 'Rubber' if j==9 else 'Leather'
-                    return 'Leather' if edge in (4,6,7) else 'Khaki'
-                if j==0:return 'Wine'
-                if j in (1,2):return 'Sole'
-                if j==8:return 'Night'
-                if j==7:return 'Scarlet'
-                if edge in (2,5,6,7):return 'Scarlet' if j!=5 else 'Wine'
-                if edge<2:return 'Scarlet' if j==3 else 'Canvas'
-                return 'Canvas' if j<6 else 'Night'
-
-            shoe.join(rings,panel,facets=True)
-            top=.69 if boot else .612
-            shoe.loft([(.276,.159,.09,.38),(.395,.154,.116,.288),
-                       (top-.047,.146,.094,.192),(top,.119,.074,.177)],
-                      'Leather' if boot else 'Scarlet',foot,x,8)
-            shoe.loft([(top-.105,.078,.043,-.313),(top+.028,.056,.031,-.316)],
-                      'Ochre' if boot else 'Wine',foot,x,6)
-            for i in range(4):
-                y=top-.114-i*.067
-                z=[.301,.368,.439,.511][i]-(.027 if not boot else 0)
-                shoe.tube([(x-.172,y-.035,z-.072),(x-.106,y,z),(x+.103,y+.019,z),
-                           (x+.17,y-.023,z-.06)],.022,'Ochre' if boot else 'Laces',foot,5)
-            for f in [-1,1]:
-                if boot:
-                    for z in [-.29,-.103,.083,.281,.456]:
-                        w=.238 if z<0 else .285
-                        shoe.loft([(0,.046,.054,z),(.089,.053,.069,z)],'Rubber',foot,x+f*w,6)
-                    for i in range(3):
-                        shoe.gem((x+f*.188,.569-.063*i,.203+.072*i),(.038,.041,.046),'Brass',foot,6)
-                    shoe.tube([(x+f*.259,.188,-.122),(x+f*.27,.345,.051),
-                               (x+f*.211,.518,.151)],.032,'Leather',foot,5)
-                else:
-                    shoe.tube([(x+f*.292,.211,.347),(x+f*.302,.299,.218),
-                               (x+f*.279,.244,.08),(x+f*.239,.369,-.172)],
-                              [.016,.048,.045,.009],'Scarlet',foot,5)
+            make_shoe(shoe,s,k)
         shoe.finish()
 
 
@@ -338,23 +372,15 @@ def make_collection(Part, tailor, embroidery, chevron, elbow_weights):
     pack.tube([(0,2.445,-.637),(0,2.336,-.767),(0,2.157,-.781)],.047,'Night',CHEST,5)
     pack.loft([(2.157,.081,.036,-.777),(2.265,.08,.036,-.786)],'Ochre',CHEST,n=6)
     stitch(pack,[(-.108,1.944),(0,2.033),(.052,1.984),(.097,2.013),(.148,1.965)],.016,'Tape',True)
+    cinch={}
     for s,k in SIDES:
-        pack.tube(mirror([(.228,2.38,-.524),(.386,2.512,-.198),(.393,2.52,.118),
-                          (.368,2.351,.377),(.387,2.131,.404),(.467,1.932,.352),
-                          (.534,1.823,.171),(.529,1.785,-.159),(.335,1.814,-.508)],s),
-                  [.062,.081,.085,.075,.069,.059,.046,.044,.059],'Night',CHEST,7,.82)
-        pack.tube(mirror([(.379,2.245,.407),(.397,2.14,.422)],s),.077,'Ochre',CHEST,6,.78)
+        webbing(pack,s,cinch)
         pack.tube(mirror([(.395,2.354,-.493),(.445,2.238,-.521),(.459,1.965,-.534),
                           (.376,1.771,-.505)],s),.034,'Night',CHEST,6)
     # A thin tank needs a shallower harness than the quilted vest. Pull
     # the straps and their adjusters in together, including the side return.
     obj=tailor(pack)
     key=obj.shape_key_add(name='Cinched',from_mix=False)
-    for point in key.data:
-        x,d,y=point.co
-        front=max(0,min(1,(.19-d)/.47))
-        upper=max(0,min(1,(y-2.17)/.31))
-        point.co.y+=(.091-.052*upper)*front
-        point.co.x*=1-(.106-.088*upper)*max(0,min(1,(.37-d)/.39))
-        point.co.z+=.021*upper*front
+    for i,target in cinch.items():
+        key.data[i].co=target
     return names

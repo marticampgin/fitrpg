@@ -28,7 +28,7 @@ export function Character(props) {
   return classic ? (
     <Avatar {...props} />
   ) : (
-    <img className="palFace" src={'/pals/' + (props.player.pal?.kind || 'panda') + '.webp'} alt="" />
+    <img className="palFace" src={'/pals/' + (props.player.pal?.kind || 'raccoon') + '.webp'} alt="" />
   )
 }
 export const Context = createContext(null)

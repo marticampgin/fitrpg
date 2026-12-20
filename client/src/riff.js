@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { designOf, paintFor, separateColors } from './palette.js'
 
 let pending
 export function loadRiff() {
@@ -10,40 +11,6 @@ export function loadRiff() {
   }))
 }
 
-const colorways = {
-  jersey: ['#db2845', '#ffbc68', '#8e183f'],
-  gilet: ['#f09527', '#ffd277', '#903f1e'],
-  varsity: ['#534398', '#ffd571', '#271e49'],
-  apex: ['#ef7725', '#ffa945', '#b64b1e'],
-  hood: ['#c98b45', '#ffb920', '#976134'],
-  lime: ['#14664f', '#ede0bb', '#0c413b'],
-  berry: ['#d13d73', '#ec6592', '#972454'],
-  track: ['#4345b4', '#d8ccff', '#272487'],
-  turq: ['#0faaa4', '#4addb7', '#096975'],
-  lilac: ['#a285e5', '#d7c6f3', '#663595'],
-  ignition: ['#d7263d', '#232130', '#8f1936'],
-  relay: ['#107f99', '#60dddc', '#124772'],
-  prism: ['#8c57c3', '#ffc1c8', '#563881'],
-  alpine: ['#186763', '#77c1a8', '#163c47'],
-  orchid: ['#754c97', '#f6a78b', '#412d54'],
-  cobalt: ['#3b55a1', '#9cced5', '#212e57'],
-}
-const bottoms = {
-  denim: ['#345384', '#5381b2'],
-  cargo: ['#585737', '#92905c'],
-  pit: ['#402238', '#a32843'],
-  pace: ['#152e4e', '#34bdbb'],
-  orbit: ['#623977', '#bc6aa6'],
-}
-const shoes = {
-  skate: '#d72c5b',
-  jam: '#ff5973',
-  blaze: '#ff4139',
-  gum: '#d37c29',
-  aqua: '#19c0ba',
-  iris: '#a95af1',
-  sneaks: '#99cdf0',
-}
 const q = new T.Quaternion(),
   m = new T.Matrix4(),
   v = new T.Vector3(),
@@ -75,7 +42,8 @@ function shape(object) {
       bindings.push([node.morphTargetDictionary, node.morphTargetInfluences])
   })
   return (key, amount) => {
-    for (const [dict, weights] of bindings) weights[dict[key]] = T.MathUtils.clamp(amount, 0, 1)
+    for (const [dict, weights] of bindings)
+      if (dict[key] !== undefined) weights[dict[key]] = T.MathUtils.clamp(amount, 0, 1)
   }
 }
 
@@ -193,21 +161,17 @@ function expressionRig(nodes, cat) {
 
 // Bone transforms below are in rider coordinates. Recover local matrices
 // after IK so a changing torso width never changes the shoe or cap size.
-export function streetRig(pivot, look, power, lean) {
+export function streetRig(pivot, look, initialBuild) {
   const { asset, gear } = look
   const model = clone(asset.scene)
   const nodes = {}
   model.traverse((o) => {
     nodes[o.name] = o
   })
-  const has = (id) => gear.includes(id)
-  const pick = (table) => gear.find((id) => Object.hasOwn(table, id))
-  const shirt = pick(colorways)
-  const dye = ['alpine', 'orchid', 'cobalt'].find(has)
-  const [Shell, Sun, Fold] = colorways[dye || shirt] || colorways.apex
-  const [Twill, Flap] = bottoms[pick(bottoms)] || []
-  const shoe = pick(shoes)
-  const jacket = ['apex', 'lime', 'ignition', 'relay', 'prism'].some(has)
+  const outfit = separateColors(gear)
+  const designs = outfit.map(designOf)
+  const has = (id) => designs.includes(id)
+  const jacket = has('apex')
   const varsity = has('varsity')
   const gilet = has('gilet')
   const sleeves = jacket || has('hood')
@@ -215,7 +179,7 @@ export function streetRig(pivot, look, power, lean) {
     ? 'Courts'
     : has('hikers')
       ? 'Hikers'
-      : has('runner') || shoe
+      : has('runner')
         ? 'Runners'
         : 'Paws'
   const cat = look.kind === 'cat'
@@ -236,6 +200,14 @@ export function streetRig(pivot, look, power, lean) {
     Flight: has('wings'),
     Daypack: has('pack'),
     Bucket: has('bucket'),
+    ...(nodes.Knit && {
+      Sunband: has('band'),
+      Knit: has('knit'),
+      Club: has('cap'),
+      Ranch: has('west'),
+      Bloom: has('flower'),
+      Sunwear: has('shades'),
+    }),
     Readers: has('readers'),
     Sweatbands: has('bands'),
     Varsity: varsity,
@@ -244,46 +216,67 @@ export function streetRig(pivot, look, power, lean) {
     Thermal: gilet,
     Jersey: has('jersey'),
     Windbreaker: jacket,
-    Shirt: ['turq', 'track', 'lilac', 'berry'].some(has),
+    Shirt: has('turq'),
     Hood: has('hood'),
     Sleeves: sleeves,
-    Peak: has('peak') || has('flip'),
-    Pockets: ['loose', 'cargo', 'pit'].some(has),
-    Cargos: !has('shorts') && !has('wide'),
+    Peak: has('peak') || (!nodes.Snap && has('flip')),
+    ...(nodes.Snap && { Snap: has('flip') }),
+    Pockets: has('loose'),
+    Cargos: !has('shorts') && !has('wide') && (!has('denim') || !nodes.Taper),
+    ...(nodes.Taper && { Taper: has('denim') }),
     Shorts: has('shorts'),
     Wide: has('wide'),
     Runners: footwear === 'Runners',
     Courts: footwear === 'Courts',
     Hikers: footwear === 'Hikers',
     Paws: footwear === 'Paws',
-    Fringe: !cat && !has('knit') && !has('west'),
+    Fringe: !cat && !['knit', 'west', 'cap', 'band', 'flower'].some(has),
   }
   for (const [name, on] of Object.entries(layers)) nodes[name].visible = on
+  if (layers.Wide)
+    shape(nodes.Wide)('Roll', footwear === 'Hikers' ? 1 : footwear === 'Courts' ? 0.7 : 0)
   if (layers.Daypack)
     shape(nodes.Daypack)(
       'Cinched',
-      gilet ? 0 : sleeves || varsity ? 0.39 : layers.Jersey || layers.Shirt ? 0.86 : 1,
+      gilet
+        ? 0
+        : jacket || varsity
+          ? 0.18
+          : layers.Hood
+            ? 0.29
+            : layers.Jersey || layers.Shirt
+              ? 0.53
+              : 1,
     )
   if (layers.Sweatbands) shape(nodes.Sweatbands)('Cuffed', sleeves || varsity ? 1 : gilet ? 0.65 : 0)
-  if (has('flip')) nodes.Visor.rotation.y = Math.PI
+  if (!nodes.Snap && has('flip')) nodes.Visor.rotation.y = Math.PI
   const emote = expressionRig(nodes, cat)
-  const swatches = {
-    Shell,
-    Sun,
-    Fold,
-    Twill,
-    Flap,
-    Shoe: shoes[shoe] || (has('runner') ? (dye ? Shell : null) : '#4b3540'),
-  }
-  if (shoe === 'gum' || shoe === 'sneaks')
-    Object.assign(swatches, { Sole: '#fff0cd', Mesh: '#decbb5', Welt: '#ab7253' })
-  if (shoe === 'skate' || shoe === 'blaze' || shoe === 'iris') swatches.Mesh = shoes[shoe]
+  const swatches = paintFor(outfit)
   const paints = new Map()
+  const dyes = []
+  function applyColors(palette) {
+    for (const { part, material, base } of dyes) {
+      material.color.set(palette[part]?.[material.name] ?? base)
+    }
+  }
+  // Bind the shape channels once. Scrubbing history should never clone
+  // a skeleton or recompile a material on every pointer event.
+  const powerShapes = [],
+    strideShapes = [],
+    flexors = []
   // SkeletonUtils gives every primitive a separate palette. Share one
   // bone texture within this instance when the source uses one skin.
   const palettes = new Map()
   model.traverse((o) => {
     if (!o.isSkinnedMesh) return
+    const keys = o.morphTargetDictionary
+    if (keys && layers[o.parent.name] !== false && o.visible) {
+      const weights = o.morphTargetInfluences
+      if (keys.Power != null) powerShapes.push([weights, keys.Power])
+      if (keys.Stride != null) strideShapes.push([weights, keys.Stride])
+      if (keys.Sleeved != null) weights[keys.Sleeved] = layers.Shirt ? 1 : 0
+      if (keys.Flex != null) flexors.push([weights, keys.Flex])
+    }
     const skeleton = o.skeleton
     const first = skeleton.bones[0]
     const shared = palettes.get(first)
@@ -297,23 +290,25 @@ export function streetRig(pivot, look, power, lean) {
     o.frustumCulled = false
     const source = o.material,
       name = source.name
-    const cap = o.parent === nodes.Peak
-    let color = swatches[name]
+    const part = swatches[o.name] ? o.name : o.parent.name
+    let color
     if (cat && (o === nodes.Forearms || ['Body', 'Paws', 'Jersey', 'Shorts'].includes(o.parent.name)))
       color = { Cocoa: '#242235', Espresso: '#f2dcc2', Coal: '#d8bbaf', Sand: '#ffebd4' }[name] || color
-    if (cap && has('flip') && ['Night', 'Shell'].includes(name)) color = '#ffd329'
-    if (o.parent === nodes.Sleeves && has('relay') && name === 'Shell' && !dye) color = '#21bdc3'
+    if (cat && o.parent === nodes.Paws) color = { Cocoa: '#e1ba9e', Coal: '#bb7368' }[name] || color
     // A material with a baked Shade layer needs a different shader from
     // its unpainted counterpart (e.g. brass eyelets vs. glasses).
-    const key = name + color + ':' + source.vertexColors
+    // A hat and a sleeve can start on the same swatch and later diverge.
+    const key = [swatches[part] ? part : '', name, color, source.vertexColors].join(':')
     if (!paints.has(key)) {
       const material = source.clone()
       material.side = T.DoubleSide
       if (color) material.color.set(color)
       paints.set(key, material)
+      if (swatches[part]) dyes.push({ part, material, base: material.color.clone() })
     }
     o.material = paints.get(key)
   })
+  applyColors(swatches)
   pivot.add(model)
 
   // Keep only rotation channels authored in Blender. Arm and leg targets
@@ -383,6 +378,24 @@ export function streetRig(pivot, look, power, lean) {
     for (const apply of garments) apply(key, weight)
   }
   const baseTie = nodes.ZipTieR.position.clone()
+  const pocketPanel = ['Windbreaker', 'Hood', 'Gilet', 'Varsity'].find((name) => layers[name])
+  const pocketCloth = pocketPanel && shape(nodes[pocketPanel])
+  const paw = shape(nodes.Body)
+  const pocketRotation = new T.Quaternion()
+  const waistAtPocket = (0.72 * (2.11 - 1.845)) / 0.59
+  // Place the wrist in the same blended frame as the opening. A target
+  // relative to the shoulder drifts through the hem during idle turns.
+  function pocket(s, wrist, tuck) {
+    const key = 'Pocket' + side(s)
+    pocketCloth(key, smooth(tuck, 0.41, 0.98))
+    paw(key, smooth(tuck, 0.37, 0.91))
+    const depth = (gilet ? 0.381 : 0.323) + 0.015 * power - 0.009 * lean
+    pin.set(s * (0.33 + 0.235 / torsoWidth), 1.845 - 1.65, depth)
+    return wrist
+      .copy(pin)
+      .applyMatrix4(frames.Chest)
+      .lerp(v.copy(pin).applyMatrix4(frames.Pelvis), waistAtPocket)
+  }
   const pin = new T.Vector3()
   function cloth(t, motion, torso) {
     const { sit, push, run, bend, swing, step, beat, spring, Sidebeat, turn } = motion
@@ -426,8 +439,17 @@ export function streetRig(pivot, look, power, lean) {
     }
   }
 
-  const armWidth = 1 + 0.253 * power - 0.12 * lean
-  const legWidth = 1 + 0.16 * power - 0.106 * lean
+  let power, lean, endurance, agile, armWidth, legWidth, torsoWidth
+  function setBuild(build) {
+    ;({ power, lean, endurance, agile } = build)
+    armWidth = 1 + 0.253 * power - 0.12 * lean
+    legWidth = 1 + 0.16 * power - 0.106 * lean
+    torsoWidth = 1 + 0.2 * power - 0.141 * lean
+    const stride = 1 - (1 - 0.39 * power) * (1 - endurance) * (1 - 0.72 * agile)
+    for (const [weights, key] of powerShapes) weights[key] = power
+    for (const [weights, key] of strideShapes) weights[key] = stride
+  }
+  setBuild(initialBuild)
   const sole = []
   nodes[footwear].traverse((node) => {
     if (!node.isMesh) return
@@ -439,20 +461,29 @@ export function streetRig(pivot, look, power, lean) {
   })
   const anchor = new T.Vector3(),
     salute = new T.Vector3()
-  const torsoWidth = 1 + 0.2 * power - 0.141 * lean
   const chestRotation = new T.Quaternion()
   function pose({ hips, torso, head, t, motion, stand }) {
     const { nap, bite, hello, sit, nuzzle, purr } = motion
     sample(motion)
+    paw('Grip', smooth(motion.flex, 0.47, 0.94))
+    for (const [weights, key] of flexors) weights[key] = motion.lift * (0.31 + 0.69 * power)
     const phase = Math.sin(t * 1.41) + 0.29 * Math.sin(t * 2.7 + 0.3)
     const settle = 1 - motion.ease
     const shift = (0.077 * phase - 0.105) * settle
     hips.position.x += shift + 0.135 * motion.beat
     hips.position.y -= 0.088 * motion.beat ** 2
     hips.position.y -= 0.036 * settle + 0.033 * Math.abs(shift)
+    if (!has('deck')) hips.position.y -= 0.046 * agile * settle
     torso.rotation.z += (0.038 * phase - 0.056) * settle
+    // The upper body follows the staggered stance in stance.js. Keep
+    // hand targets and the face steady as the next action takes over.
+    torso.rotation.x += (0.147 * endurance - 0.026 * power) * settle
+    head.rotation.x -= 0.109 * endurance * settle
     torso.rotation.y =
-      -0.11 * settle + 0.062 * Math.sin(0.82 * t) + 0.31 * motion.swing - 0.113 * motion.tuck
+      -(0.11 + 0.242 * endurance) * settle +
+      0.062 * Math.sin(0.82 * t) +
+      0.31 * motion.swing -
+      0.113 * motion.tuck
     head.rotation.y -= 0.163 * motion.swing
     torso.quaternion.multiply(delta.Chest)
     head.position.y = 1.453 - 0.088 * motion.Nod + 0.009 * Math.sin(t * 2.93)
@@ -470,6 +501,7 @@ export function streetRig(pivot, look, power, lean) {
     place('Pelvis', hips.position, hips.quaternion, legWidth, 1, legWidth)
     q.copy(hips.quaternion).multiply(torso.quaternion)
     chestRotation.copy(q)
+    if (pocketPanel) pocketRotation.copy(q).slerp(hips.quaternion, waistAtPocket)
     place('Chest', hips.position, q, torsoWidth, 1, 1 + 0.126 * power - 0.057 * lean)
     pivot.worldToLocal(head.getWorldPosition(anchor))
     place('Skull', anchor, q.multiply(head.quaternion))
@@ -515,12 +547,25 @@ export function streetRig(pivot, look, power, lean) {
   return {
     pose,
     chestRotation,
-    armWidth,
+    setBuild,
+    recolor(gear) {
+      applyColors(paintFor(separateColors(gear)))
+    },
+    get endurance() {
+      return has('deck') ? 0 : endurance
+    },
+    get palmOffset() {
+      return 0.891 + 0.069 * power - 0.038 * lean + 0.129 * agile + (has('loose') ? 0.05 : 0)
+    },
+    get armWidth() {
+      return armWidth
+    },
     model,
     sole,
     salute,
-    pockets: sleeves || varsity || gilet,
-    pocketDepth: gilet ? 0.325 : varsity ? 0.301 : 0.166,
+    pockets: !!pocketPanel,
+    pocket,
+    pocketRotation,
     wing(s) {
       return nodes['Wing' + side(s)]
     },

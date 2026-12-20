@@ -1,18 +1,9 @@
-export const species = {
-  raccoon: 'Raccoon',
-  tiger: 'Tiger',
-  wolf: 'Arctic wolf',
-  cat: 'Tuxedo cat',
-  bones: 'Skelly',
-  shark: 'Shark',
-  frog: 'Frog',
-  panda: 'Red panda',
-  bunny: 'Bunny',
-  pup: 'Puppy',
-  ghost: 'Spook',
-}
+import { colorOf, designOf, newColors } from './palette.js'
+import { buildFor } from './physique.js'
+
+export const species = { raccoon: 'Raccoon', cat: 'Tuxedo cat' }
 export const hasStreetRig = (kind) => kind === 'raccoon' || kind === 'cat'
-export const isSkater = (kind) => ['raccoon', 'tiger', 'wolf', 'cat'].includes(kind)
+export const isSkater = hasStreetRig
 export const starter = ['plaza', 'lime', 'flip', 'skate', 'deck']
 export const streetLook = ['loft', 'apex', 'loose', 'peak', 'runner']
 export const signatures = [
@@ -47,7 +38,7 @@ const streetPieces = [
   ['bands', 'Wristbands', 'wrists'],
   ['bucket', 'Bucket hat', 'hat'],
   ['pack', 'Daypack', 'back'],
-  ['readers', 'Gold frames', 'eyes'],
+  ['readers', 'Round frames', 'eyes'],
 ]
 export const collections = [
   ['Kickflip', starter],
@@ -86,7 +77,7 @@ export const goods = [
   ['sneaks', 'Cloud kicks', 'feet'],
   ['jam', 'Jam kicks', 'feet', 20],
   ['hood', 'Sun hoodie', 'shirt'],
-  ['denim', 'Blue jeans', 'pants'],
+  ['denim', 'Taper jeans', 'pants'],
   ['gum', 'Gum soles', 'feet'],
   ['cargo', 'Trail cargos', 'pants', 35],
   ['knit', 'Beanie', 'hat', 25],
@@ -101,7 +92,7 @@ export const goods = [
   ['prism', 'Prism puffer', 'shirt', 0, 2, 14],
   ['band', 'Sun band', 'hat'],
   ['west', 'Ranch hat', 'hat', 45],
-  ['cap', 'Club cap', 'hat', 0, 1, 7],
+  ['cap', 'Club visor', 'hat', 0, 1, 7],
   ['flower', 'Bloom crown', 'hat', 0, 2, 7],
   ['phones', 'Headphones', 'ears', 40],
   ['shades', 'Sunnies', 'eyes', 25],
@@ -123,7 +114,6 @@ export const goods = [
   id,
   name,
   slot,
-  streetOnly: streetPieces.some(([item]) => id === item),
   price,
   track,
   need,
@@ -138,14 +128,36 @@ export const goods = [
             ? 3
             : 2,
 }))
+const byId = new Map(goods.map((g) => [g.id, g]))
+for (const item of goods) {
+  const c = colorOf(item.id)
+  if (c && c.base !== item.id) item.name = byId.get(c.base).name + ' · ' + c.label
+}
+// A training milestone grants the design with its included color choices once.
+export const rewards = goods.filter((g) => g.need)
+for (const variant of newColors) {
+  const parent = byId.get(variant.base)
+  const item = {
+    ...parent,
+    id: variant.id,
+    name: parent.name + ' · ' + variant.label,
+    price: variant.price,
+  }
+  goods.push(item)
+  byId.set(item.id, item)
+}
+// One tile per physical cut. Variant IDs remain valid for old looks, prices
+// and training unlocks and appear under the parent in the color picker.
+export const designs = goods.filter((g) => g.id === designOf(g.id) && g.slot !== 'dye')
+export const good = (id) => byId.get(id)
+export const itemLabel = (id) => good(id).name
 // The shop, workout recap and growth timeline use the same unlock schedule.
-export const gates = [1, ...new Set(goods.filter((g) => g.need).map((g) => g.need))].sort(
-  (a, b) => a - b,
-)
+export const gates = [1, ...new Set(rewards.map((g) => g.need))].sort((a, b) => a - b)
 export const lines = ['Power pose', 'Quick feet', 'Stretch'].map((move, track) =>
-  gates.map((day) => (day === 1 ? move : goods.find((g) => g.track === track && g.need === day).name)),
+  gates.map((day) =>
+    day === 1 ? move : rewards.find((g) => g.track === track && g.need === day).name,
+  ),
 )
-export const good = (id) => goods.find((g) => g.id === id)
 export function owned(g, closet, attrs) {
   return g.need ? attrs[g.track] >= g.need : !g.price || closet.includes(g.id)
 }
@@ -168,14 +180,15 @@ export function toggle(gear, id) {
   const g = good(id)
   return gear.includes(id) && g.slot !== 'place' ? gear.filter((i) => i !== id) : mix(gear, [id])
 }
-export function palProfile(u, p, mood) {
+export function palProfile(u, p) {
   const pal = u.pal || {}
   return {
-    body: buildFor(pal.build || 'auto', mood),
+    body: buildFor(pal.build || 'auto', p.attributes),
     finish: pal.finish || (pal.gear ? 'pixel' : 'lowpoly'),
     ...(learned(p.attributes).includes(pal.idle) ? { idle: pal.idle } : {}),
     name: pal.name || 'Riff',
-    kind: pal.kind || 'raccoon',
+    // Retired species keep their name, purchases and outfit in an editable street rig.
+    kind: hasStreetRig(pal.kind) ? pal.kind : 'raccoon',
     gear: (pal.gear || streetLook).filter((id) => owned(good(id), pal.closet || [], p.attributes)),
   }
 }
@@ -192,9 +205,4 @@ export const builds = {
   power: 'Power',
   agile: 'Agile',
 }
-export function buildFor(build, mood) {
-  if (build !== 'auto') return { form: build, amount: 1 }
-  const form = ['power', 'slim', 'agile'][mood.index] || 'balanced'
-  // A single day gives a hint of the new shape. Six days bring out the full silhouette.
-  return { form, amount: form === 'balanced' ? 1 : Math.min(1, 0.17 + mood.high * 0.14) }
-}
+export { buildFor }

@@ -687,6 +687,25 @@
 .demoHint b {
   color: var(--mint);
 }
+.reportLinks {
+  display: grid;
+  grid-template-columns: 1fr 1.18fr;
+  gap: 8px;
+}
+.pep .reportLinks button {
+  gap: 2px;
+  min-height: 46px;
+  padding: 10px clamp(8px, 2.4vw, 14px);
+}
+@media (max-width: 408px) {
+  .pep .reportLinks button {
+    justify-content: center;
+    font-size: clamp(0.78rem, 3.55vw, 0.9rem);
+  }
+  .pep .reportLinks button > svg {
+    display: none;
+  }
+}
 .snackLink {
   background: var(--gold);
   color: var(--deep);
@@ -859,6 +878,8 @@
   min-width: 0;
 }
 .pep .rack {
+  margin-top: 10px;
+  overflow-anchor: none;
   gap: 2px;
   background: #3e203e;
   padding: 3px;
@@ -964,7 +985,7 @@
 .pep dialog:has(.styler) .inside {
   padding-bottom: 0;
 }
-.pep dialog:has(.styler) .sheetHead {
+.pep dialog:has(.styler, .growthStage) .sheetHead {
   position: sticky;
   top: 0;
   background: var(--bg);
@@ -1072,11 +1093,23 @@
   .pep .shopPage .styler {
     width: 100%;
     grid-template-columns: 1fr 1.15fr;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto 1fr auto;
     gap: 15px 34px;
   }
   .pep .shopPage .stickyPal {
-    grid-row: 1/3;
+    display: contents;
+  }
+  .pep .shopPage .rack {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin: 0;
+    box-shadow: 0 0 0 6px var(--bg);
+  }
+  .pep .shopPage .fitting {
+    min-width: 0;
+    position: sticky;
+    grid-row: 1/4;
     top: 10px;
   }
   .shopPage .tryOn {
@@ -1125,7 +1158,7 @@
 }
 @media (max-height: 495px) {
   .pep .stickyPal,
-  .pep dialog:has(.styler) .sheetHead {
+  .pep dialog:has(.styler, .growthStage) .sheetHead {
     position: relative;
     top: 0;
   }
@@ -1358,31 +1391,320 @@
   inset: 0;
   pointer-events: none;
 }
-.pep .dyes {
-  margin: 10px 0;
+.pep .styler {
+  scroll-margin-top: 68px;
 }
-.pep .dyes button {
-  font-size: 13px;
-  padding: 8px 3px;
+.pep .rack button {
+  padding-inline: 3px;
+  min-width: 0;
+  font-size: clamp(0.85rem, 3.75vw, 1.08rem);
+}
+.pep .designTile {
+  position: relative;
+  min-width: 0;
+}
+.pep .designTile > button:first-child {
+  width: 100%;
+  height: 100%;
+}
+.pep .designTile .pickColor {
+  position: absolute;
+  inset: 3px 3px auto auto;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: #24132dd9;
+  color: var(--ink);
+  border-radius: 9px;
+}
+.pep .designTile .pickColor:hover {
+  color: var(--mint);
+}
+.pep .designTile .tick {
+  left: 5px;
+  right: auto;
+}
+.pep .swatchTargets {
   display: flex;
-  gap: 4px;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
+  flex-wrap: wrap;
+  gap: 5px;
 }
-.pep .paint {
+.pep .swatchTargets button {
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 7px 10px;
+  gap: 6px;
+  min-height: 38px;
+  border-radius: 9px;
+}
+.pep .swatchTargets button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--deep);
+}
+.swatch {
   display: inline-block;
-  width: 14px;
-  height: 14px;
+  flex: none;
+  width: 16px;
+  height: 16px;
   border: 1px solid #fff9;
+  background: linear-gradient(132deg, var(--main) 58%, var(--trim) 59% 81%, var(--shade) 82%);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #1f0f27aa;
+}
+.pep .chosen button {
+  gap: 6px;
+}
+.currentColor b {
+  color: var(--mint);
+}
+.colorGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pep .colorGrid button {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: var(--surface);
+  border: 2px solid #562d53;
+  border-radius: 12px;
+  gap: 6px;
+  font-size: 0.94rem;
+  padding: 7px;
+  min-width: 0;
+}
+.pep .colorGrid button[aria-pressed='true'] {
+  background: #283339;
+  border-color: var(--mint);
+}
+.pep .colorGrid .swatch {
+  width: 100%;
+  height: 36px;
+  border-radius: 6px;
+  border-color: #ffffff22;
+}
+.pep .colorGrid .tick {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  color: var(--deep);
+  background: var(--mint);
+  padding: 2px;
   border-radius: 100%;
 }
-.paint.alpine {
-  background: linear-gradient(135deg, #186763 55%, #77c1a8 55%);
+.pep .colorGrid small {
+  line-height: 1;
+  font-size: 0.78rem;
+  min-height: 23px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
 }
-.paint.orchid {
-  background: linear-gradient(135deg, #754c97 55%, #f6a78b 55%);
+.pep .colorGrid .currency {
+  font-size: 0.8rem;
+  padding: 3px 9px 3px 4px;
 }
-.paint.cobalt {
-  background: linear-gradient(135deg, #3b55a1 55%, #9cced5 55%);
+.pep .colorGrid .currency i {
+  width: 17px;
+  height: 17px;
+  border-width: 1px;
+}
+@media (max-width: 369px) {
+  .pep .rack button {
+    padding-inline: 2px;
+  }
+  .pep .swatchTargets button {
+    font-size: 0.77rem;
+    padding: 6px 7px;
+  }
+}
+
+.pep dialog:has(.styler, .growthStage) {
+  overflow-anchor: none;
+}
+.pep .palTabs button {
+  white-space: nowrap;
+  padding-inline: 5px;
+  gap: 4px;
+  font-size: clamp(0.91rem, 3.8vw, 1.15rem);
+}
+.pep .palTabs .fitView {
+  background: #573056;
+  color: var(--ink);
+}
+.pep .palTabs .fitView[aria-pressed='true'] {
+  background: var(--mint);
+  color: var(--deep);
+}
+.pep dialog:has(.growthStage) {
+  scroll-padding-top: calc(70px + clamp(170px, 31svh, 335px));
+}
+.pep .growthStage {
+  position: sticky;
+  top: 65px;
+  z-index: 2;
+  outline: 4px solid var(--bg);
+}
+.pep .projection .timeline {
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 29px;
+  background: transparent;
+  accent-color: var(--mint);
+  cursor: pointer;
+  border: 0;
+  box-shadow: none;
+}
+.pep .projection .timelineEnds {
+  margin-top: -12px;
+}
+.pep .buildMeter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 10px 0;
+}
+.pep .buildMeter > div {
+  padding: 0 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.pep .buildMeter > div + div {
+  border-left: 1px solid var(--line);
+}
+.pep .buildMeter span {
+  color: var(--tone);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: italic 800 clamp(0.86rem, 4vw, 1.08rem)/1.25 var(--serif);
+}
+.pep .buildMeter b {
+  font-size: 1.04rem;
+  font-weight: 950;
+}
+.pep .buildMeter small {
+  font-size: 0.72rem;
+}
+@media (max-width: 375px) {
+  .pep .projection .tabs button {
+    font-size: 0.84rem;
+  }
+  .pep .buildMeter span {
+    gap: 2px;
+  }
+  .pep .buildMeter span svg {
+    width: 13px;
+  }
+}
+/* The list has its own scrollport between the model and checkout.
+   This also keeps keyboard focus and the last swatch above the buy button. */
+@media (min-height: 530px) {
+  .pep dialog:has(.styler) .inside {
+    display: flex;
+    flex-direction: column;
+    height: 90dvh;
+  }
+  .pep dialog:has(.styler) .sheetHead {
+    flex: none;
+  }
+  .pep dialog:has(.styler) .stack,
+  .pep dialog .styler {
+    min-height: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .pep dialog .merch,
+  .pep .shopPage .merch {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+    padding: 1px 2px 6px;
+    margin-inline: -2px;
+    scrollbar-width: thin;
+    scrollbar-color: #704267 transparent;
+  }
+  .pep .merch > * {
+    flex: none;
+  }
+  .pep dialog .styler > :is(.stickyPal, .checkout) {
+    position: static;
+    flex: none;
+  }
+}
+@media (max-width: 849px) and (min-height: 530px) {
+  .pep dialog:has(.styler) .inside {
+    height: 94dvh;
+  }
+  .pep .shopPage .styler {
+    height: calc(100dvh - var(--nav) - 4px);
+  }
+  .pep .shopPage .styler > :is(.stickyPal, .checkout) {
+    position: static;
+    flex: none;
+  }
+}
+@media (max-height: 730px) and (min-height: 530px) {
+  .pep dialog:has(.growthStage) {
+    scroll-padding-top: calc(70px + 26svh);
+  }
+  .pep .styler {
+    gap: 5px;
+  }
+  .pep .styler .rack {
+    margin-top: 5px;
+  }
+  .pep .styler .merch {
+    gap: 7px;
+  }
+  .pep .styler .chosen {
+    padding: 5px 0 0;
+  }
+  .pep .styler .tryOn {
+    height: 24svh;
+  }
+  .pep dialog:has(.styler) .sheetHead {
+    height: 54px;
+  }
+}
+@media (max-height: 640px) and (min-height: 530px) {
+  .pep .styler .colorGrid button {
+    gap: 3px;
+    padding: 6px 2px;
+    min-height: 78px;
+  }
+  .pep .styler .colorGrid .swatch {
+    height: 24px;
+  }
+  .pep .styler .tiles img {
+    height: 64px;
+  }
+  .pep .styler .swatchTargets {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pep .styler .swatchTargets button {
+    flex: none;
+  }
+  .pep .styler .tiles button:not(.pickColor) {
+    font-size: 0.77rem;
+  }
+}
+@media (max-height: 540px) {
+  .pep dialog:has(.growthStage) {
+    scroll-padding-top: 0;
+  }
+  .pep .growthStage {
+    position: relative;
+    top: 0;
+  }
 }

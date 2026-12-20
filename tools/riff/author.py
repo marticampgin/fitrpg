@@ -109,8 +109,8 @@ def shade_layer(name, mesh):
         return u*u*(3-2*u)
 
     name={'Varsity':'Windbreaker','Jersey':'Shirt','Gilet':'Hood','VarsityArms':'Sleeves',
-          'Thermal':'Sleeves','Wide':'Cargos','Shorts':'Cargos','Hikers':'Runners',
-          'Courts':'Runners','Bucket':'Peak'}.get(name,name)
+          'Thermal':'Sleeves','Wide':'Cargos','Shorts':'Cargos','Taper':'Cargos','Hikers':'Runners',
+          'Courts':'Runners','Bucket':'Peak','Knit':'Peak','Ranch':'Peak','Club':'Peak'}.get(name,name)
     if name not in ['Runners','Cargos','Pockets','Windbreaker','Hood','Shirt','Body','Peak','Plume','Brush','Sleeves','Head','Tux']:
         return
     layer=mesh.color_attributes.new(name='Shade',type='BYTE_COLOR',domain='POINT')
@@ -484,18 +484,30 @@ def embroidery(obj,path,width,bone,color,back=False):
     triangles=[(f[0],f[i],f[i+1]) for f in obj.faces for i in range(1,len(f)-1)]
     surface=BVHTree.FromPolygons(obj.points,triangles,all_triangles=True)
     ribbon=[]
+    # Miter the ribs of sewn lettering at the original design corners,
+    # then subdivide both edges together. Turning a full-width stitch
+    # at the final sample of each line folds the inside corner over itself.
+    closed=path[0]==path[-1]
+    points=[V(p) for p in (path[:-1] if closed else path)]
+    ribs=[]
+    for j,p in enumerate(points):
+        before=(p-points[j-1]).normalized()
+        after=(points[(j+1)%len(points)]-p).normalized()
+        if not closed and j==0:before=after
+        if not closed and j==len(points)-1:after=before
+        tangent=(before+after).normalized()
+        ribs.append(V((tangent.y,-tangent.x))/max(.55,tangent.dot(before)))
     samples=[]
-    for a,b in zip(path,path[1:]):
-        p,q=V(a),V(b)
-        count=max(1,math.ceil((p-q).length/.033))
-        samples.extend(p.lerp(q,i/count) for i in range(count))
-    samples.append(V(path[-1]))
-    for j,(x,y) in enumerate(samples):
-        ax,ay=samples[max(0,j-1)]
-        bx,by=samples[min(len(samples)-1,j+1)]
-        normal=V((by-ay,ax-bx)).normalized()
+    for j in range(len(points) if closed else len(points)-1):
+        k=(j+1)%len(points)
+        count=max(1,math.ceil((points[j]-points[k]).length/.033))
+        samples.extend((points[j].lerp(points[k],i/count),ribs[j].lerp(ribs[k],i/count))
+                       for i in range(count))
+    if not closed:
+        samples.append((points[-1],ribs[-1]))
+    for (x,y),normal in samples:
         ring=[]
-        height=.014 if obj.name=='Jersey' else .009
+        height=.014 if obj.name in {'Jersey','Varsity'} else .009
         for r,lift in [(-1,-.013),(-1,height),(1,height),(1,-.013)]:
             dx=x+r*width*normal.x
             dy=y+r*width*normal.y
@@ -508,7 +520,8 @@ def embroidery(obj,path,width,bone,color,back=False):
             obj.pins[vertex]=list(zip(tri,coeff))
             ring.append(vertex)
         ribbon.append(ring)
-    obj.join(ribbon,color,facets=True)
+    if closed:ribbon.append(ribbon[0])
+    obj.join(ribbon,color,close=not closed,facets=True)
 
 
 def fit_stitches(part,key):
@@ -636,23 +649,31 @@ brush.tube([(0,1.514,-.221),(-.244,1.328,-.483),(-.635,1.121,-.511),(-.987,1.101
      lambda j:['Tail','Tail',{'Tail':.75,'Curl':.25},{'Tail':.52,'Curl':.48},'Curl',{'Curl':.64,'Tip':.36},{'Curl':.24,'Tip':.76}][j] if j<=6 else 'Tip',9)
 brush.finish()
 
+sys.path.insert(0,str(Path(__file__).parent))
+from pockets import pocket_panels, pocket_keys, tuck_paws
+
 ch='Chest'
 body=Part('Body')
 arms=Part('Forearms')
-body.loft([(1.522,.352,.267),(1.89,.398,.268),(2.28,.492,.327),(2.472,.421,.281),(2.561,.274,.25),(2.9,.271,.236)],'Cocoa',ch,n=12)
-body.loft([(1.676,.338,.252),(2.179,.408,.282),(2.506,.191,.266)],'Sand',ch)
+thumbs={}
+from physique import sculpt_body, sculpt_arms, fit_garment, fit_builds, grip_paws
+sculpt_body(body)
 for s,k in sides:
-    arms.loft([(1.312,.122,.103),(1.564,.142,.137),(1.912,.173,.166),(2.16,.183,.182),(2.401,.176,.143)],'Cocoa',lambda j:['Paw'+k,'Sleeve'+k,{'Sleeve'+k:.1,'Elbow'+k:.9},'Arm'+k,'Arm'+k][j],.556*s,8)
+    sculpt_arms(arms,s,k)
     body.gem((.556*s,1.391,.074),(.168,.187,.134),'Espresso','Paw'+k)
     for i in range(3):
         body.gem((.556*s+(i-1)*.085,1.279,.127),(.058,.096,.073),'Coal','Paw'+k,7)
+    start=len(body.points)
     body.gem((.43*s,1.407,.142),(.073,.092,.071),'Espresso','Paw'+k)
-body.finish()
+    thumbs[k]=range(start,len(body.points))
+tuck_paws(body,thumbs)
+grip_paws(body,thumbs,sc.objects['Body'])
 arms.finish().hide_set(True)
 
 
 def tailor(part):
     """Anchor a light elastic hem at the hips and lift the side seams with the arms."""
+    lift=pocket_panels(part)
     for i,(x,d,y) in enumerate(part.points):
         if part.weights[i]!={'Chest':1.}:continue
         waist=.72*max(0,min(1,(2.11-y)/.59))
@@ -677,6 +698,7 @@ def tailor(part):
             p.co.x+=s*.048*underarm*side
             p.co.y+=.038*underarm*max(0,1-abs(y-2.014)/.235)*(-1 if d>0 else 1)
         fit_stitches(part,key)
+    pocket_keys(obj,lift)
     gather=obj.shape_key_add(name='Gather',from_mix=False)
     for i,p in enumerate(gather.data):
         if 'Pelvis' not in part.weights[i]:continue
@@ -687,6 +709,7 @@ def tailor(part):
         p.co.x*=1+.058*bottom
         p.co.y-=front*max(0,1-abs(1.856-y)/.21)*.068
     fit_stitches(part,gather)
+    fit_garment(part,obj,fit_stitches)
     return obj
 
 
@@ -767,20 +790,34 @@ for s,k in sides:
     # folded lapel with a contrasting inner face
     jacket.patch([(.146,2.381,.41),(.322,2.622,.336),(.526,2.674,.142),(.412,2.431,.323)],'Fold',ch,s)
     jacket.patch([(.155,2.371,.428),(.37,2.516,.394),(.526,2.674,.163),(.302,2.428,.41)],'Sun',ch,s)
-    jacket.tube(sidepoints([(.303,1.72,.397),(.421,1.863,.352),(.478,1.942,.304)],s),.036,'Night',ch,4,.67)
-    jacket.tube(sidepoints([(.274,1.717,.412),(.408,1.902,.374)],s),.011,'Sun',ch,4)
 chevron(jacket,-.302,2.279,.094,ch,'Light')
 jacket.tube([(.244,2.308,.421),(.387,2.339,.385)],.024,'Night',ch,4)
 jacket.tube([(-.162,2.349,-.392),(0,2.392,-.413),(.125,2.366,-.393)],.021,'Tape',ch,5)
 tailor(jacket)
 
 tee=Part('Shirt')
-tee.loft([(1.521,.482,.398),(1.65,.534,.396),(1.995,.52,.409),(2.321,.589,.393),(2.491,.461,.328),(2.547,.299,.281)],lambda j,i:'Cuff' if j==0 else 'Shell',ch,n=12)
+# Cut the racing stripes into the side panel so the stripe, its piping
+# and the jersey knit always move as one through the Gather shape key.
+panels=[]
+for y,w,d,angle in [(1.521,.482,.398,.63),(1.65,.534,.396,.7),
+                    (1.775,.524,.402,.88),(1.937,.52,.409,1.095),
+                    (2.321,.589,.393,1.18),(2.491,.461,.328,1.18),(2.547,.299,.281,1.18)]:
+    half=[.481,angle,angle+.101,angle+.154,pi/2,2*pi/3,5*pi/6]
+    angles=[0,*half,pi,*[-a for a in reversed(half)]]
+    panels.append([tee.vert((w*sin(a),y,d*cos(a)),ch) for a in angles])
+
+
+def tee_fabric(j,i):
+    side=min(i,15-i)
+    if j==0:return 'Cuff'
+    if j<=2 and side in (2,3):return 'Sun' if side==2 else 'Tape'
+    return 'Shell'
+
+
+tee.join(panels,tee_fabric,facets=True)
 tee.loft([(2.453,.368,.325),(2.562,.339,.312)],'Cuff',ch)
 chevron(tee,0,2.175,.241,ch,'Tape')
 for s,k in sides:
-    embroidery(tee,[(s*.35,1.625),(s*.414,1.757),(s*.471,1.936)],.017,ch,'Sun')
-    embroidery(tee,[(s*.403,1.626),(s*.45,1.752),(s*.493,1.913)],.008,ch,'Tape')
     tee.loft([(2.012,.233,.251),(2.109,.256,.269),(2.37,.237,.235),(2.504,.166,.178,0,-.049*s)],
         lambda j,i:'Night' if not j else 'Shell',
         lambda j:['Arm'+k,'Arm'+k,{'Arm'+k:.89,'Chest':.11},{'Arm'+k:.48,'Chest':.52}][j],.556*s,n=9)
@@ -794,12 +831,9 @@ sleeve.finish()
 hood=Part('Hood')
 hood.loft([(1.502,.497,.373),(1.624,.537,.395),(1.696,.593,.427),(2.111,.584,.439),(2.417,.596,.399),(2.523,.397,.339)],lambda j,i:'Fold' if j==0 else 'Shell',ch,n=12)
 hood.loft([(2.054,.221,.106,-.353),(2.277,.475,.192,-.387),(2.514,.527,.24,-.323),(2.626,.445,.182,-.341)],'Fold',ch,n=9)
-hood.loft([(1.637,.416,.078,.327),(1.764,.384,.091,.349),(1.912,.252,.069,.389)],'Fold',ch,n=8)
 for s,k in sides:
     hood.tube(sidepoints([(.09,2.501,.336),(.421,2.54,.134),(.457,2.532,-.244),(0,2.542,-.463)],s),.109,'Shell',ch)
     cable(hood,k,s,(.134*s,2.50,.414),(.182*s,2.134,.476),False)
-    hood.tube(sidepoints([(.05,1.662,.422),(.262,1.702,.371),(.391,1.829,.294)],s),.024,'Fold',ch,5)
-    embroidery(hood,[(s*.242,1.779),(s*.289,1.86),(s*.359,1.975)],.022,ch,'Sun')
 chevron(hood,.008,2.246,.106,ch,'Tape')
 tailor(hood)
 
@@ -850,6 +884,7 @@ def cargo_pocket(part,s,k):
 pants=Part('Cargos')
 pants.loft([(1.213,.307,.251),(1.419,.505,.336),(1.616,.468,.321),(1.727,.433,.273)],'Twill','Pelvis',n=12)
 pockets=Part('Pockets')
+from footwear import ankle, make_shoe, make_paw
 shoes=Part('Runners')
 feet=Part('Paws')
 for s,k in sides:
@@ -857,55 +892,27 @@ for s,k in sides:
     thigh='Thigh'+k
     shin='Shin'+k
     foot='Foot'+k
-    feet.loft([(0,.192,.25,.082),(.057,.234,.296,.107),(.156,.228,.282,.117),(.266,.171,.19,.021),(.39,.119,.13)],'Espresso',foot,x,8)
-    for i in [-1,0,1]:
-        feet.gem((x+.139*i,.094,.341-.043*abs(i)),(.093,.093,.119),'Cocoa',foot,7)
+    make_paw(feet,s,k)
     knee='Knee'+k
-    weights=[shin,shin,shin,shin,shin,{shin:.9,knee:.1},
+    weights=[foot,ankle(k,.06),ankle(k,.21),ankle(k,.41),ankle(k,.77),{shin:.9,knee:.1},
              {shin:.38,knee:.62},knee,{thigh:.54,knee:.46},thigh,
              {thigh:.91,'Pelvis':.09},{thigh:.58,'Pelvis':.42}]
-    pants.loft([(.182,.111,.108),(.428,.119,.122),(.512,.126,.133),(.551,.143,.149),(.655,.177,.169),(.713,.23,.234),(.793,.266,.248),(.93,.277,.275),(1.072,.303,.291),(1.272,.311,.313),(1.482,.307,.325),(1.632,.182,.194)],
+    pants.loft([(.281,.107,.108),(.423,.113,.113),(.512,.13,.125),(.565,.146,.143),(.655,.172,.165),(.713,.23,.234),(.793,.266,.248),(.93,.277,.275),(1.072,.303,.291),(1.272,.311,.313),(1.482,.307,.325),(1.632,.182,.194)],
           lambda j,i:'Contrast' if j==6 and i==(1 if s>0 else 7) else ['Shin','Tape','Contrast','Cuff','Cuff','Night','Twill','Twill','Twill','Twill','Twill'][j],
           lambda j:weights[j],x,n=9)
     cargo_pocket(pockets,s,k)
-    # Custom last, broad toe box and segmented wraparound sole.
-    profile=[(0,.622),(.212,.597),(.321,.447),(.313,.147),(.266,-.12),(.262,-.304),(.177,-.401),(0,-.418),(-.177,-.401),(-.262,-.304),(-.266,-.12),(-.313,.147),(-.321,.447),(-.212,.597)]
-    sections=[]
-    for y,scale,shift in [(0,.948,0),(.061,1,0),(.137,.984,0),(.183,.961,-.01),(.261,.908,-.012),(.361,.842,-.051),(.479,.783,-.082)]:
-        row=[]
-        for i,(dx,dz) in enumerate(profile):
-            stride=.68 if y>.45 and dz>0 else .859 if y>.32 and dz>0 else scale
-            tilt=max(0,dz-.11)*(.18 if y>.3 else .069 if y>.15 else 0)
-            row.append(shoes.vert((x+dx*scale,y-tilt,dz*stride+shift),foot))
-        sections.append(row)
-    def sneaker(j,i):
-        if j==0: return 'Contrast'
-        if j==1: return 'Sole'
-        if j==2: return 'Welt' if i in [3,4,9,10] else 'Sole'
-        if i in [0,1,12,13]: return 'Sole' if j==3 else 'Mesh'
-        if i in [3,10]: return 'Shoe'
-        return 'Night' if j==4 else 'Carbon'
-    shoes.join(sections,sneaker,facets=True)
-    shoes.loft([(.329,.159,.074,.209),(.553,.149,.112,.131),(.605,.129,.077,.112)],'Shoe',foot,x,7)
-    shoes.loft([(.374,.086,.046,-.332),(.537,.063,.029,-.355)],'Shoe',foot,x,6)
-    for i in range(3):
-        y=.458-i*.058
-        z=.257+i*.091
-        shoes.tube([(x-.195,y-.06,z-.044),(x-.127,y,z),(x+.109,y+.008,z),(x+.19,y-.049,z-.023)],.029,'Laces',foot,n=5)
-    for flank in [-1,1]:
-        shoes.tube([(x+flank*.279,.209,.277),(x+flank*.284,.256,.17),(x+flank*.26,.298,.117)],.019,'Welt',foot,5)
-        shoes.tube([(x+flank*.267,.137,-.127),(x+flank*.293,.095,.044),(x+flank*.275,.069,.156)],.024,'Contrast',foot,5)
-        shoes.tube([(x+flank*.218,.373,-.223),(x+flank*.207,.421,-.135),(x+flank*.227,.409,-.034)],.02,'Shoe',foot,5)
-    shoes.tube([(x+s*.278,.143,.153),(x+s*.293,.304,.101),(x+s*.223,.41,-.059)],.036,'Shoe',foot,4)
+    make_shoe(shoes,s,k)
 pants.finish()
 pockets.finish()
 shoes.finish()
 feet.finish()
 
 # Build the modular collection against the same bind pose as the originals.
-sys.path.insert(0,str(Path(__file__).parent))
 from wardrobe import make_collection
 wardrobe=make_collection(Part,tailor,embroidery,chevron,elbow_weights)
+from headwear import make_headwear
+wardrobe.extend(make_headwear(Part))
+fit_builds(sc.objects)
 
 # Reusable actions. Author in local space relative to the neutral rig.
 # The runtime blends their secondary motion with its planted foot solver.

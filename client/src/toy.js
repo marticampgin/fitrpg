@@ -1,7 +1,9 @@
 import { durations, sampleMotion } from './pal-motion.js'
 import { streetRig } from './riff.js'
+import { bodyChannels } from './physique.js'
 import { skaterLeg, skaterArm } from './stance.js'
 import { isSkater, hasStreetRig } from './closet.js'
+import { colorOf, designOf } from './palette.js'
 import { plume } from './animals.js'
 import { fabrics, outerwear, beanie } from './sportswear.js'
 import { racer } from './racer.js'
@@ -43,15 +45,14 @@ const classicFit = {
   bucket: 'flip',
 }
 export function makeToy(canvas, look, shared) {
-  const { kind = 'panda' } = look
+  const kind = hasStreetRig(look.kind) ? look.kind : 'raccoon'
   const modern = hasStreetRig(kind) && !!look.asset
-  const gear = modern ? look.gear : (look.gear || []).map((id) => classicFit[id] || id)
+  const gear = (look.gear || []).map((id) => (modern ? designOf(id) : classicFit[designOf(id)] || id))
+  const swatch = (base) => colorOf(look.gear?.find((id) => designOf(id) === base))
   const has = (id) => gear.includes(id)
   const racerMode = isSkater(kind)
-  const muscle = (form) => (look.body?.form === form ? look.body.amount : 0)
-  const power = muscle('power'),
-    lean = muscle('slim'),
-    agile = muscle('agile')
+  const initialBuild = bodyChannels(look.body)
+  let { power, lean, agile, endurance } = initialBuild
   const street = racerMode || ['bones', 'frog', 'shark'].includes(kind),
     bones = kind === 'bones',
     ride = has('deck')
@@ -169,18 +170,20 @@ export function makeToy(canvas, look, shared) {
             ? 0.836
             : 0.916,
   )
-  if (modern) {
+  function frameBuild() {
     // Reserve room once for the highest point of a jump, including tall
     // ears and the elevated deck. Keep the same size throughout the move.
     const fit = ride ? 0.794 : 0.857 - 0.022 * power
     const headroom = has('halo') ? (ride ? 0.748 : 0.765) : has('wings') ? 0.797 : 1
     root.scale.setScalar(Math.min(headroom, fit - (kind === 'cat' ? 0.027 : 0)))
-  } else if (racerMode) {
+  }
+  if (modern) frameBuild()
+  else if (racerMode) {
     root.scale.x *= 0.864
     root.scale.z *= 0.864
   }
   const pivot = group(root)
-  const rig = modern ? streetRig(pivot, look, power, lean) : null
+  const rig = modern ? streetRig(pivot, look, initialBuild) : null
   const hips = group(pivot, 0, 0.99)
   const torso = group(hips)
   torso.name = 'torso'
@@ -244,14 +247,18 @@ export function makeToy(canvas, look, shared) {
     }
   }
   // Keep head and shoe dimensions independent of jacket / upper body size.
-  torso.scale.x *= 1 + 0.24 * power - 0.144 * lean
-  torso.scale.z *= 1 + 0.134 * power - 0.089 * lean
-  head.scale.set(
-    (racerMode ? 0.505 : 1) / torso.scale.x,
-    (racerMode ? 0.413 : 1) / torso.scale.y,
-    (racerMode ? 0.418 : 1) / torso.scale.z,
-  )
-  if (rig) head.scale.set(0.617 / torso.scale.x, 0.595 / torso.scale.y, 0.572 / torso.scale.z)
+  function sizeTorso() {
+    torso.scale.x = (racerMode ? 0.732 : 1) * (1 + 0.24 * power - 0.144 * lean)
+    torso.scale.z = (racerMode ? 0.65 : 1) * (1 + 0.134 * power - 0.089 * lean)
+    if (rig) head.scale.set(0.617 / torso.scale.x, 0.595 / torso.scale.y, 0.572 / torso.scale.z)
+    else
+      head.scale.set(
+        (racerMode ? 0.505 : 1) / torso.scale.x,
+        (racerMode ? 0.413 : 1) / torso.scale.y,
+        (racerMode ? 0.418 : 1) / torso.scale.z,
+      )
+  }
+  sizeTorso()
   const { jacket, pants, kicks } = fabrics(gear)
   const shirt = has('lime')
     ? '#078d61'
@@ -283,13 +290,15 @@ export function makeToy(canvas, look, shared) {
     hoop,
     head,
     torso,
+    deckColor: swatch('deck'),
     gear: rig ? gear.filter((id) => id === 'deck') : gear,
     root: pivot,
     kind,
     jacket,
     kicks,
   })
-  if (has('knit'))
+  const fittedHats = rig && rig.model.getObjectByName('Knit')
+  if (!fittedHats && has('knit'))
     beanie({
       hat: group(head, 0, kind === 'frog' ? 0.83 : 0.62, kind === 'frog' ? -0.2 : 0),
       shell: kit.shell,
@@ -507,8 +516,10 @@ export function makeToy(canvas, look, shared) {
         if (pants.pocket) ball(leg, s * 0.27, -0.064, 0.099, 0.107, 0.116, 0.122, pants.pocket)
       }
     }
-    arm.scale.x *= 1 + power * 0.22 - lean * 0.088
-    arm.scale.z *= 1 + power * 0.182 - lean * 0.09
+    if (!rig) {
+      arm.scale.x *= 1 + power * 0.22 - lean * 0.088
+      arm.scale.z *= 1 + power * 0.182 - lean * 0.09
+    }
     const shoe = racerMode ? group(pivot) : group(leg, 0, -0.364, 0.086)
     const solve = racerMode
       ? skaterLeg({
@@ -561,7 +572,7 @@ export function makeToy(canvas, look, shared) {
     limbs.push({ s, ear, eye, happy, arm, leg, shoe, solve, armRig })
   }
 
-  if (has('band')) {
+  if (!fittedHats && has('band')) {
     for (let i = 0; i < 3; i++) {
       const ring = hoop(
         head,
@@ -577,12 +588,12 @@ export function makeToy(canvas, look, shared) {
   }
 
   const hat = group(head, 0, kind === 'frog' ? 0.88 : 0.62, kind === 'frog' ? -0.25 : 0)
-  if (has('cap')) {
+  if (!fittedHats && has('cap')) {
     ball(hat, 0, 0.062, 0, 1.046, 0.525, 0.861, '#253a9a')
     ball(hat, 0, 0.57, 0, 0.11, 0.08, 0.105, gold)
     ball(hat, 0, -0.045, 0.72, 0.87, 0.07, 0.61, '#345ee0')
     ball(hat, 0, 0.207, 0.825, 0.13, 0.116, 0.039, milk)
-  } else if (has('west')) {
+  } else if (!fittedHats && has('west')) {
     const brim = ball(hat, 0, -0.052, 0, 1.49, 0.082, 1.129, '#aa5631')
     brim.geometry = sphere.clone()
     const p = brim.geometry.attributes.position
@@ -591,7 +602,7 @@ export function makeToy(canvas, look, shared) {
     ball(hat, 0, 0.19, 0, 0.938, 0.5, 0.801, '#bc6d34')
     ball(hat, 0, 0.096, 0, 0.968, 0.235, 0.844, cocoa)
     ball(hat, 0, 0.119, 0.844, 0.104, 0.104, 0.036, gold)
-  } else if (has('flower')) {
+  } else if (!fittedHats && has('flower')) {
     for (let i = -2; i <= 2; i++) {
       const floral = group(hat, 0.956 * sin(i * 0.46), 0.065 + 0.055 * cos(i), 0.786 * cos(i * 0.46))
       floral.rotation.y = i * 0.46
@@ -609,7 +620,8 @@ export function makeToy(canvas, look, shared) {
       ball(floral, 0, 0, 0.056, 0.105, 0.1, 0.082, gold)
     }
   }
-  const halo = hoop(head, 0, 1.19, 0, 0.64, 0.04, '#ffd353')
+  const halo = hoop(head, 0, 1.19, 0, 0.64, 0.04, swatch('halo')?.primary || '#ffd353')
+  halo.name = 'Halo'
   halo.visible = has('halo')
   halo.userData.animated = true
   if (!rig && has('phones')) {
@@ -629,7 +641,7 @@ export function makeToy(canvas, look, shared) {
       '#4836ac',
     )
   }
-  if (has('shades')) {
+  if (!fittedHats && has('shades')) {
     const frame = group(
       head,
       0,
@@ -720,15 +732,44 @@ export function makeToy(canvas, look, shared) {
     cocoa,
   )
   const weights = []
+  // Flat-sided rubber plates, steel hub, recessed ends. The grip runs
+  // between the fingers and thumb and turns around the forearm axis.
+  const plate = rig ? new T.CylinderGeometry(1, 1, 1, 8).rotateZ(Math.PI / 2) : null
   for (const { arm, armRig } of limbs) {
     const bar = armRig ? group(armRig.wrist, 0, 0, 0.056) : group(arm, 0, -0.57, 0.156)
-    ball(bar, 0, 0, 0, 0.356, 0.049, 0.049, '#343174')
-    for (let s of [-1, 1]) ball(bar, s * 0.253, 0, 0, 0.096, 0.16, 0.154, '#6a56d7')
+    if (rig) {
+      bar.name = 'dumbbell'
+      bar.position.set(0, -0.154, 0.155)
+      shape(bar, plate, 0, 0, 0, 0.629, 0.049, 0.049, '#b8acb1')
+      for (const s of [-1, 1]) {
+        shape(bar, plate, s * 0.267, 0, 0, 0.108, 0.155, 0.155, '#29263b')
+        shape(bar, plate, s * 0.314, 0, 0, 0.035, 0.142, 0.142, '#f28a36')
+        shape(bar, plate, s * 0.334, 0, 0, 0.023, 0.103, 0.103, '#493e54')
+        shape(bar, plate, s * 0.35, 0, 0, 0.019, 0.049, 0.049, '#d7c6bb')
+      }
+    } else {
+      ball(bar, 0, 0, 0, 0.356, 0.049, 0.049, '#343174')
+      for (let s of [-1, 1]) ball(bar, s * 0.253, 0, 0, 0.096, 0.16, 0.154, '#6a56d7')
+    }
     weights.push(bar)
   }
 
   if (racerMode && look.finish === 'pixel' && !rig) batchPaintedParts(root)
 
+  function setBody(body) {
+    const next = bodyChannels(body)
+    if (
+      power === next.power &&
+      lean === next.lean &&
+      agile === next.agile &&
+      endurance === next.endurance
+    )
+      return
+    ;({ power, lean, agile, endurance } = next)
+    frameBuild()
+    sizeTorso()
+    rig.setBuild(next)
+  }
   function pose(
     t,
     mode = 'idle',
@@ -891,8 +932,8 @@ export function makeToy(canvas, look, shared) {
       leg.rotation.x = s * swing * 0.98 - nap * 1.18 + (ride ? 0 : rise * s * 0.73)
       leg.position.y = (racerMode ? -0.154 : -0.386) + push * 0.098
       if (solve) {
-        armRig.solve({ motion, stand, breath, rise, snackPoint, snackSize })
-        solve({ hips, stand, ride, deck: kit.deck, air, motion, agile })
+        armRig.solve({ hips, motion, stand, breath, rise, snackPoint, snackSize })
+        solve({ hips, stand, ride, deck: kit.deck, air, motion, agile, endurance })
       } else {
         shoe.rotation.x = 0.1 * s * swing
         shoe.rotation.y = s * (ride ? 0.46 : 0.23)
@@ -920,7 +961,9 @@ export function makeToy(canvas, look, shared) {
     }
     for (const bar of weights) {
       bar.visible = flex > 0.001
-      bar.scale.setScalar(flex * (racerMode ? 1.19 : 1))
+      bar.scale.setScalar(
+        rig ? T.MathUtils.smoothstep(flex, 0.61, 0.93) : flex * (racerMode ? 1.19 : 1),
+      )
     }
     ground.position.y = ride ? -0.04 : 0.04
     ground.scale.x = 3.45 - air
@@ -955,5 +998,13 @@ export function makeToy(canvas, look, shared) {
     ink?.dispose()
     if (!shared) renderer.dispose()
   }
-  return { pose, dispose, scene, camera, renderer }
+  return {
+    pose,
+    dispose,
+    scene,
+    camera,
+    renderer,
+    setBody: rig ? setBody : undefined,
+    recolor: rig?.recolor,
+  }
 }

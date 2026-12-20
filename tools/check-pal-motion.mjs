@@ -2,6 +2,7 @@
 // as the app without a second animation loop or a dependency on demo data.
 import { chromium, webkit } from 'playwright'
 import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
 
 const browser = process.argv.includes('--webkit')
   ? await webkit.launch()
@@ -19,9 +20,10 @@ try {
   )
   await p.goto(base + '/motion-probe.html')
   const result = await p.evaluate(
-    async ({ street, cat, wardrobe }) => {
+    async ({ street, cat, wardrobe, pieces }) => {
       const { makeToy } = await import('/src/toy.js')
-      const { starter, streetLook, trainingKits, featuredLooks, mix } = await import('/src/closet.js')
+      const { starter, streetLook, trainingKits, featuredLooks, mix, designs, buildFor } =
+        await import('/src/closet.js')
       const asset = street ? await (await import('/src/riff.js')).loadRiff() : null
       const { durations } = await import('/src/pal-motion.js')
       const { pixelGrid } = await import('/src/ink.js')
@@ -32,58 +34,94 @@ try {
         covered = new Uint8Array(N * N),
         queue = new Int32Array(N * N)
       const stats = { frames: 0, edge: [], detached: [], errors: [], small: [] }
-      // Stick to outfits with one continuous silhouette. Floating cosmetics
-      // such as the halo are intentionally excluded.
+      // Capture the exact readback that triggered the check. A later render
+      // of the same pose may miss a transient GPU or attachment issue.
+      const evidence = {}
+      function record(issue, id) {
+        stats[issue].push(id)
+        if (evidence[issue]) return
+        const shot = document.createElement('canvas')
+        shot.width = shot.height = N
+        const ctx = shot.getContext('2d')
+        const frame = ctx.createImageData(N, N)
+        for (let y = 0; y < N; y++) {
+          const row = (N - 1 - y) * N * 4
+          frame.data.set(pixels.subarray(row, row + N * 4), y * N * 4)
+        }
+        ctx.putImageData(frame, 0, 0)
+        evidence[issue] = shot.toDataURL().split(',')[1]
+      }
+      // Use the shop's design list so the scan grows with the wardrobe.
       const [court, trail, campus] = featuredLooks.map(([, ids]) => ids)
-      for (const [form, gear, kind = cat ? 'cat' : 'raccoon'] of wardrobe
-        ? [
-            ['balanced', court],
-            ['balanced', trail],
-            ['balanced', campus],
-            ['agile', mix(court, ['deck', 'pack', 'bucket', 'readers', 'wide'])],
-            ['slim', mix(campus, ['hikers', 'shorts', 'bands', 'pack', 'peak'])],
-            ['power', mix(trail, ['phones', 'readers', 'bands', 'courts', 'wide'])],
-            ['power', mix(streetLook, ['pack', 'shorts', 'bands', 'hikers', 'readers'])],
-            ['slim', mix(court, ['hood', 'bucket', 'pack', 'alpine'])],
-            ['agile', mix(campus, ['wings', 'courts', 'bands', 'cobalt'])],
-            ['balanced', mix(trail, ['turq', 'shades', 'shorts', 'bands'])],
-          ]
-        : street
+      const cuts = designs.filter((g) => g.section === 1 || g.section === 2)
+      const profiles = [
+        [0, 0, 0],
+        [365, 0, 0],
+        [3, 365, 7],
+        [30, 15, 365],
+        [180, 120, 90],
+      ]
+      const cases = pieces
+        ? cuts.map(({ id }, i) => [
+            profiles[(i + (cat ? 2 : 0)) % profiles.length],
+            mix([streetLook, trail, court, campus][i % 4], [id]),
+          ])
+        : wardrobe
           ? [
-              ['balanced', streetLook],
-              ['slim', ['loft', 'hood', 'peak', 'runner', 'loose', 'alpine']],
-              ['power', [...streetLook, 'wings', 'shades', 'phones']],
-              ['agile', [...starter, 'wings']],
-              ['balanced', ['city', 'turq', 'denim', 'sneaks', 'phones', 'orchid']],
+              ['balanced', court],
+              ['balanced', trail],
+              ['balanced', campus],
+              ['agile', mix(court, ['deck', 'pack', 'bucket', 'readers', 'wide'])],
+              ['slim', mix(campus, ['hikers', 'shorts', 'bands', 'pack', 'peak'])],
+              ['power', mix(trail, ['phones', 'readers', 'bands', 'courts', 'wide'])],
+              ['power', mix(streetLook, ['pack', 'shorts', 'bands', 'hikers', 'readers'])],
+              ['slim', mix(court, ['hood', 'bucket', 'pack', 'alpine'])],
+              ['agile', mix(campus, ['wings', 'courts', 'bands', 'cobalt'])],
+              ['balanced', mix(trail, ['turq', 'shades', 'shorts', 'bands'])],
             ]
-          : [
-              ['balanced', starter],
-              ['slim', []],
-              ['power', [...starter, 'wings', 'shades', 'phones']],
-              ['agile', ['deck', 'west', 'wings', 'track', 'sneaks']],
-              ['power', [...trainingKits[0][1], 'wings'], 'tiger'],
-              ['slim', trainingKits[1][1], 'wolf'],
-              ['agile', trainingKits[2][1], 'cat'],
-              ['balanced', mix(starter, ['knit', 'cargo', 'gum', 'hood', 'phones', 'wings']), 'wolf'],
-              ['slim', mix(starter, ['denim', 'gum', 'hood']), 'cat'],
-            ]) {
+          : street
+            ? [
+                ['balanced', streetLook],
+                ['slim', ['loft', 'hood', 'peak', 'runner', 'loose', 'alpine']],
+                ['power', [...streetLook, 'wings', 'shades', 'phones']],
+                ['agile', [...starter, 'wings']],
+                ['balanced', ['city', 'turq', 'denim', 'sneaks', 'phones', 'orchid']],
+              ]
+            : [
+                ['balanced', starter],
+                ['slim', []],
+                ['power', [...starter, 'wings', 'shades', 'phones']],
+                ['agile', ['deck', 'west', 'wings', 'track', 'sneaks']],
+                ['power', [...trainingKits[0][1], 'wings'], 'cat'],
+                ['slim', trainingKits[1][1], 'raccoon'],
+                ['agile', trainingKits[2][1], 'cat'],
+                [
+                  'balanced',
+                  mix(starter, ['knit', 'cargo', 'gum', 'hood', 'phones', 'wings']),
+                  'raccoon',
+                ],
+                ['slim', mix(starter, ['denim', 'gum', 'hood']), 'cat'],
+              ]
+      const samples = pieces ? 20 : 90
+      for (const [form, gear, kind = cat ? 'cat' : 'raccoon'] of cases) {
         const m = makeToy(c, {
           kind,
           asset,
           finish: street ? 'lowpoly' : 'pixel',
-          body: { form, amount: 1 },
+          body: Array.isArray(form) ? buildFor('auto', form) : { form, amount: 1 },
           gear,
         })
+        const halo = gear.includes('halo') ? m.scene.getObjectByName('Halo') : null
         const gl = c.getContext('webgl2')
         for (const [mode, d] of Object.entries(durations)) {
           if (!street && ['Nod', 'Scout', 'Sidebeat', 'nuzzle'].includes(mode)) continue
-          for (let i = 0; i < 90; i++) {
-            const sec = (d * i) / 90
-            const yaw = 0.166 + (Math.PI * 2 * (i % 23)) / 23
+          for (let i = 0; i < samples; i++) {
+            const sec = (d * i) / samples
+            const yaw = 0.166 + (Math.PI * 2 * (i % 23)) / (pieces ? samples : 23)
             m.pose(1.59 + sec, mode, sec, yaw, d)
             gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
             const id = [kind, form, gear.join('+'), mode, +sec.toFixed(3), +yaw.toFixed(2)]
-            if (gl.getError() !== 0) stats.errors.push(id)
+            if (gl.getError() !== 0) record('errors', id)
             let edge = 0,
               total = 0
             for (let q = 0; q < covered.length; q++) {
@@ -93,8 +131,8 @@ try {
                 if (q < N || q >= N * (N - 1) || q % N === 0 || q % N === N - 1) edge++
               }
             }
-            if (edge) stats.edge.push(id)
-            if (total < 4500) stats.small.push(id)
+            if (edge) record('edge', id)
+            if (total < 4500) record('small', id)
             // Ignore the translucent shadow. Flood-fill eight neighbours so
             // even diagonal single-pixel connections count as touching.
             const sizes = []
@@ -116,25 +154,53 @@ try {
                 if (size > 9) sizes.push([size, q % N, Math.floor(q / N)])
               }
             sizes.sort((a, b) => b[0] - a[0])
-            if (sizes.length > 1) stats.detached.push([...id, sizes.slice(1)])
+            // Only the halo is allowed to hover above the head. All other
+            // accessories must stay connected, including during a spin.
+            if (sizes.length > 1) {
+              // Check the actual projected torus, even when the head is low
+              // in a resting pose. A generic height cutoff could hide other gaps.
+              const stray = sizes.slice(1)
+              if (halo?.visible) {
+                const pos = halo.geometry.attributes.position
+                const v = halo.position.clone()
+                for (let k = 0; k < pos.count; k++) {
+                  v.fromBufferAttribute(pos, k).applyMatrix4(halo.matrixWorld).project(m.camera)
+                  const i = stray.findIndex(
+                    ([, x, y]) => Math.hypot(((v.x + 1) * N) / 2 - x, ((v.y + 1) * N) / 2 - y) < 8,
+                  )
+                  if (i >= 0) {
+                    stray.splice(i, 1)
+                    break
+                  }
+                }
+              }
+              if (stray.length) record('detached', [...id, stray])
+            }
             stats.frames++
           }
         }
         m.dispose()
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
       }
-      return stats
+      return { ...stats, evidence }
     },
     {
-      street: ['--street', '--cat', '--wardrobe'].some((arg) => process.argv.includes(arg)),
+      street: ['--street', '--cat', '--wardrobe', '--pieces'].some((arg) => process.argv.includes(arg)),
+      pieces: process.argv.includes('--pieces'),
       wardrobe: process.argv.includes('--wardrobe'),
       cat: process.argv.includes('--cat'),
     },
   )
-  const { frames, ...issues } = result
+  const { frames, evidence, ...issues } = result
   console.log('Scanned', frames, 'frames')
-  for (const [name, failures] of Object.entries(issues))
-    if (failures.length) console.log(name, failures.length, JSON.stringify(failures.slice(0, 3)))
+  for (const [name, failures] of Object.entries(issues)) {
+    if (!failures.length) continue
+    const [kind, , , mode] = failures[0]
+    const file = `test-results/pal-motion/${browser.browserType().name()}-${kind}-${mode}-${name}.png`
+    await mkdir('test-results/pal-motion', { recursive: true })
+    await writeFile(file, Buffer.from(evidence[name], 'base64'))
+    console.log(name, failures.length, JSON.stringify(failures.slice(0, 3)), file)
+  }
   assert.deepEqual(errors, [])
   for (const [name, failures] of Object.entries(issues))
     assert.equal(failures.length, 0, name + ' ' + JSON.stringify(failures.slice(0, 6)))

@@ -10,7 +10,7 @@ A player should be able to recognize their pal, see how the week is going and re
 
 Panel 02 is the current art reference. New accounts start with Riff in a forward cap, orange Apex shell, loose cargos and Summit 90 shoes against the Photo studio backdrop. The Kickflip set still includes the skateboard. Existing saved outfits and finishes retain their IDs. Riff and the tuxedo cat use the [editable Blender asset](../art/riff/README.md) with three rendering finishes. Their silhouettes differ while clothing, bone names and animation timing stay shared.
 
-Drag to rotate. Tap near the head for a nuzzle or the shoes to jump. Tap the body to cycle through reactions. In **Customize → Outfits**, choose Original, Pine, Orchid or Cobalt to recolor compatible panels on either model. Saved combinations include the chosen palette. Choose **Customize → Pal → Favorite move** to set a preferred idle or let Training reflect recent workouts.
+Drag to rotate. Tap near the head for a nuzzle or the shoes to jump. Tap the body to cycle through reactions. The wardrobe groups colors under one tile per design. Tap a palette icon or open **Customize → Colors** to change one piece. The preview, thumbnail and selected swatch reflect the choice. Only unowned colors left in the final look cost coins. Saved looks keep these choices across character changes. Choose **Customize → Pal → Favorite move** to set a preferred idle or let Training reflect recent workouts.
 
 Each discipline now also teaches a signature after three distinct dates. Strength unlocks Salute, endurance unlocks Lookout and agility unlocks Sidebeat. These moves appear in **Play & care** for both street models. The server checks earned dates when saving a favorite. A rest day never consumes progress. Removing a qualifying workout temporarily hides an unearned choice. Reaching the threshold again restores it unless the player picked something else.
 
@@ -18,9 +18,9 @@ Each discipline now also teaches a signature after three distinct dates. Strengt
 
 ![Full court, Trail mix and Campus in the game renderer](wardrobe.webp)
 
-Open **Shop → Sets** with Riff or the tuxedo cat. These three looks are free. Full court pairs a sleeveless numbered jersey with shorts, striped socks, high tops and wristbands. Trail mix combines a quilted vest and thermal sleeves with the existing cargos, a bucket hat, hiking boots and a roll-top daypack. Campus adds a snap-front letter jacket, wide cuffed jeans and round glasses to the existing Cloud kicks.
+Open **Shop → Sets** with Riff or the tuxedo cat. These three looks are free. Full court pairs a sleeveless numbered jersey with shorts, striped socks, high tops and wristbands. Trail mix combines a quilted vest and thermal sleeves with the existing cargos, a bucket hat, hiking boots and a roll-top daypack. Campus adds a snap-front letter jacket, wide cuffed jeans and round glasses to Summit 90 shoes in Cloud.
 
-Try a set, then pick individual pieces under **Outfits** and **Extras**. Wristbands fit over sleeves. The daypack shares the back slot with wings. Selecting a back accessory turns the pal around. Drag or use the turn button to inspect the other side. The jump preview keeps your current angle. Use **Save combination** to store a mix. Changing to an older pal keeps the item IDs but shows a simplified fit until you switch back.
+Try a set, then pick individual pieces under **Outfits** and **Extras**. Wristbands fit over sleeves. The daypack shares the back slot with wings. Selecting a back accessory turns the pal around. Drag or use the turn button to inspect the other side. The jump preview keeps your current angle. Use **Save combination** to store a mix. Riff and the tuxedo cat share every design. Accounts with retired characters open as Riff with their existing names, inventory, looks and settings. This fallback leaves the saved profile intact until the player saves a change.
 
 ## What informed the design
 
@@ -37,34 +37,40 @@ These comparisons use public product descriptions and support pages. They do not
 
 ## Three experiments and the critique
 
-The [early motion sketches](http://127.0.0.1:5173/lab.html?early) compare a flat arcade character, a round toy athlete and a sketchbook pet. The toy had a readable face but looked too young and its short legs limited the range of poses. The sketchbook direction suggested care, but made the connection to training less obvious. The arcade setting gave the sports gear, sneakers and movement a shared context. A skeleton was useful for testing the art direction. It remains an optional character.
+Early studies compared a flat arcade character, a round toy athlete and a sketchbook pet. The toy had short legs that limited athletic poses. The sketchbook design conveyed care, while streetwear gave the sports gear, sneakers and movement a shared context. The early roster has been retired.
 
 The earlier skater comparison held the clothing and pose constant across pixel arcade, comic ink and low-poly 3D. It established a continuous turn and common attachment points. The current character uses purpose-built facial planes, weighted garments and a separate pose for the optional board.
 
-[Open the motion studio](http://127.0.0.1:5173/lab.html) with the development server running. Compare outfits, angles or finishes, then pause and scrub a movement. Switch builds, turn on wings or zoom into the face. The studio never sends account actions. These pages are development tools and are excluded from the production build.
+[Open the motion studio](http://127.0.0.1:5173/lab.html) with the development server running. Compare outfits, angles, finishes or progress. Pick a piece, color and discipline. Pause and scrub a movement or zoom into the face, torso, legs or shoes. The studio never sends account actions. These pages are development tools and are excluded from the production build.
 
 ## How growth works
 
-The Training build follows the leading activity type in the last eight distinct training dates. Ties give a balanced build. The leading activity gradually changes proportions up to six days. Strength broadens the torso and arms, endurance slims the silhouette and agility lowers and widens the stance. These are artistic choices for a fictional character. The model makes no estimate of the athlete’s physique. Players can keep a fixed build and change it later. The same recent activity window also changes idle moves and dialogue.
+![Riff doing a curl before training, after 30 strength days and after 365](growth.webp)
 
-| Activity  | Day 1      | Day 3         | Day 5        | Day 7        | Day 10      | Day 14       |
-| --------- | ---------- | ------------- | ------------ | ------------ | ----------- | ------------ |
-| Strength  | Power pose | Victory stars | Blaze boots  | Rocket wings | Pit cargos  | Moto jacket  |
-| Endurance | Quick feet | Snow flurry   | Aqua runners | Club cap     | Pace tights | Relay zip    |
-| Agility   | Stretch    | Pink petals   | Iris kicks   | Bloom crown  | Orbit pants | Prism puffer |
+**Training** starts slim. Each distinct training date adds a credit to each discipline practiced that day. Strength develops the shoulders, chest and arms. Endurance refines the waist and stride. Agility develops the legs and changes the stance. The [build curves](../client/src/physique.js) respond fastest early on and continue changing over years. Contributions blend. The leading discipline only names the build. Rest preserves every credit. These are artistic choices for fictional companions and make no estimate of a person’s physique.
 
-In **Play & care → Growth**, choose a track and compare today with 1, 5, 10 or 14 additional training dates. The [preview](../client/src/forecast.js) combines the real workout history with hypothetical dates and runs the same personality and build rules. **Show my gear** keeps the current outfit for a closer look at body changes. A fixed build keeps its proportions. The preview does not save workouts, purchases or changes to the wardrobe.
+The last eight training dates inform personality and idle gestures. Fixed builds and favorite gestures remain available under **Customize → Pal**.
 
-**Customize → Pal** offers eleven characters. The tiger and arctic wolf still use the earlier procedural skater rig. Tops, bottoms and shoes can be swapped independently across the whole roster. **Off duty** is free. **Heavy hitter**, **Slipstream** and **Afterglow** include the pieces earned from each track. Any character can wear any set.
+| Activity | Day 1 | Day 3 | Summit 90 · Day 5 | Day 7 | Bottoms · Day 10 | Apex shell · Day 14 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Strength | Power pose | Victory stars and Salute | Blaze | Rocket wings | Stack cargos in Pit crew | Ignition |
+| Endurance | Quick feet | Snow flurry and Lookout | Aqua | Club visor | Taper jeans in Pace | Relay |
+| Agility | Stretch | Pink petals and Sidebeat | Iris | Bloom crown | Taper jeans in Orbit | Prism |
+
+Tap **Pal growth** beside the training report or open **Play & care → Growth**. Scrub [Build history](../client/src/build-history.js) from the starting silhouette to the last logged date. The model updates in place as you slide. Keep the current outfit for a fair comparison or tap **Show build** to inspect the shoulders and legs in shorts. After a new qualifying workout, Training users can compare Before workout and After workout from the reward screen.
+
+[Training preview](../client/src/forecast.js) shows up to 730 additional training dates in one discipline. **Try kit** adds earned pieces to the preview. Growth uses the training proportions even when a fixed build is worn. Neither preview saves workouts, purchases or changes to the wardrobe.
+
+**Customize → Pal** lets you choose between the raccoon and tuxedo cat. Tops, bottoms and shoes can be swapped independently. **Off duty** is free. **Heavy hitter**, **Slipstream** and **Afterglow** include the pieces earned from each track. Any character can wear any set.
 
 A mixed workout can advance multiple tracks. Repeating the same activity that day adds to training history and analysis. Each track counts the date once. Progress recalculates after edits and deletions. The shop validates the submitted price, available coins, item compatibility, unlocks and account revision on the server. A saved combination recalls gear, places and effects on the current pal. Inventory and saved combinations stay private. Friends see the resulting appearance, including build, even if individual workouts are private.
 
 ## Implementation and checks
 
-- [Character](../client/src/toy.js), [face](../client/src/racer.js), [joint placement](../client/src/stance.js) and [outfits](../client/src/sportswear.js) share a pose clock. Headwear travels with the head, wings pivot from the back and the ankle and knee targets follow the deck. Check the back view during a jump and a stretch for separation or clipping.
+- [Character](../client/src/toy.js), [expressions and garments](../client/src/riff.js), [joint placement](../client/src/stance.js) and [swatches](../client/src/palette.js) share a pose clock. Headwear travels with the head, wings pivot from the back and the ankle and knee targets follow the deck. Check the back view during a jump and a stretch for separation or clipping.
 - [Riff’s earlier pixel pose](riff.png) documents the previous skater proportions. [Rig tests](../tests/rig.test.js) check those bounds and load the shipped street GLB to verify clip timing, independent poses, dyes, expressions and hand and shoe alignment.
 - [Ink and pixel rendering](../client/src/ink.js) samples depth and color after posing. [The view](../client/src/toy-view.jsx) supports pointer and keyboard input, reduced motion and offscreen suspension. Browsers without WebGL 2 show a static species portrait. Live gear and pose previews need WebGL 2.
-- [Motion timing](../client/src/pal-motion.js) blends overlapping actions before solving limb positions. To check for visible gaps, run `node tools/check-pal-motion.mjs` while the development server is running with Playwright Chromium installed. Use `--webkit` to check WebKit. The scan covers eight moves, nine outfits and four skaters from multiple angles. It flags missing or clipped frames, WebGL errors and detached groups of ten or more opaque pixels. Check seams and occlusion by eye in the motion studio as well. A connected silhouette can still hide a crossing sleeve or a texture glitch.
+- [Motion timing](../client/src/pal-motion.js) blends overlapping actions before solving limb positions. To check for visible gaps, run `node tools/check-pal-motion.mjs --pieces` and repeat with `--cat` while the development server is running with Playwright Chromium installed. Use `--webkit` to check WebKit. Each pass checks all 29 designs across 12 actions on the selected rig at 20 angles. It flags missing or clipped frames, WebGL errors and detached groups of ten or more opaque pixels. Check seams and occlusion by eye in the motion studio as well. A connected silhouette can still hide a crossing sleeve or a texture glitch.
 - [Progress and purchase checks](../tests/pep.test.js) exercise price validation, entitlement changes, privacy, body selection and dated snacks. [Browser journeys](../tests/pep.spec.js) cover account creation, mixed activity, wardrobe combinations, live workouts, accessibility and classic mode.
 
 ## Art tools
@@ -78,4 +84,4 @@ Run `npm run dev` and use a second terminal at the project root for these comman
 ### Legacy procedural turntable
 
 - `node tools/export-pals.mjs path/to/Pepstep.glb` exports four posed models to an existing directory. The file contains their meshes, colors and transforms. The procedural motion, training rules and pixel shader stay in the app.
-- `blender --background --factory-startup --python-exit-code 1 --python tools/pal-turntable.py -- path/to` imports that GLB into Blender 5.2, organizes the four characters into collections, and writes `Pepstep.blend` and `Wardrobe.png` in the same directory. Press Space in the Blender viewport to inspect the six-second turntable. Changes in Blender do not sync back into the procedural meshes.
+- `blender --background --factory-startup --python-exit-code 1 --python tools/pal-turntable.py -- path/to` imports that GLB into Blender 5.2, organizes the four poses into collections, and writes `Pepstep.blend` and `Wardrobe.png` in the same directory. Press Space in the Blender viewport to inspect the six-second turntable. Changes in Blender do not sync back into the procedural meshes.

@@ -79,7 +79,7 @@ try {
       wardrobe: [
         'No. 07 jersey   ·   Court highs',
         'Summit vest   ·   Daypack',
-        'Letter jacket   ·   Gold frames',
+        'Letter jacket   ·   Round frames',
       ],
       mix: [
         'Wide jeans   +   Skateboard',

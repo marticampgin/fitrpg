@@ -25,7 +25,7 @@ Panel 02 informed the faceted cheek line, high angular ears, forward bill, cropp
 
 - Keep one armature, one bind space and stable node names. L and R describe the screen sides in the front bind pose. Leave the bone axes and origins intact. The arm and leg lengths and rest offsets in [stance.js](../../client/src/stance.js) and [riff.js](../../client/src/riff.js) assume this rest skeleton.
 - Riff uses Head, Smile, LidsL, LidsR, Fringe and Plume. For the tuxedo cat, hide those and show Tux, Grin, FelineLidsL, FelineLidsR and Brush. Both species use the same lid, gaze, ear and tail joints.
-- Wear Windbreaker with Sleeves or Hood with Sleeves. Shirt has short sleeves. Cargos supply the base trousers and Pockets add storage. Runners replace Paws. Peak follows Visor. Flight uses WingL and WingR parented to Chest. Headset and its optional Band follow Skull. Some legacy hats, eyewear, the halo, the board and handheld props still use the Three.js attachment points.
+- Wear Windbreaker with Sleeves or Hood with Sleeves. Shirt has short sleeves. Cargos supply the base trousers and Pockets add storage. Runners replace Paws. Peak follows Visor. Flight uses WingL and WingR parented to Chest. Headset and its optional Band follow Skull. Snap, Knit, Club, Bloom, Ranch, Sunband and Sunwear follow Skull. The halo, board and handheld props still use the Three.js attachment points.
 - The named materials Shell, Fold, Sun, Shoe, Twill and Flap are recolored per instance. The Shade vertex color layer adds soft shadow across folds without changing the saved dye. Maintain the active color layer through export. For future patterns, add UVs to the garment and a separate print material. Store a validated design identifier in the wardrobe. No generated textures or arbitrary texture URLs are accepted today.
 - In the Action Editor select Scout, Nod or Sidebeat. Actions begin at frame zero at 30 fps. The runtime samples local rotation curves on the chest, skull, ears and tail. Add new movement channels explicitly in [pal-motion.js](../../client/src/pal-motion.js) and bind the chosen joints in [riff.js](../../client/src/riff.js). Upper and lower limbs are solved after sampling so a shoe can meet a tilted deck and the paw can meet the moving brim. Root motion, scale keys and arbitrary new action tracks do not play automatically.
 - Shared geometry is immutable after load. Each visible companion has its own skin pose and materials. The asset includes inactive variant meshes. A standalone GLB viewer will show overlapping garments and both heads until the visibility selection is applied. For a substantially larger roster, split the species into separate lazy exports and keep the same bone contract.
@@ -42,7 +42,17 @@ ElbowL/R and KneeL/R support the bend loops. The solver rotates the middle loop 
 
 When adding a stripe or logo in the generator, use `embroidery` before `tailor`. This projects stitches onto the bind mesh and interpolates the skin weights and shape displacements from the supporting triangles. After hand editing the blend, inspect the trim with both arms lifted and a side bend. Adjust each affected shape key alongside the Basis.
 
-Stack, Trail and Pit cargos share the Pockets mesh. The panel and flap wrap around the outer thigh, with the snap rim and reflective tab extending into the cloth. Weight all these parts to the same Thigh joint. Check clearance under the vest at the deepest crouch and when the knee comes forward.
+The Stack cargos and their Trail olive and Pit crew colors share the Pockets mesh. The panel and flap wrap around the outer thigh, with the snap rim and reflective tab extending into the cloth. Weight all these parts to the same Thigh joint. Check clearance under the vest at the deepest crouch and when the knee comes forward.
+
+[Pocket openings](../../tools/riff/pockets.py) use folded lips over a dark lining on the Apex shell, Sun hoodie, Letter jacket and Summit vest. The thumb stays outside, while three fingertips tuck behind the surface. Keep PocketL and PocketR synchronized between Body and the worn top. On release the wrist slides out along the opening before the arm can swing. Run the fingertip ray tests in [rig.test.js](../../tests/rig.test.js) after changing a jacket, wrist position or hand shape.
+
+![Pocket openings on the Apex shell, Summit vest and Letter jacket](../../docs/pocket-fit.webp)
+
+## Training shapes
+
+[physique.py](../../tools/riff/physique.py) builds Power, Stride and Flex correctives in the same rest space as the clothing. Power changes shoulders, biceps, chest and cut of the top. Stride shapes the lower body. Flex adds a short contraction to a curl. Preserve all three channels when editing a garment. Keep the elbow and wrist narrower than the upper arm. Preview combined values and inspect both the shoulders and the waist when the torso bends.
+
+The [training model](../../client/src/physique.js) computes three independent strengths from the credited dates. Each uses `0.44d/(d+11) + 0.56d/(d+143)` for d days. The two rates give visible early feedback and a long taper toward the modeled endpoint. Every additional date changes the mathematical weight. Day-to-day changes can be smaller than a pixel, especially late on. The labels only summarize which discipline leads. The server derives these weights from the existing log on read, with no decay on days off. Avoid persisting shape weights or using the eight-day mood window to drive them.
 
 ## Athletic motion
 
@@ -66,11 +76,20 @@ Show Forearms with a bare torso, Shirt or Jersey. Long sleeves replace that surf
 
 Daypack uses the torso's Reach and Gather keys and a separate Cinched key to take up slack over lighter layers. Sweatbands use Cuffed to fit over sleeves. Check these at both ends of the sliders and in combination with the Power build. The number on the back of Jersey and the jacket stripes use the reverse projection in embroidery. Check the lowest snap in profile during jump anticipation. The front fold can push shallow hardware off the placket.
 
-All variants are in one 5.2 MB GLB. This makes swaps immediate after initial load and increases the first download. Classic pals use simplified clothing where available. They retain the equipped IDs. New full-detail pieces appear in the shop for the two characters using this rig.
+[footwear.py](../../tools/riff/footwear.py) defines separate soles, welt, uppers and lacing paths for the three shoe cuts, plus bare paws. The Wide roll key lifts the hem for higher collars. Taper has a shaped knee and snug ankle. The deck solver lowers the lead foot before the pushing foot leaves. Check the transition at 0.375 s and 3.375 s in Quick feet. [Footwear tests](../../tests/footwear.test.js) measure ground and deck contact, ankle continuity and the cuff response.
+
+The 8.02 MB GLB includes both heads and all garment variants. This keeps swaps local after the first download. Additional large meshes will increase the first load and memory cost. Complicated outfits can still intersect in extreme poses. The cuffs and fingers use authored deformations and joint constraints, with no cloth simulation.
+
+## Add a color or design
+
+1. For a new cut, register one physical item in [closet.js](../../client/src/closet.js), attach its named nodes in [riff.js](../../client/src/riff.js) and add a framing rule to [pack-pals.mjs](../../tools/pack-pals.mjs) if needed. Inspect idle and moving poses on both heads.
+2. Add its original color and swatches in [palette.js](../../client/src/palette.js). Use stable IDs such as `hikers_rose`. Per-color prices are the full price of wearing that variant. A milestone on the parent applies to all of its new swatches. Keep old purchase IDs and their individual unlocks intact.
+3. Map each swatch to the named material slots on that piece only. A shared fabric name like Shell may occur on a jacket, a hat and a headset at the same time. The previous Pine, Orchid and Cobalt dyes expand to per-piece swatches when a look is edited.
+4. Regenerate portraits, inspect the item at shop size and run [palette tests](../../tests/palette.test.js). Confirm color choices survive a character change, reset, save and reload.
 
 ## Validate a change
 
-Open the studio with the dev server running. Select Outfits, Angles or Finishes. Drag for a synchronized turn. Pause and scrub the timeline to review the contact and release frames. Choose Face, Torso or Legs for a tracking close-up and use 0.5× or 0.25× playback to inspect the transition. Full resets the camera. Repeat at a narrow viewport on the home screen and in the closet.
+Open the studio with the dev server running. Select Outfits, Angles, Finishes or Progress. Pick a piece and swatch. Under Progress, compare 0, 30 and 365 dates for the selected discipline. Drag for a synchronized turn. Pause and scrub the timeline to review the contact and release frames. Choose Face, Torso, Legs or Shoes for a tracking close-up and use 0.5× or 0.25× playback to inspect the transition. Full resets the camera. Repeat at a narrow viewport on the home screen and in the closet.
 
 In a second terminal, with the Playwright browsers installed, run the commands below. Set `$env:CHROME='1'` for local Chrome. The optional preview recorder needs ffmpeg on PATH for video. Append `--still` to capture a PNG alone.
 
@@ -80,6 +99,8 @@ node tools/check-pal-motion.mjs --street
 node tools/check-pal-motion.mjs --cat
 node tools/check-pal-motion.mjs --street --webkit
 node tools/check-pal-motion.mjs --cat --webkit
+node tools/check-pal-motion.mjs --pieces
+node tools/check-pal-motion.mjs --pieces --cat
 node tools/check-pal-motion.mjs --wardrobe
 node tools/check-pal-motion.mjs --wardrobe --cat
 node tools/check-pal-motion.mjs --wardrobe --webkit
@@ -90,6 +111,6 @@ node tools/riff/reel.mjs "$env:TEMP/pepstep-preview" --mix
 npm test
 ```
 
-The original street scan renders twelve actions in five outfits spanning four builds, with ninety samples per action (5,400 frames). The wardrobe scan runs those actions with the three new outfits and seven mixes (10,800 frames per character per browser). It checks edge contact, missing frames, detached opaque components and GL errors. A connected silhouette can still hide intersections. Review wrists inside pockets, raised elbows, tail clearance, hat seams, sole contact and layered accessories visually.
+The original street scan renders twelve actions in five outfits spanning four builds, with ninety samples per action (5,400 frames). The wardrobe scan runs those actions with the three new outfits and seven mixes (10,800 frames per character per browser). The per-piece scan reads every wearable design from the shop and tests 20 samples of each action, cycling between starter, specialized and mixed builds (6,960 frames per character). These checks cover edge contact, missing frames, detached opaque components and GL errors. Only the projected halo is allowed to float. On failure, inspect the first affected frame for each issue in `test-results/pal-motion/`. The scanner saves the original pixel data alongside the pose information in the console. A connected silhouette can still hide intersections. Review wrists inside pockets, raised elbows, tail clearance, hat seams, sole contact and layered accessories visually.
 
 The home view was profiled in desktop Chrome with a 390 × 844 touch viewport on Intel UHD graphics. The browser canvas is rendered above CSS resolution. Phone GPU cost, battery use and long sessions on physical iOS and Android hardware still require device testing.

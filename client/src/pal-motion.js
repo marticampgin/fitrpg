@@ -23,7 +23,16 @@ function arc(x) {
   return 16 * u * u * (1 - u) * (1 - u)
 }
 
-export const stillTime = (mode) => (mode === 'jump' || mode === 'spin' ? durations[mode] / 2 : 0.65)
+export const stillTime = (mode) => {
+  if (mode === 'jump' || mode === 'spin') return durations[mode] / 2
+  return mode === 'flex' ? 1.08 : 0.65
+}
+
+// Two curls with a short squeeze at the top and a controlled release.
+// Keep the first and last half second free to retrieve and lower the weights.
+function curl(time) {
+  return smooth(time / 0.52) * (1 - smooth((time - 0.65) / 0.675))
+}
 
 // Use seconds around takeoff and impact so the board can settle before a
 // spin without stretching the airborne part of a normal jump.
@@ -90,7 +99,7 @@ export function sampleMotion(mode, seconds, duration = durations[mode] || 3) {
     swing: run * sin(stride),
     step: run * cos(stride),
     bend: stretch * sin(t * 3.1),
-    lift: flex * (0.48 - 0.48 * cos(t * 5.5)),
+    lift: flex * (curl(t - 0.47) + curl(t - 1.876)),
     bite: eat * (0.5 - 0.5 * cos(t * 6)),
     snack: eat * (1 - 0.64 * clamp(u)),
     wave: hello * sin(t * 10),

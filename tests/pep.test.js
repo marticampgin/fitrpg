@@ -4,6 +4,7 @@ import { createStore } from '../store.mjs'
 import { entry, day, shift } from '../client/src/game.js'
 import { forecast } from '../client/src/forecast.js'
 import {
+  buildFor,
   compatible,
   cost,
   mix,
@@ -11,6 +12,7 @@ import {
   streetLook,
   toggle,
   goods,
+  rewards,
   collections,
   trainingKits,
   good,
@@ -34,7 +36,7 @@ function setup(t) {
       items: [entry('Push-ups')],
     })
   const style = (gear, price = 0, props = {}) =>
-    act({ action: 'style', kind: 'shark', finish: 'ink', name: 'Fin', gear, price, ...props })
+    act({ action: 'style', kind: 'cat', finish: 'ink', name: 'Fin', gear, price, ...props })
   return { state, act, style, log, s, a }
 }
 test('Compose multiple effects with clothes, one place and a sky', () => {
@@ -67,7 +69,7 @@ test('Charge only for new items, persist looks and reject stale, invalid and une
     kind: 'raccoon',
     gear: streetLook,
     finish: 'lowpoly',
-    body: { form: 'balanced', amount: 1 },
+    body: buildFor('auto', [0, 0, 0]),
   })
   assert.throws(() => style(['city', 'beach'], 40))
   assert.throws(() => style(['city', 'wings']))
@@ -116,11 +118,11 @@ test('Friends see their pal without private inventory and edited training recalc
   const gear = ['beach', 'wings', 'hearts', 'stars', 'phones']
   style(gear, 95, { save: 0 })
   assert.deepEqual(state(friend).contacts[0].pal, {
-    kind: 'shark',
+    kind: 'cat',
     finish: 'ink',
     name: 'Fin',
     gear,
-    body: { form: 'power', amount: 1 },
+    body: buildFor('auto', [7, 0, 0]),
   })
   assert.equal(state(friend).contacts[0].closet, undefined)
   act({ action: 'delete', id: 'workout-0' })
@@ -131,14 +133,15 @@ test('Friends see their pal without private inventory and edited training recalc
   assert.deepEqual(state().pal.gear, gear)
 })
 
-test('Build follows recent distinct training days, supports a manual choice and ignores forged progress', (t) => {
+test('Build follows lifetime training dates, supports a manual choice and ignores forged progress', (t) => {
   const { style, state, log, act } = setup(t)
   assert.throws(() => style(starter, 0, { build: 'invented' }))
   const first = log(0, 10)
   assert.equal(first.pal.body.form, 'power')
   for (let n = 1; n < 7; n++) log(n, 10 + n)
   assert.ok(first.pal.body.amount < state().pal.body.amount)
-  assert.equal(state().pal.body.amount, 1)
+  const strength = state().pal.body.power
+  assert.ok(strength > first.pal.body.power && strength < 1)
   for (let n = 0; n < 8; n++)
     act({
       action: 'log',
@@ -148,13 +151,17 @@ test('Build follows recent distinct training days, supports a manual choice and 
       date: shift(day(), -n),
     })
   assert.equal(state().pal.body.form, 'slim')
+  assert.equal(state().pal.body.power, strength)
+  assert.ok(state().pal.body.endurance > 0)
   assert.equal(
     style(starter, 0, { build: 'balanced', body: { form: 'agile' } }).pal.body.form,
     'balanced',
   )
   log(9, 8)
   assert.equal(state().pal.body.form, 'balanced')
-  assert.equal(style(starter, 0, { build: 'auto' }).pal.body.form, 'slim')
+  assert.deepEqual(style(starter, 0, { build: 'auto' }).pal.body, buildFor('auto', [8, 8, 0]))
+  const revised = act({ action: 'delete', id: 'workout-0' })
+  assert.deepEqual(revised.pal.body, buildFor('auto', [7, 8, 0]))
 })
 
 test('The catalog has wearable sets, one reward per track milestone and independent bottom slots', () => {
@@ -165,7 +172,7 @@ test('The catalog has wearable sets, one reward per track milestone and independ
     for (const [j, day] of gates.entries()) {
       if (day > 1)
         assert.deepEqual(
-          goods.filter((g) => g.track === i && g.need === day).map((g) => g.name),
+          rewards.filter((g) => g.track === i && g.need === day).map((g) => g.name),
           [names[j]],
         )
     }
@@ -234,4 +241,48 @@ test('Riff learns on distinct training days and keeps a chosen move and color th
   assert.deepEqual(edited.pal.gear, outfit)
   log(4, 39)
   assert.equal(state().pal.idle, 'Nod')
+})
+
+test('Loading a retired pal keeps owned colors, outfit slots, nickname and manual build', (t) => {
+  const { style, state, s, a } = setup(t)
+  const retired = s.get(a.id)
+  const gear = ['city', 'hood', 'peak', 'runner', 'cargo', 'orchid']
+  retired.pal = {
+    kind: 'shark',
+    name: 'Ray',
+    gear,
+    finish: 'ink',
+    closet: ['cargo', 'knit'],
+    outfits: [null, gear, null],
+    build: 'agile',
+  }
+  s.run('UPDATE users SET body=? WHERE id=?', JSON.stringify(retired), a.id)
+  const restored = state()
+  assert.equal(restored.pal.kind, 'raccoon')
+  assert.equal(restored.pal.name, 'Ray')
+  assert.deepEqual(restored.pal.gear, gear)
+  assert.deepEqual(restored.pal.body, buildFor('agile'))
+  assert.deepEqual(restored.closet, ['cargo', 'knit'])
+  assert.deepEqual(restored.outfits[1], gear)
+  assert.throws(() => style(gear, 0, { kind: 'shark' }))
+  const worn = style(['city', 'hood_orchid', 'peak_orchid', 'runner_orchid', 'cargo'])
+  assert.equal(worn.progress.coins, restored.progress.coins)
+  assert.deepEqual(worn.outfits, restored.outfits)
+})
+test('Recoloring charges once, cannot bypass training locks, and leaves other slots intact', (t) => {
+  const { style, log, state } = setup(t)
+  log(0)
+  log(1)
+  log(2)
+  const coins = state().progress.coins
+  const gear = ['loft', 'hood_rose', 'courts_ocean', 'wide']
+  assert.throws(() => style(gear, 20))
+  assert.throws(() => style([...gear, 'courts_night'], 60))
+  assert.throws(() => style([...gear, 'wings_orchid'], 40))
+  assert.throws(() => style([...gear, 'cap_pine'], 40))
+  assert.equal(state().progress.coins, coins)
+  assert.equal(style(gear, 40, { save: 0 }).progress.coins, coins - 40)
+  style(streetLook)
+  assert.equal(style(state().outfits[0]).progress.coins, coins - 40)
+  assert.deepEqual(state().pal.gear, gear)
 })

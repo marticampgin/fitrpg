@@ -2,12 +2,11 @@ import { loadRiff } from './riff.js'
 import { durations, playback, sampleMotion } from './pal-motion.js'
 import { pixelGrid } from './ink.js'
 import { makeToy } from './toy.js'
-import { drawFlat } from './flat.js'
-import { collections, featuredLooks, mix } from './closet.js'
+import { collections, featuredLooks, mix, designs, good, buildFor } from './closet.js'
+import { colorsFor, separateColors } from './palette.js'
 import { WebGLRenderer } from 'three'
 
-const early = new URLSearchParams(location.search).has('early')
-if (!early) {
+{
   const views = []
   let yaw = 0.253,
     pan,
@@ -63,14 +62,32 @@ if (!early) {
   function rebuild() {
     if (!asset) return
     dirty = true
+    const growth = compare === 'Progress'
+    builds.hidden = growth
+    wingControl.firstChild.setAttribute('aria-pressed', String(wings))
+    const piece = items.value
+    const override = piece && (colors.value || piece)
     for (const [i, v] of views.entries()) {
       v.toy?.dispose()
       const selected = collections[index]
-      const [label, gear] =
+      const [label, original] =
         compare === 'Outfits' && i ? featuredLooks.filter((look) => look !== selected)[i - 1] : selected
+      const outfit = separateColors(original)
+      let gear = piece ? mix(outfit, [override]) : outfit
+      if (wings) gear = mix(gear, ['wings'])
+      const days = [0, 30, 365][i]
+      const counts = [0, 0, 0]
+      counts[+discipline.value] = days
       const finish = compare === 'Finishes' ? v.canvas.id : 'lowpoly'
-      v.caption.textContent =
-        compare === 'Finishes' ? v.title : compare === 'Angles' ? ['Hero', 'Profile', 'Back'][i] : label
+      v.caption.textContent = growth
+        ? days
+          ? days + ' training days'
+          : 'Starting build'
+        : compare === 'Finishes'
+          ? v.title
+          : compare === 'Angles'
+            ? ['Selected angle', '+90°', '+180°'][i]
+            : label
       const size = finish === 'pixel' ? pixelGrid(true) : 720
       v.renderer.setSize(size, size, false)
       v.canvas.style.imageRendering = finish === 'pixel' ? 'pixelated' : 'auto'
@@ -79,26 +96,40 @@ if (!early) {
         {
           asset,
           kind: species === 'Raccoon' ? 'raccoon' : 'cat',
-          gear: wings ? mix(gear, ['wings']) : gear,
+          gear,
           finish,
-          body: { form, amount: 1 },
+          body: growth ? buildFor('auto', counts) : { form, amount: 1 },
         },
         v.renderer,
       )
       const { camera, scene } = v.toy
       const skull = scene.getObjectByName('Skull')
       const waist = scene.getObjectByName('Chest')
+      const left = scene.getObjectByName('FootL')
+      const right = scene.getObjectByName('FootR')
+      const other = camera.position.clone()
       const target = camera.position.clone()
       v.frame = () => {
         if (framing === 'Full') return
         const face = framing === 'Face',
-          legs = framing === 'Legs'
-        ;(face ? skull : waist).getWorldPosition(target)
-        const x = target.x * (face ? 1 : 0.6)
-        const y = legs ? target.y * 0.55 : target.y + (face ? 0.083 : 0.39)
+          legs = framing === 'Legs',
+          feet = framing === 'Shoes'
+        if (feet) {
+          left.getWorldPosition(target)
+          right.getWorldPosition(other)
+          target.lerp(other, 0.5)
+        } else (face ? skull : waist).getWorldPosition(target)
+        const x = target.x * (face || feet ? 1 : 0.6)
+        const y = feet ? target.y + 0.09 : legs ? target.y * 0.55 : target.y + (face ? 0.083 : 0.39)
         camera.position.set(x, y + 0.36, 9)
         camera.lookAt(x, y, 0)
-        camera.zoom = face ? 2.36 : legs ? 1.95 : 1.75
+        camera.zoom = feet
+          ? Math.min(1.98, 3.74 / (1.1 + 2 * Math.abs(other.x - target.x)))
+          : face
+            ? 2.36
+            : legs
+              ? 1.95
+              : 1.75
         camera.updateProjectionMatrix()
       }
     }
@@ -163,6 +194,31 @@ if (!early) {
   }
   bar.append(toggle, slider, time, rate, looks)
   tools.append(bar)
+  const items = document.createElement('select')
+  items.setAttribute('aria-label', 'Inspect piece')
+  items.add(new Option('Outfit as worn', ''))
+  for (const g of designs
+    .filter((g) => g.section === 1 || g.section === 2)
+    .sort((a, b) => a.slot.localeCompare(b.slot)))
+    items.add(new Option(g.name, g.id))
+  const colors = document.createElement('select')
+  colors.setAttribute('aria-label', 'Inspect color')
+  items.onchange = () => {
+    colors.replaceChildren()
+    const options = colorsFor(items.value)
+    for (const c of options) colors.add(new Option(c.label, c.id))
+    colors.hidden = !options.length
+    if (items.value && good(items.value).slot === 'back') wings = false
+    rebuild()
+  }
+  colors.hidden = true
+  colors.onchange = rebuild
+  const discipline = document.createElement('select')
+  discipline.setAttribute('aria-label', 'Preview training')
+  for (const [i, name] of ['Strength', 'Endurance', 'Agility'].entries())
+    discipline.add(new Option(name, i))
+  discipline.onchange = () => modes.lastChild.click()
+  tools.append(items, colors, discipline)
   const kinds = controls(
     ['Raccoon', 'Cat'],
     (name, b) => {
@@ -175,7 +231,7 @@ if (!early) {
   )
   kinds.firstChild.setAttribute('aria-pressed', 'true')
   const modes = controls(
-    ['Outfits', 'Angles', 'Finishes'],
+    ['Outfits', 'Angles', 'Finishes', 'Progress'],
     (name, b) => {
       modes.querySelector('[aria-pressed]')?.removeAttribute('aria-pressed')
       b.setAttribute('aria-pressed', 'true')
@@ -194,7 +250,7 @@ if (!early) {
     tools,
   )
   const focus = controls(
-    ['Full', 'Face', 'Torso', 'Legs'],
+    ['Full', 'Face', 'Torso', 'Legs', 'Shoes'],
     (name, b) => {
       focus.querySelector('[aria-pressed]')?.removeAttribute('aria-pressed')
       b.setAttribute('aria-pressed', 'true')
@@ -232,10 +288,14 @@ if (!early) {
     tools,
   )
   builds.firstChild.setAttribute('aria-pressed', 'true')
-  controls(
+  const wingControl = controls(
     ['wings'],
     (_, b) => {
       wings = !wings
+      if (wings && items.value && good(items.value).slot === 'back') {
+        items.value = ''
+        colors.hidden = true
+      }
       b.setAttribute('aria-pressed', String(wings))
       rebuild()
     },
@@ -271,71 +331,4 @@ if (!early) {
     .catch((err) => {
       box.querySelector('p').textContent = 'Riff could not load. ' + err.message
     })
-} else
-  for (const [id, title] of [
-    ['retro', 'Street arcade'],
-    ['toy', 'Pocket athletes'],
-    ['cafe', 'Sketch café'],
-  ]) {
-    const s = document.createElement('section')
-    s.innerHTML =
-      '<b>' +
-      title +
-      '</b><canvas id="' +
-      id +
-      '" width="480" height="480"></canvas><p>Tap to jump or drag to turn</p><button>Run</button><button>Jump</button><button>Rest</button><button>Hat</button>'
-    document.body.append(s)
-    const canvas = s.querySelector('canvas')
-    let start = 0,
-      mode = 'idle',
-      yaw = 0,
-      last,
-      hat = true,
-      toy,
-      origin
-    const setup = () => {
-      if (id === 'toy') {
-        toy?.dispose()
-        toy = makeToy(canvas, { gear: [...(hat ? ['band'] : []), 'turq', 'sneaks'], kind: 'panda' })
-      }
-    }
-    setup()
-    canvas.onpointerdown = (e) => {
-      origin = last = e.clientX
-      canvas.setPointerCapture(e.pointerId)
-    }
-    canvas.onpointermove = (e) => {
-      if (last != null) {
-        yaw += (e.clientX - last) * 0.016
-        last = e.clientX
-      }
-    }
-    canvas.onpointerup = (e) => {
-      last = null
-      if (Math.abs(e.clientX - origin) < 6) {
-        mode = 'jump'
-        start = performance.now()
-      }
-    }
-    canvas.onpointercancel = () => (last = null)
-    s.querySelectorAll('button').forEach(
-      (b, i) =>
-        (b.onclick = () => {
-          if (i === 3) {
-            hat = !hat
-            setup()
-          } else {
-            mode = ['run', 'jump', 'rest'][i]
-            start = performance.now()
-          }
-        }),
-    )
-    function tick(t) {
-      const sec = (t - start) / 1000
-      if (sec > 3) mode = 'idle'
-      if (toy) toy.pose(t / 1000, mode, sec, yaw)
-      else drawFlat(canvas, { mode, t: t / 1000, yaw, hat, pixel: id === 'retro' })
-      requestAnimationFrame(tick)
-    }
-    requestAnimationFrame(tick)
-  }
+}

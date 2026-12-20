@@ -14,7 +14,8 @@ try {
   await fs.mkdir('client/public/pals', { recursive: true })
   const snaps = await p.evaluate(async () => {
     const { makeToy } = await import('/src/toy.js')
-    const { species, streetLook, starter, goods, mix, collections } = await import('/src/closet.js')
+    const { species, streetLook, goods, mix, collections } = await import('/src/closet.js')
+    const { designOf } = await import('/src/palette.js')
     const asset = await (await import('/src/riff.js')).loadRiff()
     const details = {
       shirt: [
@@ -28,19 +29,16 @@ try {
         'Varsity',
         'VarsityArms',
       ],
-      pants: ['Cargos', 'Pockets', 'Shorts', 'Wide'],
+      pants: ['Cargos', 'Pockets', 'Shorts', 'Wide', 'Taper'],
       feet: ['Runners', 'Courts', 'Hikers'],
       wrists: ['Sweatbands'],
+      ride: ['deck'],
     }
     const c = document.createElement('canvas')
     c.width = c.height = 704
     const pics = {}
     const groups = [
-      ...Object.keys(species).map((kind) => [
-        kind,
-        kind,
-        ['raccoon', 'cat'].includes(kind) ? streetLook : starter,
-      ]),
+      ...Object.keys(species).map((kind) => [kind, kind, streetLook]),
       ...goods
         .filter((g) => g.section < 3)
         .map((g) => [
@@ -50,27 +48,25 @@ try {
         ]),
       ...collections.map(([, gear], i) => [
         'set' + i,
-        ['raccoon', 'frog', 'shark', 'ghost', 'pup', 'raccoon', 'tiger', 'wolf', 'cat'][i] || 'raccoon',
+        [1, 3, 5, 8, 11, 14].includes(i) ? 'cat' : 'raccoon',
         gear,
       ]),
     ]
     for (const [id, kind, gear] of groups) {
+      const design = designOf(id)
       const slot = goods.find((g) => g.id === id)?.slot
-      const targets = id === 'pack' ? ['Daypack'] : details[slot]
+      const targets = design === 'pack' ? ['Daypack'] : design === 'wings' ? ['Flight'] : details[slot]
       const m = makeToy(c, {
         kind,
         asset,
-        gear: targets ? gear.filter((id) => id !== 'deck') : gear,
-        finish: ['raccoon', 'cat'].includes(kind) ? 'lowpoly' : 'pixel',
+        gear: ['eyes', 'ears', 'halo'].includes(slot)
+          ? gear.filter((id) => designOf(id) !== 'peak')
+          : gear,
+        finish: 'lowpoly',
       })
-      const yaw =
-        slot === 'feet'
-          ? 1.45
-          : slot === 'wrists'
-            ? 1.23
-            : id === 'wings' || id === 'pack'
-              ? 2.96
-              : 0.166
+      const yaw = slot === 'feet' ? 1.59 : slot === 'wrists' ? 1.23 : design === 'pack' ? 2.96 : 0.166
+      if (['hat', 'ears', 'eyes', 'halo'].includes(slot))
+        m.scene.getObjectByName('Plume').visible = false
       m.pose(1.59, 'idle', 0, yaw)
       if (targets) {
         const { scene, camera } = m
@@ -93,8 +89,28 @@ try {
             node.layers.disableAll()
             return
           }
+          // Display a single shoe and keep the integrated legs and
+          // sock liners out of the flat-lay. Never edit shared asset geometry.
           const v = node.geometry.attributes.position
+          const oneSide = slot === 'feet' || slot === 'wrists'
+          const hem = { shorts: 0.96, loose: 0.5, wide: 0.455, denim: 0.46 }[design]
+          const keep = (i) => (!oneSide || v.getX(i) < 0) && (!hem || v.getY(i) >= hem)
+          if (oneSide || hem) {
+            const index = node.geometry.index.array
+            const selected = []
+            for (let i = 0; i < index.length; i += 3) {
+              if (keep(index[i]) && keep(index[i + 1]) && keep(index[i + 2]))
+                selected.push(index[i], index[i + 1], index[i + 2])
+            }
+            if (!selected.length) {
+              node.layers.disableAll()
+              return
+            }
+            node.geometry = node.geometry.clone()
+            node.geometry.setIndex(selected)
+          }
           for (let i = 0; i < v.count; i++) {
+            if (!keep(i)) continue
             node
               .getVertexPosition(i, point)
               .applyMatrix4(node.matrixWorld)
@@ -122,9 +138,10 @@ try {
     const raw = Buffer.from(img.split(',')[1], 'base64')
 
     const crop = {
-      hat: [172, 21, 316],
-      ears: [172, 21, 316],
-      eyes: [172, 21, 316],
+      hat: [158, 10, 388],
+      ears: [158, 10, 388],
+      eyes: [158, 10, 388],
+      halo: [158, 10, 388],
     }[good(name)?.slot]
     const pic = sharp(raw)
     if (crop) {

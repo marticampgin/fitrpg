@@ -1,4 +1,4 @@
-import { temperament, appearance, formFor, rankFor, paths } from './client/src/evolution.js'
+import { appearance, formFor, rankFor, paths } from './client/src/evolution.js'
 import {
   builds,
   palProfile,
@@ -237,7 +237,7 @@ export function createStore(path) {
         level: p.level,
         titles: p.titles,
         focus: look.rank ? paths[look.track] : p.focus,
-        pal: palProfile(member, p, temperament(member.workouts)),
+        pal: palProfile(member, p),
         shared: member.workouts
           .filter((w) => w.shared)
           .sort((a, b) => b.date.localeCompare(a.date))
@@ -255,7 +255,8 @@ export function createStore(path) {
           name,
           id: 'guide' + i,
           pal: {
-            kind: ['frog', 'shark', 'ghost'][i],
+            kind: ['cat', 'raccoon', 'cat'][i],
+            finish: 'lowpoly',
             name: ['Lily', 'Fin', 'Boo'][i],
             gear: [
               ['beach', 'berry', 'shades', 'jam', 'bubbles'],

@@ -40,16 +40,6 @@
   p {
     margin: 8px;
   }
-  #toy {
-    background: linear-gradient(#73cfff, #d5f3ff 57%, #c2df81 72%, #fcac92 72%);
-  }
-  #retro {
-    image-rendering: pixelated;
-    background: linear-gradient(#a91166, #f3a295 65%, #610d48 65%, #cf2778);
-  }
-  #cafe {
-    background: linear-gradient(#fff0cc, #ffdeac 76%, #ffbace 76%);
-  }
   header,
   footer {
     width: 100%;
@@ -98,7 +88,7 @@
   body:has(#pixel) :is(header, footer) {
     grid-column: 1 / -1;
   }
-  body:has(#pixel) footer > div {
+  body:has(#pixel) footer > div:not([hidden]) {
     display: inline-block;
   }
   @media (max-width: 760px) {

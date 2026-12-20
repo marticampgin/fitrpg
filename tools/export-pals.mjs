@@ -22,8 +22,8 @@ try {
     const keep = []
     for (const [i, [kind, form]] of [
       ['raccoon', 'balanced'],
-      ['tiger', 'power'],
-      ['wolf', 'slim'],
+      ['cat', 'power'],
+      ['raccoon', 'slim'],
       ['cat', 'agile'],
     ].entries()) {
       const [label, gear] = i ? trainingKits[i - 1] : collections[5]

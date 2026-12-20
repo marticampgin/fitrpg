@@ -6,12 +6,16 @@ import { shift, entry } from './game.js'
 // count lifetime rewards separately. Simulated dates never enter the log.
 export function forecast(u, track, days, wearKit) {
   const item = entry(['Squats', 'Run', 'Yoga'][track])
-  const future = Array.from({ length: days }, (_, i) => ({
-    date: shift(u.today, i + 1),
+  // Temperament only looks back eight training dates, even in a long preview.
+  const recent = Math.min(days, 8)
+  const future = Array.from({ length: recent }, (_, i) => ({
+    date: shift(u.today, days - recent + i + 1),
     items: [item],
   }))
   const mood = temperament([...u.workouts, ...future])
-  const total = u.progress.attributes[track] + days
+  const attributes = [...u.progress.attributes]
+  attributes[track] += days
+  const total = attributes[track]
   const apparel = goods.filter(
     (g) =>
       g.track === track &&
@@ -22,7 +26,7 @@ export function forecast(u, track, days, wearKit) {
   const pal = days
     ? {
         ...u.pal,
-        body: buildFor(u.build, mood),
+        body: buildFor(u.build, attributes),
         gear: wearKit
           ? mix(
               u.pal.gear,

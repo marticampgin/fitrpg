@@ -471,7 +471,6 @@ export function Log() {
         }
         open('reward', {
           workoutId: id,
-          beforeBuild: u.pal.body.form,
           snack: next.snacks.left > u.snacks.left,
           trails: next.routes.flatMap((r, i) => (r.available > u.routes[i].available ? [i] : [])),
           level: p.level > u.progress.level,

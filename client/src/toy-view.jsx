@@ -3,6 +3,7 @@ import { WebGLRenderer } from 'three'
 import { durations, playback, stillTime } from './pal-motion'
 import { pixelGrid } from './ink'
 import { loadRiff } from './riff'
+import { designOf } from './palette.js'
 import { makeToy } from './toy'
 import { good, streetLook as starter, hasStreetRig, isSkater } from './closet'
 import { Heart, Star, Snowflake, Sparkle, Flower } from 'lucide-react'
@@ -87,16 +88,27 @@ export function Toy({
       alive = false
     }
   }, [pending])
+  const outfit = look.gear.join('.')
+  // Only rebuild when the cut changes. The deck and halo are separate
+  // props outside the Blender material slots, so retain their full IDs.
+  const cuts =
+    street && asset
+      ? look.gear
+          .map((id) => {
+            const cut = designOf(id)
+            return cut === 'deck' || cut === 'halo' ? id : cut
+          })
+          .sort()
+          .join('.')
+      : outfit
   const key =
-    look.body?.form +
-    ':' +
-    look.body?.amount +
+    (street && asset ? '' : JSON.stringify(look.body)) +
     '/' +
     look.kind +
     '/' +
     look.finish +
     '/' +
-    look.gear.join('.') +
+    cuts +
     (street && asset ? '/street' : '')
   useLayoutEffect(() => {
     const c = ref.current
@@ -148,7 +160,20 @@ export function Toy({
     }
   }, [key, pending])
   useLayoutEffect(() => {
-    if (!action) return
+    if (!model.current?.setBody) return
+    model.current.setBody(look.body)
+    ref.current.dispatchEvent(new Event('redraw'))
+  }, [look.body])
+  useLayoutEffect(() => {
+    if (!model.current?.recolor) return
+    model.current.recolor(look.gear)
+    ref.current.dispatchEvent(new Event('redraw'))
+  }, [outfit])
+  useLayoutEffect(() => {
+    if (!action) {
+      anim.current = null
+      return
+    }
     if (action.view === 'turn') {
       angle.current.target += Math.PI
       return
@@ -166,6 +191,7 @@ export function Toy({
       street && asset ? [habit, 'rest', 'hello', habit, 'nuzzle'] : [habit, 'hello', 'rest']
     let id,
       last = 0,
+      dirty = true,
       hidden = false,
       next = performance.now() + 8500,
       count = 0
@@ -181,7 +207,8 @@ export function Toy({
       const still = reduce.matches
       const ms = last ? now - last : 1000 / 60
       const moving = pan.current || anim.current || Math.abs(a.target - a.value) > 0.002
-      if (moving || !passive || ms >= 32 || !last || still) {
+      if (dirty || moving || !passive || ms >= 32 || !last || still) {
+        dirty = false
         last = now
         if (now > next && !pan.current && !passive && !paused && !still) {
           if (!anim.current && Math.abs(Math.sin(a.target / 2)) < 0.24)
@@ -207,6 +234,7 @@ export function Toy({
       if (!paused && !still) id = requestAnimationFrame(tick)
     }
     function wake() {
+      dirty = true
       if (id == null) id = requestAnimationFrame(tick)
     }
     const canvas = ref.current
@@ -280,6 +308,11 @@ export function Toy({
       data-kind={look.kind}
       data-rig={pending ? 'loading' : street && asset ? 'street' : 'classic'}
       data-build={look.body?.form}
+      data-growth={
+        look.body?.power == null
+          ? undefined
+          : [look.body.power, look.body.endurance, look.body.agile].map((v) => v.toFixed(7)).join(',')
+      }
       data-finish={look.finish}
     >
       <canvas ref={ref} {...props} hidden={fallback} />

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import {
   Home,
   Users,
@@ -31,6 +31,8 @@ import {
   Snowflake,
   Bubbles,
   NotebookText,
+  TrendingUp,
+  Palette,
 } from 'lucide-react'
 import { useApp, Sheet, Button, Bar, Row, Field, Select, weekData } from './ui'
 import { Scape, Toy, move } from './toy-view'
@@ -40,7 +42,9 @@ import {
   builds,
   species,
   sections,
-  goods,
+  rewards,
+  designs,
+  itemLabel,
   good,
   hasStreetRig,
   collections,
@@ -57,6 +61,8 @@ import {
   lines,
 } from './closet'
 import { forecast } from './forecast'
+import { buildHistory, previewBody } from './build-history'
+import { colorsFor, colorOf, designOf, separateColors } from './palette'
 import { temperament } from './evolution'
 
 const scenes = ['loft', 'city', 'plaza', 'park', 'beach', 'court', 'snow']
@@ -190,13 +196,13 @@ function ProgressRows({ short = false }) {
               </strong>
               <small>
                 {index < 0
-                  ? 'All perks unlocked'
+                  ? ['Building muscle', 'Building endurance', 'Building agility'][i]
                   : lines[i][index] +
                     ' in ' +
                     (gates[index] - days) +
                     (gates[index] - days === 1 ? ' day' : ' days')}
               </small>
-              {!short && <Bar val={days} max={index < 0 ? gates.at(-1) : gates[index]} />}
+              {!short && index >= 0 && <Bar val={days} max={gates[index]} />}
             </div>
             {session ? 'Resume' : <ChevronRight size={18} />}
           </button>
@@ -246,12 +252,20 @@ export function ClubHome() {
             <ChevronRight size={19} />
           </button>
           <ProgressRows short />
-          <button className="demoHint" onClick={() => open('report')}>
-            <b>
-              <NotebookText size={20} /> Training report
-            </b>{' '}
-            <ChevronRight size={18} />
-          </button>
+          <div className="reportLinks">
+            <button className="demoHint" onClick={() => open('growth')}>
+              <b>
+                <TrendingUp size={19} /> Pal growth
+              </b>
+              <ChevronRight size={16} />
+            </button>
+            <button className="demoHint" onClick={() => open('report')}>
+              <b>
+                <NotebookText size={19} /> Training report
+              </b>
+              <ChevronRight size={16} />
+            </button>
+          </div>
         </div>
       </section>
     </div>
@@ -268,7 +282,6 @@ const art = {
   flurry: Snowflake,
 }
 function Thumb({ id }) {
-  if (good(id)?.slot === 'dye') return <span className={'paint ' + id} />
   const Icon = art[id]
   return Icon ? (
     <Icon className={'previewIcon ' + id} />
@@ -281,43 +294,156 @@ function Thumb({ id }) {
 export function PepShop() {
   return <Studio page />
 }
+const sectionsByIndex = [...sections, 'Pal', 'Colors']
+const tabOrder = [0, 1, 6, 2, 3, 4, 5]
+const slots = {
+  shirt: 'Top',
+  pants: 'Bottoms',
+  feet: 'Shoes',
+  hat: 'Hat',
+  wrists: 'Wrists',
+  back: 'Back',
+  eyes: 'Eyewear',
+  ears: 'Audio',
+  ride: 'Deck',
+  halo: 'Halo',
+}
+function Swatch({ color }) {
+  return (
+    <i
+      className="swatch"
+      aria-hidden
+      style={{ '--main': color.primary, '--trim': color.accent, '--shade': color.shadow }}
+    />
+  )
+}
+function Colors({ gear, target, focus, choose, browse }) {
+  const { u } = useApp()
+  const worn = Object.keys(slots)
+    .map((slot) => gear.find((id) => good(id).slot === slot))
+    .filter((id) => colorOf(id))
+  const item = worn.find((id) => designOf(id) === target) || worn[0]
+  if (!item)
+    return (
+      <>
+        <small>Wear a piece with color options to see its swatches here.</small>
+        <Button plain onClick={browse}>
+          Browse outfits
+        </Button>
+      </>
+    )
+  const active = colorOf(item)
+  return (
+    <>
+      <div className="swatchTargets" aria-label="Choose a piece">
+        {worn.map((id) => (
+          <button key={designOf(id)} aria-pressed={id === item} onClick={() => focus(designOf(id))}>
+            <Swatch color={colorOf(id)} />
+            {slots[good(id).slot]}
+          </button>
+        ))}
+      </div>
+      <div className="spread currentColor">
+        <h3>{good(active.base).name}</h3>
+        <b aria-live="polite">{active.label}</b>
+      </div>
+      <div className="colorGrid">
+        {colorsFor(item).map((color) => {
+          const g = good(color.id)
+          const has = owned(g, u.closet, u.progress.attributes)
+          const on = item === color.id
+          return (
+            <button
+              key={color.id}
+              aria-pressed={on}
+              aria-label={color.label}
+              aria-describedby={'price-' + color.id}
+              onClick={() => choose(color.id)}
+            >
+              <Swatch color={color} />
+              <b>{color.label}</b>
+              <small id={'price-' + color.id}>
+                {has ? (
+                  on ? (
+                    'On'
+                  ) : (
+                    'Owned'
+                  )
+                ) : g.need ? (
+                  <>
+                    <Lock size={12} />
+                    {tracks[g.track]} · {g.need}d
+                  </>
+                ) : (
+                  <Coin n={g.price} />
+                )}
+              </small>
+              {on && <Check size={17} className="tick" />}
+            </button>
+          )
+        })}
+      </div>
+      <small>Colors stay with each piece. Only the colors in your final look are charged.</small>
+    </>
+  )
+}
+
 function Studio({ page = false, intro = false }) {
   const { u, send, close, open, busy, error, notify, go, modal } = useApp()
   const [draft, set] = useState(() => ({
       ...u.pal,
       build: u.build,
-      gear: modal?.wear && !page ? mix(u.pal.gear, [modal.wear]) : u.pal.gear,
+      gear:
+        modal?.wear && !page
+          ? mix(separateColors(u.pal.gear), [modal.wear])
+          : separateColors(u.pal.gear),
     })),
-    [tab, select] = useState(intro || modal?.pal ? 5 : page ? 0 : 1),
+    [tab, changeTab] = useState(intro || modal?.pal ? 5 : page ? 0 : 1),
     [save, slot] = useState(null)
   const [act, play] = useState(null)
   const [filter, filterBy] = useState('')
+  const panel = useRef(null)
+  function select(index) {
+    changeTab(index)
+    panel.current.querySelector('.merch').scrollTop = 0
+    const sheet = panel.current.closest('dialog')
+    if (sheet) sheet.scrollTop = 0
+    else panel.current.scrollIntoView({ block: 'start' })
+  }
   const { gear, kind, name } = draft
-  const street = hasStreetRig(kind)
-  const fits = (id) => street || !good(id).streetOnly
+  const [target, focus] = useState(designOf(modal?.wear))
+  const [remember, rememberColors] = useState({})
+  const worn = gear.map(designOf)
   const price = cost(gear, u.closet)
   const locked = gear.map(good).filter((g) => g.need && !owned(g, u.closet, u.progress.attributes))
   const can = price <= u.progress.coins && !locked.length && !!name.trim()
-  function apply(ids) {
+  function apply(input, recolor = false) {
+    const ids = separateColors(input)
     set({ ...draft, gear: ids })
-    const changed = ids.filter((id) => !gear.includes(id)).map((id) => good(id).slot)
+    const added = ids.filter((id) => !gear.includes(id))
+    rememberColors({
+      ...remember,
+      ...Object.fromEntries([...gear, ...ids].filter(colorOf).map((id) => [designOf(id), id])),
+    })
+    const next = added.find(colorOf)
+    if (next) focus(designOf(next))
+    if (recolor) return
+    const changed = added.map((id) => good(id).slot)
     if (changed.length === 1 && changed.includes('back')) {
       play({ ...move('hello'), view: 'back' })
       return
     }
     play(
       move(
-        !hasStreetRig(kind)
-          ? 'hello'
-          : changed.includes('feet')
-            ? 'jump'
-            : changed.includes('hat')
-              ? u.progress.attributes[0] >= 3
-                ? 'Nod'
-                : 'nuzzle'
-              : u.progress.attributes[1] >= 3
-                ? 'Scout'
-                : 'hello',
+        changed.includes('feet')
+          ? 'jump'
+          : changed.includes('hat')
+            ? u.progress.attributes[0] >= 3
+              ? 'Nod'
+              : 'nuzzle'
+            : u.progress.attributes[1] >= 3
+              ? 'Scout'
+              : 'hello',
       ),
     )
   }
@@ -339,53 +465,61 @@ function Studio({ page = false, intro = false }) {
     )
   }
   const body = (
-    <div className="styler">
+    <div className="styler" ref={panel}>
       <div className="stickyPal">
-        <Scape gear={gear} className="tryOn">
-          <Toy pal={draft} action={act} paused={page && !!modal} />
-          <button
-            className="orb turnView"
-            aria-label="Turn around"
-            onClick={() => play({ view: 'turn' })}
-          >
-            <Rotate3D size={20} />
-          </button>
-          <button
-            className="orb"
-            aria-label="Test jump"
-            onClick={() => play({ ...move('jump'), view: 'keep' })}
-          >
-            <Play size={18} fill="currentColor" />
-          </button>
-        </Scape>
-        <div className="chosen">
-          {gear.map((id) => (
+        <div className="fitting">
+          <Scape gear={gear} className="tryOn">
+            <Toy pal={draft} action={act} paused={page && !!modal} />
             <button
-              key={id}
-              aria-label={id === 'plaza' ? good(id).name : 'Remove ' + good(id).name}
-              onClick={() => apply(good(id).slot === 'place' ? mix(gear, ['plaza']) : toggle(gear, id))}
-              disabled={id === 'plaza'}
+              className="orb turnView"
+              aria-label="Turn around"
+              onClick={() => play({ view: 'turn' })}
             >
-              {good(id).name}
-              {id !== 'plaza' ? ' ×' : ''}
+              <Rotate3D size={20} />
+            </button>
+            <button
+              className="orb"
+              aria-label="Test jump"
+              onClick={() => play({ ...move('jump'), view: 'keep' })}
+            >
+              <Play size={18} fill="currentColor" />
+            </button>
+          </Scape>
+          <div className="chosen">
+            {gear.map((id) => (
+              <button
+                key={id}
+                aria-label={id === 'plaza' ? good(id).name : 'Remove ' + itemLabel(id)}
+                onClick={() =>
+                  apply(good(id).slot === 'place' ? mix(gear, ['plaza']) : toggle(gear, id))
+                }
+                disabled={id === 'plaza'}
+              >
+                {colorOf(id) && <Swatch color={colorOf(id)} />}
+                {good(designOf(id)).name}
+                {id !== 'plaza' ? ' ×' : ''}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="rack">
+          {tabOrder.map((i) => (
+            <button key={i} onClick={() => select(i)} aria-pressed={tab === i}>
+              {sectionsByIndex[i]}
             </button>
           ))}
         </div>
       </div>
       <div className="merch">
-        <div className="rack">
-          {[...sections, 'Pal'].map((s, i) => (
-            <button key={s} onClick={() => select(i)} aria-pressed={tab === i}>
-              {s}
-            </button>
-          ))}
-        </div>
-        {!street && !gear.every(fits) && (
-          <small>
-            This pal wears a simpler outfit. Switch back to Raccoon or Tuxedo cat to see all your pieces.
-          </small>
-        )}
-        {tab === 5 ? (
+        {tab === 6 ? (
+          <Colors
+            gear={gear}
+            target={target}
+            focus={focus}
+            choose={(id) => apply(mix(gear, [id]), true)}
+            browse={() => select(1)}
+          />
+        ) : tab === 5 ? (
           <>
             <Field
               value={name}
@@ -411,7 +545,7 @@ function Studio({ page = false, intro = false }) {
                   key={id}
                   aria-pressed={draft.build === id}
                   onClick={() =>
-                    set({ ...draft, build: id, body: buildFor(id, temperament(u.workouts)) })
+                    set({ ...draft, build: id, body: buildFor(id, u.progress.attributes) })
                   }
                 >
                   {title}
@@ -420,7 +554,7 @@ function Studio({ page = false, intro = false }) {
             </div>
             <small>
               {draft.build === 'auto'
-                ? 'Your last eight training days shape your pal. Strength adds muscle, endurance gives a slimmer build and agility widens the stance.'
+                ? 'Start slim and grow with every training day. Strength builds muscle, endurance shapes the waist and agility changes the legs and stance.'
                 : 'This build stays fixed. Choose Training to evolve with your workouts.'}
             </small>
             {hasStreetRig(kind) && (
@@ -471,7 +605,6 @@ function Studio({ page = false, intro = false }) {
             <div className="tiles sets">
               {shopLooks.map((look) => {
                 const [label, ids] = look
-                if (!ids.every(fits)) return null
                 const total = cost(ids, u.closet)
                 const lock = ids
                   .map(good)
@@ -480,7 +613,7 @@ function Studio({ page = false, intro = false }) {
                 return (
                   <button
                     key={label}
-                    aria-pressed={ids.every((id) => gear.includes(id))}
+                    aria-pressed={separateColors(ids).every((id) => gear.includes(id))}
                     onClick={() => apply(ids)}
                   >
                     <Thumb id={'set' + collections.indexOf(look)} />
@@ -510,35 +643,6 @@ function Studio({ page = false, intro = false }) {
           </>
         ) : (
           <>
-            <small>
-              {
-                [
-                  '',
-                  'Mix tops, bottoms and shoes. Tap again to remove.',
-                  'Stack extras on different parts of your pal.',
-                  'Choose a place and add a sky effect.',
-                  'Combine as many effects as you like.',
-                ][tab]
-              }
-            </small>
-            {tab === 1 && hasStreetRig(kind) && (
-              <div className="tabs dyes" aria-label="Street colorway">
-                {[{ id: null, name: 'Original' }, ...goods.filter((g) => g.slot === 'dye')].map(
-                  ({ id, name }) => (
-                    <button
-                      key={name}
-                      aria-pressed={id ? gear.includes(id) : !gear.some((i) => good(i).slot === 'dye')}
-                      onClick={() =>
-                        apply(id ? mix(gear, [id]) : gear.filter((i) => good(i).slot !== 'dye'))
-                      }
-                    >
-                      {id && <Thumb id={id} />}
-                      {name}
-                    </button>
-                  ),
-                )}
-              </div>
-            )}
             {tab === 1 && (
               <div className="tabs garmentFilter" aria-label="Filter clothing">
                 {Object.entries({ '': 'All', shirt: 'Tops', pants: 'Bottoms', feet: 'Shoes' }).map(
@@ -551,32 +655,59 @@ function Studio({ page = false, intro = false }) {
               </div>
             )}
             <div className="tiles">
-              {goods
-                .filter(
-                  (g) => fits(g.id) && g.section === tab && (tab !== 1 || !filter || g.slot === filter),
-                )
+              {designs
+                .filter((g) => g.section === tab && (tab !== 1 || !filter || g.slot === filter))
                 .map((g) => {
-                  const has = owned(g, u.closet, u.progress.attributes)
-                  const on = gear.includes(g.id)
+                  const on = worn.includes(g.id)
+                  const variants = colorsFor(g.id)
+                  const pick = gear[worn.indexOf(g.id)] || remember[g.id] || g.id
+                  const choice = good(pick)
+                  const has = owned(choice, u.closet, u.progress.attributes)
                   return (
-                    <button key={g.id} aria-pressed={on} onClick={() => apply(toggle(gear, g.id))}>
-                      <Thumb id={g.id} />
-                      {g.name}
-                      {on && <Check className="tick" size={18} />}
-                      {has ? (
-                        <small>{on ? 'On' : 'Owned'}</small>
-                      ) : g.need ? (
-                        <small>
-                          <Lock size={12} />
-                          {g.need} {tracks[g.track]} days
-                        </small>
-                      ) : (
-                        <Coin n={g.price} />
+                    <div className="designTile" key={g.id}>
+                      <button aria-pressed={on} onClick={() => apply(toggle(gear, pick))}>
+                        <Thumb id={pick} />
+                        {g.name}
+                        {on && <Check className="tick" size={18} />}
+                        {has ? (
+                          <small>
+                            {variants.length
+                              ? on
+                                ? colorOf(pick).label
+                                : variants.length + ' colors'
+                              : on
+                                ? 'On'
+                                : 'Owned'}
+                          </small>
+                        ) : choice.need ? (
+                          <small>
+                            <Lock size={12} />
+                            {choice.need} {tracks[choice.track]} days
+                          </small>
+                        ) : (
+                          <Coin n={choice.price} />
+                        )}
+                      </button>
+                      {variants.length > 0 && (
+                        <button
+                          className="pickColor"
+                          aria-label={'Colors for ' + g.name}
+                          onClick={() => {
+                            if (!on) apply(mix(gear, [pick]), true)
+                            focus(g.id)
+                            select(6)
+                          }}
+                        >
+                          <Palette size={17} />
+                        </button>
                       )}
-                    </button>
+                    </div>
                   )
                 })}
             </div>
+            {tab === 2 && <small>Mix accessories across different slots.</small>}
+            {tab === 3 && <small>Choose a place and add a sky effect.</small>}
+            {tab === 4 && <small>Combine as many effects as you like.</small>}
           </>
         )}
         <label className="saveLook">
@@ -598,7 +729,7 @@ function Studio({ page = false, intro = false }) {
           <p>
             {gear
               .filter((id) => good(id).price && !u.closet.includes(id))
-              .map((id) => good(id).name)
+              .map(itemLabel)
               .join(' + ')}{' '}
             · {price} coins
           </p>
@@ -619,7 +750,9 @@ function Studio({ page = false, intro = false }) {
             className="orb"
             aria-label="Reset preview"
             onClick={() => {
-              set({ ...u.pal, build: u.build })
+              set({ ...u.pal, gear: separateColors(u.pal.gear), build: u.build })
+              rememberColors({})
+              focus(undefined)
               slot(null)
             }}
           >
@@ -732,6 +865,26 @@ function ProfilePanel() {
     </Sheet>
   )
 }
+function BuildMeter({ attributes }) {
+  return (
+    <div className="buildMeter">
+      {attributes.map((value, i) => {
+        const Icon = symbols[i]
+        return (
+          <div key={tracks[i]} style={{ '--tone': ['#ff7196', '#60e2ef', '#caa6ff'][i] }}>
+            <span>
+              <Icon size={16} /> {tracks[i]}
+            </span>
+            <b>
+              {value} <small>{value === 1 ? 'day' : 'days'}</small>
+            </b>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 function Care() {
   const { u, open, send, busy, modal } = useApp()
   const { name } = u.pal,
@@ -742,13 +895,40 @@ function Care() {
   const [growth, more] = useState(modal.type === 'growth')
   const [track, focus] = useState(mood.index < 3 ? mood.index : 0)
   const [days, project] = useState(0)
-  const [wearKit, tryKit] = useState(true)
-  const preview = forecast(u, track, growth ? days : 0, wearKit)
-  const viewing = growth && days > 0
+  const history = useMemo(() => buildHistory(u.workouts), [u.workouts])
+  const today = history.length - 1
+  const [past, rewind] = useState(null)
+  const [future, showFuture] = useState(false)
+  const [simple, showBuild] = useState(false)
+  const [wearKit, tryKit] = useState(false)
+  const preview = forecast(u, track, growth && future ? days : 0, wearKit && !simple)
+  const viewing = growth && future && days > 0
+  const at = Math.min(past ?? today, today)
+  const selected = history[at]
+  const counts = future
+    ? u.progress.attributes.map((d, i) => d + (i === track ? days : 0))
+    : selected.attributes
+  const pal = growth ? previewBody(preview.pal, counts, simple) : u.pal
+  const moment =
+    future && days
+      ? '+' + days + ' ' + tracks[track].toLowerCase() + (days === 1 ? ' day' : ' days')
+      : !future && at < today
+        ? at === 0
+          ? 'Before training'
+          : new Date(selected.date + 'T12:00:00').toLocaleDateString('en-GB', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })
+        : 'Today'
   const next = gates.findIndex((n) => n > preview.total)
-  function simulate(i, d) {
+  function simulate(i, d, animate = true) {
     focus(i)
     project(d)
+    if (!animate) {
+      play(null)
+      return
+    }
     play(
       d
         ? move(
@@ -783,8 +963,8 @@ function Care() {
         </button>
       }
     >
-      <Scape gear={preview.pal.gear} className="tryOn">
-        <Toy pal={preview.pal} habit={habits(u)} action={action} />
+      <Scape gear={pal.gear} className={growth ? 'tryOn growthStage' : 'tryOn'}>
+        <Toy pal={pal} habit={habits(u)} action={action} passive={growth} />
         {viewing && (
           <button
             className="orb"
@@ -803,24 +983,48 @@ function Care() {
           </button>
         )}
       </Scape>
-      <div className="thought" aria-live="polite">
-        {viewing
-          ? 'Preview · ' + builds[preview.pal.body.form] + ' build · ' + moods[preview.mood.index]
-          : message || quote}
-      </div>
-      <div className="tabs">
+      {!growth && (
+        <div className="thought" aria-live="polite">
+          {message || quote}
+        </div>
+      )}
+      <div className="tabs palTabs">
         <button
           aria-pressed={!growth}
-          onClick={() => {
+          onClick={(event) => {
+            event.currentTarget.closest('dialog').scrollTop = 0
             more(false)
+            showFuture(false)
+            rewind(null)
             simulate(track, 0)
           }}
         >
           Play & care
         </button>
-        <button aria-pressed={growth} onClick={() => more(true)}>
+        <button
+          aria-pressed={growth}
+          onClick={(event) => {
+            event.currentTarget.closest('dialog').scrollTop = 0
+            play(null)
+            more(true)
+          }}
+        >
           Growth
         </button>
+        {growth && (
+          <button
+            className="fitView"
+            aria-pressed={simple}
+            onClick={() => {
+              tryKit(false)
+              showBuild(!simple)
+              play(null)
+            }}
+          >
+            <Shirt size={15} />
+            {simple ? 'My outfit' : 'Show build'}
+          </button>
+        )}
       </div>
       {!growth ? (
         <>
@@ -913,21 +1117,98 @@ function Care() {
       ) : (
         <>
           <section className="projection">
-            <h3>Training preview</h3>
-            <div className="tabs">
-              {tracks.map((label, i) => (
-                <button key={label} aria-pressed={track === i} onClick={() => simulate(i, days || 5)}>
-                  {label}
-                </button>
-              ))}
+            <div className="tabs journeyMode">
+              <button
+                aria-pressed={!future}
+                onClick={() => {
+                  showFuture(false)
+                  tryKit(false)
+                  play(null)
+                }}
+              >
+                Build history
+              </button>
+              <button
+                aria-pressed={future}
+                onClick={() => {
+                  showFuture(true)
+                  simulate(track, days || 14, false)
+                }}
+              >
+                Training preview
+              </button>
             </div>
-            <div className="tabs">
-              {[0, 1, 5, 10, 14].map((n) => (
-                <button key={n} aria-pressed={days === n} onClick={() => simulate(track, n)}>
-                  {n ? '+' + n + (n === 1 ? ' day' : ' days') : 'Now'}
-                </button>
-              ))}
+            {future && (
+              <div className="tabs">
+                {tracks.map((label, i) => (
+                  <button
+                    key={label}
+                    aria-pressed={track === i}
+                    onClick={() => simulate(i, days || 14, false)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="spread">
+              <h3>{moment}</h3>
+              <b>{!future ? 'Day ' + at : 'Preview'}</b>
             </div>
+            {future ? (
+              <>
+                <input
+                  className="timeline"
+                  type="range"
+                  min="0"
+                  max="730"
+                  step="1"
+                  value={days}
+                  aria-label="Future training days"
+                  aria-valuetext={moment}
+                  onChange={(e) => simulate(track, Number(e.target.value), false)}
+                />
+                <div className="tabs">
+                  {[0, 1, 14, 90, 365].map((n) => (
+                    <button key={n} aria-pressed={days === n} onClick={() => simulate(track, n, false)}>
+                      {n ? '+' + n + (n === 1 ? ' day' : ' days') : 'Now'}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              today > 0 && (
+                <>
+                  <input
+                    className="timeline"
+                    type="range"
+                    min="0"
+                    max={today}
+                    value={at}
+                    aria-label="Training day"
+                    aria-valuetext={moment}
+                    onChange={(e) => {
+                      rewind(Number(e.target.value))
+                      play(null)
+                    }}
+                  />
+                  <div className="timelineEnds spread">
+                    <button className="link" onClick={() => rewind(0)}>
+                      Starting build
+                    </button>
+                    <button className="link" onClick={() => rewind(null)}>
+                      Today
+                    </button>
+                  </div>
+                </>
+              )
+            )}
+            <BuildMeter attributes={counts} />
+            {u.build !== 'auto' && (
+              <small>
+                Showing the training build here. Your saved {builds[u.pal.body.form]} build stays fixed.
+              </small>
+            )}
             {viewing ? (
               <>
                 <div className="spread">
@@ -938,13 +1219,17 @@ function Care() {
                     className="link"
                     aria-pressed={wearKit}
                     disabled={!preview.apparel.length}
-                    onClick={() => tryKit(!wearKit)}
+                    onClick={() => {
+                      tryKit(simple || !wearKit)
+                      showBuild(false)
+                    }}
                   >
-                    <Shirt size={16} /> {wearKit ? 'Show my gear' : 'Try kit'}
+                    <Shirt size={16} /> {wearKit && !simple ? 'Show my gear' : 'Try kit'}
                   </button>
                 </div>
                 <small>
-                  {preview.apparel.map((g) => g.name).join(' · ') || 'First shoes at 5 training days.'}
+                  {preview.apparel.map((g) => itemLabel(g.id)).join(' · ') ||
+                    'First shoe color at 5 training days.'}
                 </small>
                 <small>
                   {hasStreetRig(u.pal.kind) && preview.total >= 3 && (
@@ -952,18 +1237,24 @@ function Care() {
                   )}
                   {preview.total} {tracks[track]} {preview.total === 1 ? 'day' : 'days'} total.{' '}
                   {next < 0
-                    ? 'All perks unlocked.'
+                    ? 'Kit complete. Your build keeps evolving.'
                     : 'Next up at ' + gates[next] + ' days · ' + lines[track][next] + '.'}{' '}
-                  {u.build !== 'auto' ? 'Build stays fixed. ' : ''}Preview only.
+                  Nothing gets logged.
                 </small>
               </>
             ) : (
-              <small>Try future training days to see your build and kit. Nothing gets logged.</small>
+              <small>
+                {today
+                  ? 'Compare past training days in the same outfit.'
+                  : 'Your first workout starts this timeline.'}{' '}
+                Strength shapes the arms and chest, endurance the waist, and agility the legs. Rest days
+                keep every gain.
+              </small>
             )}
           </section>
           <div className="spread">
             <h3>
-              {viewing ? 'Today · ' : ''}
+              {viewing || (!future && at < today) ? 'Today · ' : ''}
               {moods[mood.index]}
             </h3>
             <b>Level {u.progress.level}</b>
@@ -990,8 +1281,8 @@ function Care() {
           </Row>
           <ProgressRows />
           <small>
-            Each activity type counts once per day. Earn a move on day 1, an effect on day 3, shoes on
-            day 5, an accessory on day 7, bottoms on day 10 and a jacket on day 14.
+            Each discipline counts once per day. Earn a move on day 1, an effect on day 3, an accessory
+            on day 7 and kit colors on days 5, 10 and 14. Your pal keeps growing after that.
           </small>
           {latest && <h3>Our memories</h3>}
           {[pin, latest, workouts.at(-1)].map((w, i, all) =>
@@ -1024,7 +1315,14 @@ function Reward() {
     : []
   const kind = newMoves[0]?.key || tricks[idx < 0 ? trackOf(w.items[0]) : idx]
   const [act, play] = useState(() => move(kind))
-  const clothes = goods.filter(
+  const [before, compare] = useState(false)
+  const change = idx >= 0 && u.build === 'auto'
+  const previous = buildFor(
+    'auto',
+    u.progress.attributes.map((d, i) => d - m.gains[i]),
+  )
+  const shown = before ? { ...u.pal, body: previous } : u.pal
+  const clothes = rewards.filter(
     (g) => g.need && m.gains[g.track] && u.progress.attributes[g.track] === g.need && g.section === 1,
   )
   const unlocks = newMoves
@@ -1037,8 +1335,15 @@ function Reward() {
   return (
     <Sheet title={m.level ? 'Level ' + u.progress.level + '!' : 'Workout saved'}>
       <Scape gear={[...new Set([...u.pal.gear, 'stars'])]} className="tryOn">
-        <Toy pal={u.pal} action={act} />
-        <button className="orb" aria-label="Replay" onClick={() => play(move(kind))}>
+        <Toy pal={shown} action={act} />
+        <button
+          className="orb"
+          aria-label="Replay"
+          onClick={() => {
+            compare(false)
+            play(move(kind))
+          }}
+        >
           <RotateCcw size={19} />
         </button>
       </Scape>
@@ -1054,10 +1359,45 @@ function Reward() {
           </b>
         )}
       </div>
-      {m.beforeBuild !== u.pal.body.form && (
-        <div className="buildReward">
-          <Shirt size={19} /> {u.pal.name} grew into a {builds[u.pal.body.form]} build
-        </div>
+      {change && (
+        <section className="projection">
+          <div className="spread">
+            <h3>{u.pal.name}’s build</h3>
+            <button className="link" onClick={() => open('growth')}>
+              Full history <ChevronRight size={14} />
+            </button>
+          </div>
+          <div className="tabs">
+            {[true, false].map((old) => (
+              <button
+                key={String(old)}
+                aria-pressed={before === old}
+                onClick={() => {
+                  compare(old)
+                  play(null)
+                }}
+              >
+                {old ? 'Before workout' : 'After workout'}
+              </button>
+            ))}
+          </div>
+          <BuildMeter attributes={u.progress.attributes.map((n, i) => n - (before ? m.gains[i] : 0))} />
+          <small>
+            {m.gains
+              .flatMap((gain, i) =>
+                gain
+                  ? [
+                      [
+                        'Strength builds the chest and arms.',
+                        'Endurance shapes the waist and stride.',
+                        'Agility shapes the legs and stance.',
+                      ][i],
+                    ]
+                  : [],
+              )
+              .join(' ')}
+          </small>
+        </section>
       )}
       <p>
         {w.name} ·{' '}
