@@ -124,7 +124,7 @@ export function parseWorkout(raw) {
     // with their exercise, including comma-separated per-set counts.
     let end = next
     if (matches[i + 1]) {
-      const strong = [...gap.matchAll(/(?:[.;](?!\d)|\bthen\b|\bfollowed by\b|\bplus\b)/g)].at(-1)
+      const strong = [...gap.matchAll(/(?:[.;](?!\d)|\bthen\b|\bfollowed by\b|\bplus\b|\+)/g)].at(-1)
       const weak = [...gap.matchAll(/(?:,|\band\b)/g)].at(-1)
       const boundary = strong || weak
       if (boundary) end = m.index + m[0].length + boundary.index

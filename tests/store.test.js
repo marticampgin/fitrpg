@@ -102,6 +102,9 @@ test('mixed clauses keep weights, durations, distances and reps separate', () =>
     [[20], [12], [5], []],
   )
   assert.equal(list.at(-1).minutes, 0.5)
+  const [pull, push, runAfter] = parseWorkout('5 pull ups + 20 pushups + 3km run')
+  assert.deepEqual([pull.reps, push.reps, runAfter.km], [[5], [20], 3])
+  assert.deepEqual(parseWorkout('5 pull ups + 3')[0].reps, [5, 3])
 })
 test('persistent gear, idempotency keys and seasonal titles survive reopening SQLite', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'waybound-test-'))
