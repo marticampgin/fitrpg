@@ -40,6 +40,24 @@ ElbowL/R and KneeL/R support the bend loops. The solver rotates the middle loop 
 
 When adding a stripe or logo in the generator, use `embroidery` before `tailor`. This projects stitches onto the bind mesh and interpolates the skin weights and shape displacements from the supporting triangles. After hand editing the blend, inspect the trim with both arms lifted and a side bend. Adjust each affected shape key alongside the Basis.
 
+## Street wardrobe
+
+![Three mixed-material looks in the game](../../docs/wardrobe.webp)
+
+See [wardrobe.py](../../tools/riff/wardrobe.py) for the patterns and [closet.js](../../client/src/closet.js) for the wearable combinations. The assets use the existing 38-bone rig. To edit a set, start with Body and one head. Toggle the corresponding mesh groups in Blender. Hide the original Windbreaker, Sleeves, Cargos, Pockets, Runners and Peak where replaced.
+
+| Set | Torso and arms | Legs and shoes | Extras |
+| --- | --- | --- | --- |
+| Full court | Jersey, Forearms | Shorts, Courts | Sweatbands |
+| Trail mix | Gilet, Thermal | Cargos, Pockets, Hikers | Bucket, Daypack |
+| Campus | Varsity, VarsityArms | Wide, Runners | Readers |
+
+Show Forearms with a bare torso, Shirt or Jersey. Long sleeves replace that surface to prevent fur breaking through deep bends. The paws remain part of Body. Keep the lower edges of the shoe soles at zero in the bind pose. The runtime samples the active shoe to plant it on the ground or deck.
+
+Daypack uses the torso's Reach and Gather keys and a separate Cinched key to take up slack over lighter layers. Sweatbands use Cuffed to fit over sleeves. Check these at both ends of the sliders and in combination with the Power build. The number on the back of Jersey and the jacket stripes use the reverse projection in embroidery. Check the lowest snap in profile during jump anticipation. The front fold can push shallow hardware off the placket.
+
+All variants are in one 5.2 MB GLB. This makes swaps immediate after initial load and increases the first download. Classic pals use simplified clothing where available. They retain the equipped IDs. New full-detail pieces appear in the shop for the two characters using this rig.
+
 ## Validate a change
 
 Open the studio with the dev server running. Select Outfits, Angles or Finishes. Drag for a synchronized turn. Pause and scrub the timeline to review the contact and release frames. Choose Face, Torso or Legs for a tracking close-up and use 0.5× or 0.25× playback to inspect the transition. Full resets the camera. Repeat at a narrow viewport on the home screen and in the closet.
@@ -52,10 +70,16 @@ node tools/check-pal-motion.mjs --street
 node tools/check-pal-motion.mjs --cat
 node tools/check-pal-motion.mjs --street --webkit
 node tools/check-pal-motion.mjs --cat --webkit
+node tools/check-pal-motion.mjs --wardrobe
+node tools/check-pal-motion.mjs --wardrobe --cat
+node tools/check-pal-motion.mjs --wardrobe --webkit
+node tools/check-pal-motion.mjs --wardrobe --cat --webkit
 node tools/riff/reel.mjs "$env:TEMP/pepstep-preview"
+node tools/riff/reel.mjs "$env:TEMP/pepstep-preview" --wardrobe
+node tools/riff/reel.mjs "$env:TEMP/pepstep-preview" --mix
 npm test
 ```
 
-Each character scan renders twelve actions in five outfits spanning four builds, with ninety samples per action (5,400 frames). It checks edge contact, missing frames, detached opaque components and GL errors. The hardware on a trouser pocket and a crease near the knee both failed earlier versions of this check. A connected silhouette can still hide intersections. Review wrists inside pockets, raised elbows, tail clearance, hat seams, sole contact and layered accessories visually.
+The original street scan renders twelve actions in five outfits spanning four builds, with ninety samples per action (5,400 frames). The wardrobe scan runs those actions with the three new outfits and seven mixes (10,800 frames per character per browser). It checks edge contact, missing frames, detached opaque components and GL errors. A connected silhouette can still hide intersections. Review wrists inside pockets, raised elbows, tail clearance, hat seams, sole contact and layered accessories visually.
 
 The home view was profiled in desktop Chrome with a 390 × 844 touch viewport on Intel UHD graphics. The browser canvas is rendered above CSS resolution. Phone GPU cost, battery use and long sessions on physical iOS and Android hardware still require device testing.

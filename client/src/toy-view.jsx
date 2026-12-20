@@ -149,8 +149,15 @@ export function Toy({
   }, [key, pending])
   useLayoutEffect(() => {
     if (!action) return
+    if (action.view === 'turn') {
+      angle.current.target += Math.PI
+      return
+    }
     anim.current = action
-    angle.current.target = faceFront(angle.current.target)
+    if (action.view !== 'keep') {
+      const offset = action.view === 'back' ? Math.PI : 0
+      angle.current.target = faceFront(angle.current.target - offset) + offset
+    }
   }, [action])
   useEffect(() => {
     if (!model.current) return

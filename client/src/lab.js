@@ -3,7 +3,7 @@ import { durations, playback, sampleMotion } from './pal-motion.js'
 import { pixelGrid } from './ink.js'
 import { makeToy } from './toy.js'
 import { drawFlat } from './flat.js'
-import { collections } from './closet.js'
+import { collections, featuredLooks, mix } from './closet.js'
 import { WebGLRenderer } from 'three'
 
 const early = new URLSearchParams(location.search).has('early')
@@ -14,7 +14,7 @@ if (!early) {
     action = null,
     form = 'balanced',
     wings = false,
-    index = 9,
+    index = collections.indexOf(featuredLooks[0]),
     compare = 'Outfits',
     species = 'Raccoon',
     framing = 'Full',
@@ -65,14 +65,9 @@ if (!early) {
     dirty = true
     for (const [i, v] of views.entries()) {
       v.toy?.dispose()
+      const selected = collections[index]
       const [label, gear] =
-        collections[
-          compare === 'Outfits'
-            ? i === 0
-              ? index
-              : [9, 10, 11].filter((n) => n !== index)[i - 1]
-            : index
-        ]
+        compare === 'Outfits' && i ? featuredLooks.filter((look) => look !== selected)[i - 1] : selected
       const finish = compare === 'Finishes' ? v.canvas.id : 'lowpoly'
       v.caption.textContent =
         compare === 'Finishes' ? v.title : compare === 'Angles' ? ['Hero', 'Profile', 'Back'][i] : label
@@ -84,7 +79,7 @@ if (!early) {
         {
           asset,
           kind: species === 'Raccoon' ? 'raccoon' : 'cat',
-          gear: wings ? [...gear, 'wings'] : gear,
+          gear: wings ? mix(gear, ['wings']) : gear,
           finish,
           body: { form, amount: 1 },
         },

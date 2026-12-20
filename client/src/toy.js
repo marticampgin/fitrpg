@@ -27,14 +27,25 @@ const profiles = {
   pup: ['#e8ac62', '#814326', '#fbab83'],
   ghost: ['#b591ff', '#513c86', '#ffb9cf'],
 }
+// A draft can be carried to a different species and back. Keep the saved
+// IDs and use the closest existing cut while on the classic skeleton.
+const classicFit = {
+  peak: 'flip',
+  apex: 'hood',
+  loose: 'cargo',
+  runner: 'gum',
+  jersey: 'turq',
+  varsity: 'lime',
+  gilet: 'hood',
+  wide: 'denim',
+  courts: 'skate',
+  hikers: 'gum',
+  bucket: 'flip',
+}
 export function makeToy(canvas, look, shared) {
   const { kind = 'panda' } = look
   const modern = hasStreetRig(kind) && !!look.asset
-  const gear = modern
-    ? look.gear
-    : (look.gear || []).map(
-        (id) => ({ peak: 'flip', apex: 'hood', loose: 'cargo', runner: 'gum' })[id] || id,
-      )
+  const gear = modern ? look.gear : (look.gear || []).map((id) => classicFit[id] || id)
   const has = (id) => gear.includes(id)
   const racerMode = isSkater(kind)
   const muscle = (form) => (look.body?.form === form ? look.body.amount : 0)
@@ -747,7 +758,9 @@ export function makeToy(canvas, look, shared) {
     const rise = spring * (racerMode ? 0.264 : 0.301)
     if (modern)
       root.scale.setScalar(
-        (has('halo') ? 0.765 : has('wings') ? 0.797 : ride ? 0.817 : 0.857) - 0.157 * rise,
+        // The power build carries the striped tail farther from the hips.
+        (has('halo') ? 0.765 : has('wings') ? 0.797 : ride ? 0.817 : 0.857 - 0.022 * power) -
+          0.157 * rise,
       )
     const air = rise + (racerMode && ride ? 0 : 0.055 * swing * swing)
     const breath = sin(t * 3.2)

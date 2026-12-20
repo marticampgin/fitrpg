@@ -8,6 +8,11 @@ import fs from 'node:fs/promises'
 
 const base = process.env.PEPSTEP_URL || 'http://127.0.0.1:5173'
 const folder = process.argv[2]
+const mode = process.argv.includes('--wardrobe')
+  ? 'wardrobe'
+  : process.argv.includes('--mix')
+    ? 'mix'
+    : 'street'
 if (!folder) throw new Error('Provide an output folder for the street preview.')
 await fs.mkdir(folder, { recursive: true })
 const browser = await chromium.launch(process.env.CHROME ? { channel: 'chrome' } : {})
@@ -17,11 +22,17 @@ try {
     r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }),
   )
   await p.goto(base + '/preview.html')
-  const duration = await p.evaluate(async () => {
+  const duration = await p.evaluate(async (mode) => {
     const { makeToy } = await import('/src/toy.js')
     const { loadRiff } = await import('/src/riff.js')
     const asset = await loadRiff()
-    const { collections } = await import('/src/closet.js')
+    const { collections, featuredLooks, mix } = await import('/src/closet.js')
+    const [court, trail, campus] = featuredLooks.map(([, ids]) => ids)
+    const edits = [
+      mix(court, ['deck', 'pack', 'bucket', 'wide']),
+      mix(campus, ['shorts', 'bands', 'courts', 'flip', 'alpine']),
+      mix(trail, ['phones', 'readers', 'wide', 'orchid', 'peak']),
+    ]
     const link = document.createElement('link')
     link.rel = 'stylesheet'
     link.href = '/src/pep.css'
@@ -38,10 +49,11 @@ try {
     const views = [9, 10, 11].map((id, i) => {
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = 740
-      const gear = collections[id][1]
+      const gear =
+        mode === 'street' ? collections[id][1] : mode === 'mix' ? edits[i] : featuredLooks[i][1]
       const m = makeToy(canvas, {
         asset,
-        kind: i === 2 ? 'cat' : 'raccoon',
+        kind: i === (mode === 'mix' ? 0 : 2) ? 'cat' : 'raccoon',
         gear,
         body: { form: ['balanced', 'power', 'slim'][i], amount: 1 },
         finish: 'lowpoly',
@@ -57,12 +69,36 @@ try {
     }
     const bold = 'italic 800 38px "Barlow Condensed"',
       small = '850 24px "Nunito Variable"'
-    const tracks = [
-      [1.32, 'Nod', 'Scout', 'nuzzle'],
-      [8.6, 'hello', 'flex', 'Sidebeat'],
-      [12.42, 'stretch', 'eat', 'run'],
-      [16.81, 'spin', 'jump', 'hello'],
-    ]
+    const titles = {
+      street: ['RIFF    /    SWITCHBACK', 'RIFF    /    EVERGREEN', 'TUXEDO    /    NIGHT SHIFT'],
+      wardrobe: ['RIFF    /    FULL COURT', 'RIFF    /    TRAIL MIX', 'TUXEDO    /    CAMPUS'],
+      mix: ['TUXEDO    /    01', 'RIFF    /    02', 'RIFF    /    03'],
+    }
+    const details = {
+      street: ['Apex shell   ·   Classic', 'Hoodie   ·   Power', 'Bolt tee   ·   Slim'],
+      wardrobe: [
+        'No. 07 jersey   ·   Court highs',
+        'Summit vest   ·   Daypack',
+        'Letter jacket   ·   Gold frames',
+      ],
+      mix: [
+        'Wide jeans   +   Skateboard',
+        'Letter jacket   +   Hoop shorts',
+        'Summit vest   +   Headphones',
+      ],
+    }
+    const tracks =
+      mode === 'mix'
+        ? [
+            [1.32, 'Sidebeat', 'flex', 'stretch'],
+            [6.36, 'jump', 'run', 'hello'],
+          ]
+        : [
+            [1.32, 'Nod', 'Scout', 'nuzzle'],
+            [8.6, 'hello', 'flex', 'Sidebeat'],
+            [12.42, 'stretch', 'eat', 'run'],
+            [16.81, 'spin', 'jump', 'hello'],
+          ]
     const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
     window.sample = (t, snapshot = false) => {
       ctx.fillStyle = '#211629'
@@ -87,38 +123,27 @@ try {
             move = track[i + 1]
           }
         const time = snapshot ? [1.59, 2.77, 1.55][i] : 1.59 + t
-        let yaw = [0.353, -0.39, 0.263][i] + 2 * Math.PI * ease((t - 4.1 - i * 0.11) / 4)
-        if (snapshot && i === 1) {
+        let yaw =
+          [0.353, -0.39, 0.263][i] + 2 * Math.PI * ease((t - (mode === 'mix' ? 2 : 4.1) - i * 0.11) / 4)
+        if (snapshot && i === 1 && mode === 'street') {
           move = 'hello'
           sec = 1.19
         }
-        if (snapshot && i === 2) {
+        if (snapshot && i === 2 && mode === 'street') {
           move = 'Scout'
           sec = 0.82
         }
         m.pose(time, move, sec, yaw)
         ctx.drawImage(canvas, x, 85, 512, 512)
-        text(
-          cx,
-          64,
-          ['RIFF    /    SWITCHBACK', 'RIFF    /    EVERGREEN', 'TUXEDO    /    NIGHT SHIFT'][i],
-          bold,
-          ['#ffca85', '#b0ffcd', '#ffd2de'][i],
-        )
-        text(
-          cx,
-          623,
-          ['Apex shell   ·   Classic', 'Hoodie   ·   Power', 'Bolt tee   ·   Slim'][i],
-          small,
-          '#fff2dc',
-        )
+        text(cx, 64, titles[mode][i], bold, ['#ffca85', '#b0ffcd', '#ffd2de'][i])
+        text(cx, 623, details[mode][i], small, '#fff2dc')
       }
       return c.toDataURL(snapshot ? 'image/png' : 'image/jpeg', 0.957).split(',')[1]
     }
-    return 20
-  })
+    return mode === 'street' ? 20 : mode === 'mix' ? 11 : 12
+  }, mode)
   const still = await p.evaluate(() => window.sample(0, true))
-  await fs.writeFile(path.join(folder, 'pepstep-street.png'), Buffer.from(still, 'base64'))
+  await fs.writeFile(path.join(folder, 'pepstep-' + mode + '.png'), Buffer.from(still, 'base64'))
   if (!process.argv.includes('--still')) {
     const proc = spawn(
       'ffmpeg',
@@ -146,7 +171,7 @@ try {
         '+faststart',
         '-pix_fmt',
         'yuv420p',
-        path.join(folder, 'pepstep-street.mp4'),
+        path.join(folder, 'pepstep-' + mode + '.mp4'),
       ],
       { stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true },
     )

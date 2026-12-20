@@ -11,6 +11,9 @@ export function loadRiff() {
 }
 
 const colorways = {
+  jersey: ['#db2845', '#ffbc68', '#8e183f'],
+  gilet: ['#f09527', '#ffd277', '#903f1e'],
+  varsity: ['#534398', '#ffd571', '#271e49'],
   apex: ['#ef7725', '#ffa945', '#b64b1e'],
   hood: ['#c98b45', '#ffb920', '#976134'],
   lime: ['#14664f', '#ede0bb', '#0c413b'],
@@ -204,6 +207,16 @@ export function streetRig(pivot, look, power, lean) {
   const [Twill, Flap] = bottoms[pick(bottoms)] || []
   const shoe = pick(shoes)
   const jacket = ['apex', 'lime', 'ignition', 'relay', 'prism'].some(has)
+  const varsity = has('varsity')
+  const gilet = has('gilet')
+  const sleeves = jacket || has('hood')
+  const footwear = has('courts')
+    ? 'Courts'
+    : has('hikers')
+      ? 'Hikers'
+      : has('runner') || shoe
+        ? 'Runners'
+        : 'Paws'
   const cat = look.kind === 'cat'
   const layers = {
     Tux: cat,
@@ -216,20 +229,41 @@ export function streetRig(pivot, look, power, lean) {
     Smile: !cat,
     Head: !cat,
     Plume: !cat,
+    Forearms: !(sleeves || varsity || gilet),
     Headset: has('phones'),
-    Band: has('phones') && !['cap', 'flip', 'knit', 'west', 'peak'].some(has),
+    Band: has('phones') && !['cap', 'flip', 'knit', 'west', 'peak', 'bucket'].some(has),
     Flight: has('wings'),
+    Daypack: has('pack'),
+    Bucket: has('bucket'),
+    Readers: has('readers'),
+    Sweatbands: has('bands'),
+    Varsity: varsity,
+    VarsityArms: varsity,
+    Gilet: gilet,
+    Thermal: gilet,
+    Jersey: has('jersey'),
     Windbreaker: jacket,
     Shirt: ['turq', 'track', 'lilac', 'berry'].some(has),
     Hood: has('hood'),
-    Sleeves: jacket || has('hood'),
+    Sleeves: sleeves,
     Peak: has('peak') || has('flip'),
     Pockets: ['loose', 'cargo', 'pit'].some(has),
-    Runners: has('runner') || !!shoe,
-    Paws: !has('runner') && !shoe,
+    Cargos: !has('shorts') && !has('wide'),
+    Shorts: has('shorts'),
+    Wide: has('wide'),
+    Runners: footwear === 'Runners',
+    Courts: footwear === 'Courts',
+    Hikers: footwear === 'Hikers',
+    Paws: footwear === 'Paws',
     Fringe: !cat && !has('knit') && !has('west'),
   }
   for (const [name, on] of Object.entries(layers)) nodes[name].visible = on
+  if (layers.Daypack)
+    shape(nodes.Daypack)(
+      'Cinched',
+      gilet ? 0 : sleeves || varsity ? 0.39 : layers.Jersey || layers.Shirt ? 0.86 : 1,
+    )
+  if (layers.Sweatbands) shape(nodes.Sweatbands)('Cuffed', sleeves || varsity ? 1 : gilet ? 0.65 : 0)
   if (has('flip')) nodes.Visor.rotation.y = Math.PI
   const emote = expressionRig(nodes, cat)
   const swatches = {
@@ -264,11 +298,13 @@ export function streetRig(pivot, look, power, lean) {
       name = source.name
     const cap = o.parent === nodes.Peak
     let color = swatches[name]
-    if (cat && ['Body', 'Paws'].includes(o.parent.name))
+    if (cat && (o === nodes.Forearms || ['Body', 'Paws', 'Jersey', 'Shorts'].includes(o.parent.name)))
       color = { Cocoa: '#242235', Espresso: '#f2dcc2', Coal: '#d8bbaf', Sand: '#ffebd4' }[name] || color
     if (cap && has('flip') && ['Night', 'Shell'].includes(name)) color = '#ffd329'
     if (o.parent === nodes.Sleeves && has('relay') && name === 'Shell' && !dye) color = '#21bdc3'
-    const key = name + color
+    // A material with a baked Shade layer needs a different shader from
+    // its unpainted counterpart (e.g. brass eyelets vs. glasses).
+    const key = name + color + ':' + source.vertexColors
     if (!paints.has(key)) {
       const material = source.clone()
       material.side = T.DoubleSide
@@ -339,7 +375,12 @@ export function streetRig(pivot, look, power, lean) {
   }
   const arms = ['Arm', 'Elbow', 'Sleeve'],
     legs = ['Thigh', 'Knee', 'Shin']
-  const garment = shape(jacket ? nodes.Windbreaker : has('hood') ? nodes.Hood : nodes.Shirt)
+  const garments = ['Windbreaker', 'Hood', 'Shirt', 'Jersey', 'Gilet', 'Varsity', 'Daypack']
+    .filter((name) => layers[name])
+    .map((name) => shape(nodes[name]))
+  function garment(key, weight) {
+    for (const apply of garments) apply(key, weight)
+  }
   const baseTie = nodes.ZipTieR.position.clone()
   const pin = new T.Vector3()
   function cloth(t, motion, torso) {
@@ -387,7 +428,7 @@ export function streetRig(pivot, look, power, lean) {
   const armWidth = 1 + 0.253 * power - 0.12 * lean
   const legWidth = 1 + 0.16 * power - 0.106 * lean
   const sole = []
-  ;(nodes.Runners.visible ? nodes.Runners : nodes.Paws).traverse((node) => {
+  nodes[footwear].traverse((node) => {
     if (!node.isMesh) return
     const pos = node.geometry.attributes.position
     for (let i = 0; i < pos.count; i++) {
@@ -471,7 +512,8 @@ export function streetRig(pivot, look, power, lean) {
     model,
     sole,
     salute,
-    pockets: jacket || has('hood'),
+    pockets: sleeves || varsity || gilet,
+    pocketDepth: gilet ? 0.325 : varsity ? 0.301 : 0.166,
     wing(s) {
       return nodes['Wing' + side(s)]
     },

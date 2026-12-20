@@ -29,6 +29,26 @@ export const trainingKits = [
   ['Slipstream', ['park', 'cap', 'aqua', 'pace', 'relay']],
   ['Afterglow', ['city', 'deck', 'flower', 'iris', 'orbit', 'prism']],
 ]
+// These patterns fit the shared Blender armature. They are available
+// immediately and do not change any existing workout or coin rewards.
+export const featuredLooks = [
+  ['Full court', ['loft', 'jersey', 'shorts', 'courts', 'bands']],
+  ['Trail mix', ['loft', 'gilet', 'loose', 'hikers', 'bucket', 'pack']],
+  ['Campus', ['loft', 'varsity', 'wide', 'sneaks', 'readers']],
+]
+const streetPieces = [
+  ['jersey', 'No. 07 jersey', 'shirt'],
+  ['gilet', 'Summit vest', 'shirt'],
+  ['varsity', 'Letter jacket', 'shirt'],
+  ['shorts', 'Hoop shorts', 'pants'],
+  ['wide', 'Wide jeans', 'pants'],
+  ['courts', 'Court highs', 'feet'],
+  ['hikers', 'Trail boots', 'feet'],
+  ['bands', 'Wristbands', 'wrists'],
+  ['bucket', 'Bucket hat', 'hat'],
+  ['pack', 'Daypack', 'back'],
+  ['readers', 'Gold frames', 'eyes'],
+]
 export const collections = [
   ['Kickflip', starter],
   ['Track team', ['park', 'turq', 'band', 'sneaks']],
@@ -40,10 +60,12 @@ export const collections = [
   ['Switchback', streetLook],
   ['Evergreen', ['loft', 'hood', 'peak', 'loose', 'runner', 'alpine']],
   ['Night shift', ['city', 'turq', 'denim', 'sneaks', 'phones', 'orchid']],
+  ...featuredLooks,
 ]
 export const sections = ['Sets', 'Outfits', 'Extras', 'Places', 'Effects']
 export const goods = [
   ['loft', 'Photo studio', 'place'],
+  ...streetPieces,
   ['apex', 'Apex shell', 'shirt'],
   ['loose', 'Stack cargos', 'pants'],
   ['runner', 'Summit 90', 'feet'],
@@ -101,6 +123,7 @@ export const goods = [
   id,
   name,
   slot,
+  streetOnly: streetPieces.some(([item]) => id === item),
   price,
   track,
   need,

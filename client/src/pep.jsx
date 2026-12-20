@@ -22,6 +22,7 @@ import {
   Heart,
   Flower2,
   RotateCcw,
+  Rotate3D,
   CalendarDays,
   Hand,
   Pencil,
@@ -43,6 +44,7 @@ import {
   good,
   hasStreetRig,
   collections,
+  featuredLooks,
   signatures,
   learned,
   trainingKits,
@@ -58,6 +60,7 @@ import { forecast } from './forecast'
 import { temperament } from './evolution'
 
 const scenes = ['loft', 'city', 'plaza', 'park', 'beach', 'court', 'snow']
+const shopLooks = [...featuredLooks, ...collections.filter((look) => !featuredLooks.includes(look))]
 const moods = ['Strong', 'Speedy', 'Chill', 'All-rounder', 'Curious']
 const symbols = [Dumbbell, Footprints, Flower2]
 const habits = (u) => {
@@ -290,12 +293,18 @@ function Studio({ page = false, intro = false }) {
   const [act, play] = useState(null)
   const [filter, filterBy] = useState('')
   const { gear, kind, name } = draft
+  const street = hasStreetRig(kind)
+  const fits = (id) => street || !good(id).streetOnly
   const price = cost(gear, u.closet)
   const locked = gear.map(good).filter((g) => g.need && !owned(g, u.closet, u.progress.attributes))
   const can = price <= u.progress.coins && !locked.length && !!name.trim()
   function apply(ids) {
     set({ ...draft, gear: ids })
     const changed = ids.filter((id) => !gear.includes(id)).map((id) => good(id).slot)
+    if (changed.length === 1 && changed.includes('back')) {
+      play({ ...move('hello'), view: 'back' })
+      return
+    }
     play(
       move(
         !hasStreetRig(kind)
@@ -334,7 +343,18 @@ function Studio({ page = false, intro = false }) {
       <div className="stickyPal">
         <Scape gear={gear} className="tryOn">
           <Toy pal={draft} action={act} paused={page && !!modal} />
-          <button className="orb" aria-label="Test jump" onClick={() => play(move('jump'))}>
+          <button
+            className="orb turnView"
+            aria-label="Turn around"
+            onClick={() => play({ view: 'turn' })}
+          >
+            <Rotate3D size={20} />
+          </button>
+          <button
+            className="orb"
+            aria-label="Test jump"
+            onClick={() => play({ ...move('jump'), view: 'keep' })}
+          >
             <Play size={18} fill="currentColor" />
           </button>
         </Scape>
@@ -360,6 +380,11 @@ function Studio({ page = false, intro = false }) {
             </button>
           ))}
         </div>
+        {!street && !gear.every(fits) && (
+          <small>
+            This pal wears a simpler outfit. Switch back to Raccoon or Tuxedo cat to see all your pieces.
+          </small>
+        )}
         {tab === 5 ? (
           <>
             <Field
@@ -444,7 +469,9 @@ function Studio({ page = false, intro = false }) {
         ) : tab === 0 ? (
           <>
             <div className="tiles sets">
-              {collections.map(([label, ids], i) => {
+              {shopLooks.map((look) => {
+                const [label, ids] = look
+                if (!ids.every(fits)) return null
                 const total = cost(ids, u.closet)
                 const lock = ids
                   .map(good)
@@ -456,7 +483,7 @@ function Studio({ page = false, intro = false }) {
                     aria-pressed={ids.every((id) => gear.includes(id))}
                     onClick={() => apply(ids)}
                   >
-                    <Thumb id={'set' + i} />
+                    <Thumb id={'set' + collections.indexOf(look)} />
                     {label}
                     {lock ? (
                       <small>
@@ -525,7 +552,9 @@ function Studio({ page = false, intro = false }) {
             )}
             <div className="tiles">
               {goods
-                .filter((g) => g.section === tab && (tab !== 1 || !filter || g.slot === filter))
+                .filter(
+                  (g) => fits(g.id) && g.section === tab && (tab !== 1 || !filter || g.slot === filter),
+                )
                 .map((g) => {
                   const has = owned(g, u.closet, u.progress.attributes)
                   const on = gear.includes(g.id)

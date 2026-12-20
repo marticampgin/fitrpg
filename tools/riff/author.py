@@ -76,7 +76,10 @@ palette = dict(
     Shoe='f58228', Mesh='53444b', Slate='413949', Shin='695b63',
     Lash='100c19', Velvet='302433', Dusk='292638', TuxInk='232336', Indigo='453f5a', Chalk='ffebd4', Peach='ef9478', Dust='9e5863',
     Petrol='177a80', Mint='8ce3c2', Badge='ffbc59', Laces='ffeacf', Twill='322d3b', Flap='4b4250',
-    Contrast='1b1a26', Cuff='261f2a'
+    Contrast='1b1a26', Cuff='261f2a', Scarlet='d62945', Wine='781e38',
+    Canvas='f8e4bf', Khaki='c39b67', Ochre='ef942c', Moss='58643e', Fir='293e35',
+    Leather='90502d', Rubber='35232a', Brass='ffc058', Wash='47658b', Seam='8fa6c3',
+    Raw='233450', Pond='176d7a', Lagoon='36afad',
 )
 
 
@@ -105,6 +108,9 @@ def shade_layer(name, mesh):
         u=max(0,min(1,(x-a)/(b-a)))
         return u*u*(3-2*u)
 
+    name={'Varsity':'Windbreaker','Jersey':'Shirt','Gilet':'Hood','VarsityArms':'Sleeves',
+          'Thermal':'Sleeves','Wide':'Cargos','Shorts':'Cargos','Hikers':'Runners',
+          'Courts':'Runners','Bucket':'Peak'}.get(name,name)
     if name not in ['Runners','Cargos','Pockets','Windbreaker','Hood','Shirt','Body','Peak','Plume','Brush','Sleeves','Head','Tux']:
         return
     layer=mesh.color_attributes.new(name='Shade',type='BYTE_COLOR',domain='POINT')
@@ -449,7 +455,7 @@ for x,y,l,ang in [(-.124,3.612,.18,-.21),(.075,3.588,.282,.127),(.241,3.635,.231
 hair.finish()
 
 
-def embroidery(obj,path,width,bone,color):
+def embroidery(obj,path,width,bone,color,back=False):
     """Project narrow stitches onto the actual triangulated pattern."""
     # Remember the underlying face so that even a small thread traversing a
     # large triangle follows the same shape keys when the wearer reaches.
@@ -467,15 +473,16 @@ def embroidery(obj,path,width,bone,color):
         bx,by=samples[min(len(samples)-1,j+1)]
         normal=V((by-ay,ax-bx)).normalized()
         ring=[]
-        for r,lift in [(-1,-.013),(-1,.009),(1,.009),(1,-.013)]:
+        height=.014 if obj.name=='Jersey' else .009
+        for r,lift in [(-1,-.013),(-1,height),(1,height),(1,-.013)]:
             dx=x+r*width*normal.x
             dy=y+r*width*normal.y
-            hit,_,index,_=surface.ray_cast((dx,-1,dy),(0,1,0))
+            hit,_,index,_=surface.ray_cast((dx,1 if back else -1,dy),(0,-1 if back else 1,0))
             assert hit is not None, (obj.name,dx,dy)
             tri=triangles[index]
             coeff=geometry.barycentric_transform(hit,*(V(obj.points[i]) for i in tri),
                                                 V((1,0,0)),V((0,1,0)),V((0,0,1)))
-            vertex=obj.vert((dx,dy,-hit.y+lift),bone)
+            vertex=obj.vert((dx,dy,-hit.y+(-lift if back else lift)),bone)
             obj.pins[vertex]=list(zip(tri,coeff))
             ring.append(vertex)
         ribbon.append(ring)
@@ -610,15 +617,17 @@ brush.finish()
 
 ch='Chest'
 body=Part('Body')
+arms=Part('Forearms')
 body.loft([(1.522,.352,.267),(1.89,.398,.268),(2.28,.492,.327),(2.472,.421,.281),(2.561,.274,.25),(2.9,.271,.236)],'Cocoa',ch,n=12)
 body.loft([(1.676,.338,.252),(2.179,.408,.282),(2.506,.191,.266)],'Sand',ch)
 for s,k in sides:
-    body.loft([(1.312,.122,.103),(1.564,.142,.137),(1.912,.173,.166),(2.16,.183,.182),(2.401,.176,.143)],'Cocoa',lambda j:['Paw'+k,'Sleeve'+k,{'Sleeve'+k:.1,'Elbow'+k:.9},'Arm'+k,'Arm'+k][j],.556*s,8)
+    arms.loft([(1.312,.122,.103),(1.564,.142,.137),(1.912,.173,.166),(2.16,.183,.182),(2.401,.176,.143)],'Cocoa',lambda j:['Paw'+k,'Sleeve'+k,{'Sleeve'+k:.1,'Elbow'+k:.9},'Arm'+k,'Arm'+k][j],.556*s,8)
     body.gem((.556*s,1.391,.074),(.168,.187,.134),'Espresso','Paw'+k)
     for i in range(3):
         body.gem((.556*s+(i-1)*.085,1.279,.127),(.058,.096,.073),'Coal','Paw'+k,7)
     body.gem((.43*s,1.407,.142),(.073,.092,.071),'Espresso','Paw'+k)
 body.finish()
+arms.finish().hide_set(True)
 
 
 def tailor(part):
@@ -833,6 +842,11 @@ pockets.finish()
 shoes.finish()
 feet.finish()
 
+# Build the modular collection against the same bind pose as the originals.
+sys.path.insert(0,str(Path(__file__).parent))
+from wardrobe import make_collection
+wardrobe=make_collection(Part,tailor,embroidery,chevron,elbow_weights)
+
 # Reusable actions. Author in local space relative to the neutral rig.
 # The runtime blends their secondary motion with its planted foot solver.
 def animate(name, keys):
@@ -893,7 +907,7 @@ for screen in bpy.data.screens:
             view.region_3d.view_location=(-.3,0,2)
             view.region_3d.view_rotation=Quaternion((1,0,0),1.51) @ Quaternion((0,1,0),-.35)
             view.region_3d.view_perspective='ORTHO'
-for name in ['Shirt','Hood','Paws','Headset','Band','Flight','Tux','Brush','Grin','FelineLidsL','FelineLidsR']:
+for name in ['Shirt','Hood','Paws','Headset','Band','Flight','Tux','Brush','Grin','FelineLidsL','FelineLidsR',*wardrobe]:
     bpy.data.objects[name].hide_set(True)
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(base/'art/riff/Riff.blend'),compress=True)

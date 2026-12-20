@@ -300,6 +300,9 @@ test('Bent garment loops keep their volume and sleeve rotation stays continuous 
     ['Windbreaker', 'apex', 'balanced'],
     ['Hood', 'hood', 'power'],
     ['Shirt', 'turq', 'slim'],
+    ['Varsity', 'varsity', 'agile'],
+    ['Jersey', 'jersey', 'power'],
+    ['Gilet', 'gilet', 'balanced'],
   ]) {
     const m = makeToy(
       null,
@@ -328,5 +331,54 @@ test('Bent garment loops keep their volume and sleeve rotation stays continuous 
     assert.ok(Math.abs(scale('KneeL').z - leg) < 0.00001)
     m.pose(1.51)
     assert.equal(value(m, part, 'Gather'), 0)
+  }
+})
+
+test('Street pieces fit both species, including sleeve layers, pack straps and shoe swaps', async (t) => {
+  stubShadowCanvas(t)
+  const asset = await sourceAsset()
+  const { mix, streetLook, compatible, cost, featuredLooks } = await import('../client/src/closet.js')
+  for (const [, gear] of featuredLooks) assert.equal(cost(gear, []), 0)
+  for (const kind of ['raccoon', 'cat']) {
+    for (const [top, legs, shoes, sleeved] of [
+      ['jersey', 'shorts', 'hikers', false],
+      ['varsity', 'loose', 'courts', true],
+      ['gilet', 'wide', 'runner', true],
+      ['turq', 'wide', 'courts', false],
+      ['hood', 'shorts', 'hikers', true],
+    ]) {
+      const gear = mix(streetLook, [top, legs, shoes, 'pack', 'bands', 'readers', 'bucket'])
+      assert.ok(compatible(gear))
+      assert.ok(!mix(gear, ['wings']).includes('pack'))
+      const m = makeToy(
+        null,
+        { asset, kind, gear },
+        { render: (scene) => scene.updateMatrixWorld(true) },
+      )
+      const part = (name) => m.scene.getObjectByName(name)
+      m.pose(1.59)
+      for (const name of ['Bucket', 'Readers', 'Daypack', 'Sweatbands']) assert.ok(part(name).visible)
+      assert.ok(!part('Flight').visible && !part('Peak').visible && !part('Paws').visible)
+      assert.equal(part('Forearms').visible, !sleeved)
+      assert.equal(value(m, 'Sweatbands', 'Cuffed') > 0, sleeved)
+      assert.equal(value(m, 'Daypack', 'Cinched') === 0, top === 'gilet')
+      assert.deepEqual(
+        ['Cargos', 'Shorts', 'Wide'].filter((n) => part(n).visible),
+        [{ loose: 'Cargos', shorts: 'Shorts', wide: 'Wide' }[legs]],
+      )
+      assert.deepEqual(
+        ['Runners', 'Courts', 'Hikers'].filter((n) => part(n).visible),
+        [{ runner: 'Runners', courts: 'Courts', hikers: 'Hikers' }[shoes]],
+      )
+      m.pose(0.7, 'hello', 0.7)
+      assert.ok(value(m, 'Daypack', 'ReachR') > value(m, 'Daypack', 'ReachL'))
+      for (const name of ['Readers', 'Bucket', 'Sweatbands']) {
+        part(name).traverse((node) => {
+          if (node.isSkinnedMesh)
+            assert.equal(node.material.vertexColors, !!node.geometry.attributes.color, name)
+        })
+      }
+      m.dispose()
+    }
   }
 })

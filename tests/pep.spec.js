@@ -231,6 +231,55 @@ test('Riff loads the authored rig, wears a colorway and remembers a favorite mov
   await expect(button(p, 'Sidebeat')).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('Trail gear mixes with the court kit, swaps wings and persists on the cat', async ({
+  page: p,
+}) => {
+  await start(p)
+  await p.setViewportSize({ width: 390, height: 844 })
+  const balance = await p.locator('.pepBar .currency').innerText()
+  await click(p, 'Shop')
+  await tile(p, 'Full court').click()
+  await click(p, 'Extras')
+  await tile(p, 'Bucket hat').click()
+  await tile(p, 'Daypack').click()
+  await tile(p, 'Rocket wings').click()
+  await expect(button(p, 'Remove Daypack')).toHaveCount(0)
+  await tile(p, 'Daypack').click()
+  await expect(button(p, 'Remove Rocket wings')).toHaveCount(0)
+  await click(p, 'Turn around')
+  await click(p, 'Test jump')
+  await expect(p.locator('.tryOn canvas')).toHaveAttribute('data-pose', 'jump')
+  await click(p, 'Outfits')
+  await click(p, 'Tops')
+  await tile(p, 'Letter jacket').click()
+  await click(p, 'Pal')
+  await tile(p, 'Arctic wolf').click()
+  await expect(p.getByText(/This pal wears a simpler outfit/)).toBeVisible()
+  await click(p, 'Sets')
+  await expect(tile(p, 'Full court')).toHaveCount(0)
+  await click(p, 'Pal')
+  await tile(p, 'Tuxedo cat').click()
+  await expect(button(p, 'Remove Letter jacket')).toBeAttached()
+  await p.getByLabel('Save combination').selectOption('1')
+  await click(p, 'Wear look')
+  await expect(p.locator('.showroom .petModel')).toHaveAttribute('data-kind', 'cat')
+  await p.reload()
+  await click(p, 'Shop')
+  await tile(p, 'Trail mix').click()
+  await click(p, 'Wear 2')
+  for (const item of [
+    'Bucket hat',
+    'Daypack',
+    'Letter jacket',
+    'Hoop shorts',
+    'Wristbands',
+    'Court highs',
+  ])
+    await expect(button(p, 'Remove ' + item)).toBeAttached()
+  await click(p, 'Wear look')
+  await expect(p.locator('.pepBar .currency')).toHaveText(balance)
+})
+
 test('Riff reacts to a head tap or a shoe tap, and the cat uses the same outfit', async ({
   page: p,
 }) => {

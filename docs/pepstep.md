@@ -14,6 +14,14 @@ Drag to rotate. Tap near the head for a nuzzle or the shoes to jump. Tap the bod
 
 Each discipline now also teaches a signature after three distinct dates. Strength unlocks Salute, endurance unlocks Lookout and agility unlocks Sidebeat. These moves appear in **Play & care** for both street models. The server checks earned dates when saving a favorite. A rest day never consumes progress. Removing a qualifying workout temporarily hides an unearned choice. Reaching the threshold again restores it unless the player picked something else.
 
+## Mixing the street sets
+
+![Full court, Trail mix and Campus in the game renderer](wardrobe.webp)
+
+Open **Shop → Sets** with Riff or the tuxedo cat. These three looks are free. Full court pairs a sleeveless numbered jersey with shorts, striped socks, high tops and wristbands. Trail mix combines a quilted vest and thermal sleeves with the existing cargos, a bucket hat, hiking boots and a roll-top daypack. Campus adds a snap-front letter jacket, wide cuffed jeans and round glasses to the existing Cloud kicks.
+
+Try a set, then pick individual pieces under **Outfits** and **Extras**. Wristbands fit over sleeves. The daypack shares the back slot with wings. Selecting a back accessory turns the pal around. Drag or use the turn button to inspect the other side. The jump preview keeps your current angle. Use **Save combination** to store a mix. Changing to an older pal keeps the item IDs but shows a simplified fit until you switch back.
+
 ## What informed the design
 
 These comparisons use public product descriptions and support pages. They do not represent hands-on trials or user research.

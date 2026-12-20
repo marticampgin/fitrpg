@@ -472,7 +472,9 @@ export function skaterArm({
       motion
     const shoulder = pivot.worldToLocal(arm.localToWorld(new V()))
     const side = (s * torso.scale.x) / 0.617
-    const hand = rig ? new V(-side * 0.057, -0.501, 0.166) : new V(side * 0.127, -0.565, 0.466)
+    const hand = rig
+      ? new V(-side * 0.057, -0.501, rig.pocketDepth)
+      : new V(side * 0.127, -0.565, 0.466)
     if (rig && !rig.pockets) hand.set(side * 0.168, -0.876 + 0.019 * breath, 0.152)
     if (s > 0) hand.lerp(new V(0.067, -0.301 + 0.021 * breath, 0.846), stand)
     hand.multiplyScalar(1 - ease + (s < 0 ? hello : 0))
@@ -507,7 +509,7 @@ export function skaterArm({
       const adjust = Math.min(1, Scout + Nod + Sidebeat)
       if (adjust) {
         if (Scout) {
-          if (rig.pockets) add(-side * 0.121 * Scout, -0.534 * Scout, 0.307 * Scout)
+          if (rig.pockets) add(-side * 0.121 * Scout, -0.534 * Scout, (rig.pocketDepth + 0.141) * Scout)
           else add(s * 0.136 * Scout, -0.808 * Scout, 0.237 * Scout)
         }
         if (Nod) {
@@ -515,7 +517,7 @@ export function skaterArm({
             const reach = motion.saluteReach
             hand.addScaledVector(rig.salute.clone().sub(shoulder), reach)
             add(0.47 * (Nod - reach), -0.219 * (Nod - reach), 0.498 * (Nod - reach))
-          } else if (rig.pockets) add(0.073 * Nod, -0.493 * Nod, 0.197 * Nod)
+          } else if (rig.pockets) add(0.073 * Nod, -0.493 * Nod, (rig.pocketDepth + 0.031) * Nod)
           else add(-0.171 * Nod, -0.846 * Nod, 0.087 * Nod)
         }
         if (Sidebeat)

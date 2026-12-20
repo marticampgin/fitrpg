@@ -745,6 +745,10 @@
   top: 10px;
   right: 12px;
 }
+.tryOn > .turnView {
+  left: 12px;
+  right: auto;
+}
 .thought {
   position: relative;
   align-self: center;

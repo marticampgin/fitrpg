@@ -17,9 +17,20 @@ try {
     const { species, streetLook, starter, goods, mix, collections } = await import('/src/closet.js')
     const asset = await (await import('/src/riff.js')).loadRiff()
     const details = {
-      shirt: ['Windbreaker', 'Shirt', 'Hood', 'Sleeves'],
-      pants: ['Cargos', 'Pockets'],
-      feet: ['Runners'],
+      shirt: [
+        'Windbreaker',
+        'Shirt',
+        'Hood',
+        'Sleeves',
+        'Jersey',
+        'Gilet',
+        'Thermal',
+        'Varsity',
+        'VarsityArms',
+      ],
+      pants: ['Cargos', 'Pockets', 'Shorts', 'Wide'],
+      feet: ['Runners', 'Courts', 'Hikers'],
+      wrists: ['Sweatbands'],
     }
     const c = document.createElement('canvas')
     c.width = c.height = 704
@@ -30,7 +41,13 @@ try {
         kind,
         ['raccoon', 'cat'].includes(kind) ? streetLook : starter,
       ]),
-      ...goods.filter((g) => g.section < 3).map((g) => [g.id, 'raccoon', mix(streetLook, [g.id])]),
+      ...goods
+        .filter((g) => g.section < 3)
+        .map((g) => [
+          g.id,
+          'raccoon',
+          mix(streetLook, g.slot === 'wrists' ? ['jersey', g.id] : [g.id]),
+        ]),
       ...collections.map(([, gear], i) => [
         'set' + i,
         ['raccoon', 'frog', 'shark', 'ghost', 'pup', 'raccoon', 'tiger', 'wolf', 'cat'][i] || 'raccoon',
@@ -39,14 +56,21 @@ try {
     ]
     for (const [id, kind, gear] of groups) {
       const slot = goods.find((g) => g.id === id)?.slot
-      const targets = details[slot]
+      const targets = id === 'pack' ? ['Daypack'] : details[slot]
       const m = makeToy(c, {
         kind,
         asset,
         gear: targets ? gear.filter((id) => id !== 'deck') : gear,
         finish: ['raccoon', 'cat'].includes(kind) ? 'lowpoly' : 'pixel',
       })
-      const yaw = slot === 'feet' ? 1.45 : id === 'wings' ? 2.96 : 0.166
+      const yaw =
+        slot === 'feet'
+          ? 1.45
+          : slot === 'wrists'
+            ? 1.23
+            : id === 'wings' || id === 'pack'
+              ? 2.96
+              : 0.166
       m.pose(1.59, 'idle', 0, yaw)
       if (targets) {
         const { scene, camera } = m
@@ -64,7 +88,8 @@ try {
               break
             }
           }
-          if (!visible) {
+          // Sleeveless tops and shorts include exposed fur in the game.
+          if (!visible || node.material.name === 'Cocoa') {
             node.layers.disableAll()
             return
           }
