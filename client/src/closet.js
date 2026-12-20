@@ -19,11 +19,31 @@ export const flourishes = [
   { key: 'bound', label: 'Moon spin', top: 'spacesuit', reaction: 'One small step!' },
   { key: 'tie', label: 'Sharp finish', top: 'dinner', reaction: 'Ready for the spotlight.' },
 ]
-export const moves = [...signatures, ...flourishes].map((s, i) => ({
-  ...s,
-  track: i % 3,
-  days: i < 3 ? 3 : 7,
-}))
+export const specialties = [
+  {
+    key: 'rally',
+    label: 'Double flex',
+    reaction: 'Both sides are my good side.',
+    detail: 'A deeper turn on the second flex',
+  },
+  {
+    key: 'stride',
+    label: 'Finish line',
+    reaction: 'Saved a kick for the finish!',
+    detail: 'A higher leap through the finish',
+  },
+  {
+    key: 'shuffle',
+    label: 'Shuffle',
+    reaction: 'Two steps, then we switch.',
+    detail: 'A bigger arm swing on the beat',
+  },
+].map((s, track) => ({ ...s, track, days: 12 }))
+export const moves = [
+  ...signatures.map((s, track) => ({ ...s, track, days: 3 })),
+  ...flourishes.map((s, track) => ({ ...s, track, days: 7 })),
+  ...specialties,
+]
 export function learned(attrs, workouts) {
   return moves
     .filter((s) => attrs[s.track] >= s.days)

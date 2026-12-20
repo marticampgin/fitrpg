@@ -51,16 +51,13 @@ export const skills = [
   },
   { key: 'muscle', label: 'Muscle-up', goal: 12, hint: 'Pull-ups', exercises: ['Pull-ups'] },
 ]
+export const practices = (skill, item) =>
+  skill.exercises.some((name) => name.toLowerCase() === item.name.toLowerCase())
+
 export function mastery(workouts = []) {
   return skills.map((skill) => {
     const dates = new Set()
-    for (const w of workouts)
-      if (
-        w.items.some((item) =>
-          skill.exercises.some((name) => name.toLowerCase() === item.name.toLowerCase()),
-        )
-      )
-        dates.add(w.date)
+    for (const w of workouts) if (w.items.some((item) => practices(skill, item))) dates.add(w.date)
     return { ...skill, days: dates.size, earned: dates.size >= skill.goal }
   })
 }

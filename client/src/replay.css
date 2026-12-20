@@ -1,0 +1,429 @@
+.pep .roomEntry.replayKey {
+  left: auto;
+  right: 3%;
+  color: var(--mint);
+}
+.pep .storyLink {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  gap: 12px;
+  width: 100%;
+  border-radius: 12px;
+  padding: 12px 15px;
+  background: linear-gradient(112deg, #55305a, #35203f);
+  color: var(--ink);
+}
+.storyLink::after {
+  content: '';
+  position: absolute;
+  right: -12px;
+  transform: skew(-20deg);
+  width: 88px;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, transparent 0 11px, #a3619c26 11px 22px);
+  z-index: -1;
+}
+.storyLink i {
+  color: var(--deep);
+  background: var(--mint);
+  border-radius: 10px;
+  height: 41px;
+  width: 41px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.pep .storyLink.personalBest i {
+  background: var(--gold, #ffde64);
+}
+.storyLink span {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  flex: 1;
+}
+.pep .storyLink strong {
+  font-size: 1.26rem;
+}
+.storyLink small {
+  font-size: 0.84rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pep .story {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.storyPeriod,
+.storyFacts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.storyPeriod > span {
+  font-size: 0.82rem;
+  text-align: right;
+  color: var(--muted);
+}
+.pep .storyPeriod label {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  position: relative;
+  background: var(--surface);
+}
+.storyPeriod label svg {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 9px;
+  color: var(--mint);
+  pointer-events: none;
+}
+.pep .storyPeriod select {
+  color: var(--ink);
+  font: italic 800 1.05rem var(--serif);
+  min-height: 38px;
+  padding: 4px 5px 4px 31px;
+  background: transparent;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
+  width: 125px;
+}
+.filmStage {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 16px;
+  container-type: inline-size;
+  height: clamp(210px, 35svh, 395px);
+  background: radial-gradient(
+    ellipse at 50% 63%,
+    color-mix(in srgb, var(--tone) 68%, #5f354f),
+    #50344c 65%,
+    #302037
+  );
+}
+.filmStage .petModel {
+  height: min(100%, 100cqw);
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.filmNumber {
+  color: #fff1d32b;
+  position: absolute;
+  transform: translate(-54%, -59%);
+  top: 50%;
+  left: 50%;
+  font: italic 900 min(75cqw, 35svh)/1 var(--serif);
+  letter-spacing: -0.08em;
+  user-select: none;
+  pointer-events: none;
+}
+.trackLines {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  transform: translateX(-50%);
+  width: 56%;
+  height: 13%;
+  border-radius: 50%;
+  border: 1px solid #fff3d754;
+}
+.trackLines:before,
+.trackLines:after {
+  content: '';
+  position: absolute;
+  inset: -36% -25%;
+  border: inherit;
+  border-radius: inherit;
+}
+.trackLines:after {
+  inset: -78% -53%;
+}
+.pep .filmStage .orb {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  border: 1px solid #fff2d750;
+  background: #221229bf;
+  color: var(--ink);
+  box-shadow: none;
+  width: 38px;
+  height: 38px;
+}
+.pep .filmStage .orb[aria-pressed='true'] {
+  color: var(--mint);
+}
+.dayLabel {
+  position: absolute;
+  top: 13px;
+  left: 12px;
+  background: var(--tone);
+  color: var(--deep);
+  border-radius: 5px;
+  padding: 5px 10px;
+  transform: skew(-7deg);
+  font: italic 800 1.02rem/1 var(--serif);
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.filmCaption {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 79px;
+}
+.filmCaption > div {
+  flex: 1;
+  min-width: 0;
+}
+.filmCaption small {
+  font-size: 0.8rem;
+  color: var(--tone);
+}
+.pep .filmCaption h3 {
+  margin: 2px 0;
+  font-size: clamp(1.38rem, 5vw, 1.63rem);
+}
+.pep .filmCaption p {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.25;
+  margin: 0;
+}
+.pep .filmCaption :is(p, h3) {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.pep .practiceCompare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.pep .practiceCompare button {
+  min-height: 48px;
+  display: grid;
+  gap: 1px;
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+.pep .practiceCompare button[aria-pressed='true'] {
+  color: var(--mint);
+  box-shadow: inset 0 0 0 2px var(--mint);
+}
+.pep .practiceCompare small {
+  font-size: 0.77rem;
+}
+.storyTimeline {
+  position: relative;
+}
+.storyLegend {
+  display: flex;
+  justify-content: space-between;
+  font: italic 800 1rem/1.2 var(--serif);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.storyLegend b {
+  font-style: normal;
+  color: var(--ink);
+  font-size: 0.92em;
+}
+.replayPlot {
+  padding: 0 4px;
+  pointer-events: none;
+}
+.replayPlot svg {
+  width: 100%;
+  height: 52px;
+  display: block;
+}
+.pep .storyTimeline .timeline {
+  accent-color: var(--tone);
+  height: 30px;
+  width: 100%;
+  box-shadow: none;
+  background: none;
+  cursor: pointer;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.storyTimeline .spread {
+  margin-top: -7px;
+}
+.pep .storyTimeline button {
+  color: var(--ink);
+  font-size: 0.85rem;
+  padding: 3px 0;
+}
+.storyTransport {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  gap: 8px;
+}
+.storyTransport button,
+.cardMaker .line > * {
+  background: var(--surface);
+  color: var(--ink);
+  padding: 8px;
+  border-radius: 11px;
+  min-height: 46px;
+}
+.pep .playStory {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  font: italic 800 1.18rem/1 var(--serif);
+  background: var(--mint);
+  color: var(--deep);
+  text-transform: uppercase;
+  border-radius: 10px;
+  box-shadow: inset 0 -3px #79cf4f;
+  text-decoration: none;
+  padding: 9px;
+}
+.pep .storyFacts {
+  padding: 10px 0 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.pep .storyFacts .link {
+  flex: none;
+}
+.storyTotals,
+.cardMaker {
+  display: grid;
+  gap: 12px;
+}
+.storyTotals > .spread b {
+  font-size: 0.89rem;
+}
+.storyBars {
+  display: grid;
+  gap: 10px;
+}
+.storyBars > div {
+  display: grid;
+  grid-template-columns: 18px 6em 1fr 3em;
+  gap: 7px;
+  align-items: center;
+  color: var(--bar);
+  font-size: 0.91rem;
+}
+.storyBars i {
+  display: block;
+  border-radius: 4px;
+  background: var(--surface);
+  height: 9px;
+}
+.storyBars i i {
+  background: var(--bar);
+}
+.storyBars b {
+  text-align: right;
+  color: var(--ink);
+}
+.storyMoves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.pep .storyMoves button {
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: var(--surface);
+  font-size: 0.9rem;
+}
+.storyMoves svg {
+  color: var(--mint);
+}
+.pep .storyMoves [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--mint);
+}
+.pep .photoFrame {
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+.pep .photoFrame input {
+  accent-color: var(--tone);
+  height: 26px;
+  width: 100%;
+  margin: 1px 0 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background: none;
+  cursor: pointer;
+}
+.cardMaker progress {
+  accent-color: var(--mint);
+  width: 100%;
+}
+.cardMaker .line > * {
+  flex: 1;
+  text-align: center;
+  min-width: 0;
+}
+.cardMaker :is(video, img) {
+  display: block;
+  max-height: 58svh;
+  max-width: 100%;
+  margin: auto;
+  border-radius: 14px;
+}
+.story:has(.cardMaker :is(video, img)) .filmStage {
+  display: none;
+}
+@media (max-height: 690px) {
+  .pep .story {
+    gap: 7px;
+  }
+  .filmStage {
+    height: clamp(142px, calc(94svh - 386px), 204px);
+  }
+  .filmCaption {
+    min-height: 67px;
+  }
+  .replayPlot svg {
+    height: 28px;
+  }
+  .storyLegend {
+    font-size: 0.92rem;
+    margin-bottom: 4px;
+  }
+  .pep .story .storyTimeline .timeline {
+    height: 24px;
+  }
+}
+@media (max-width: 355px) {
+  .pep .playStory {
+    font-size: 1rem;
+  }
+  .storyPeriod > span {
+    font-size: 0.74rem;
+  }
+  .storyBars > div {
+    gap: 4px;
+    font-size: 0.81rem;
+  }
+}

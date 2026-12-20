@@ -24,6 +24,9 @@ export const lengths = {
   invert: 4.45,
   box: 3.56,
   record: 2.9,
+  rally: 3.64,
+  stride: 3.18,
+  shuffle: 3.87,
 }
 const { sin, cos, PI } = Math
 const smooth = (x) => {
@@ -34,7 +37,7 @@ const fade = (t, a, b) => smooth((t - a) / (b - a))
 const hold = (t, a, b, c, d) => fade(t, a, b) - fade(t, c, d)
 const pop = (t, a, b) => Math.max(0, 1 - ((t - a) / b) ** 2) ** 2
 
-export function accent(mode, t, ease, u) {
+export function accent(mode, t, ease, u, practice = 0) {
   const w = Object.hasOwn(lengths, mode) ? ease : 0
   const pose = {
     flair: w,
@@ -71,6 +74,11 @@ export function accent(mode, t, ease, u) {
     seated: 0,
     dribble: 0,
     ball: 0,
+    squeeze: 0,
+    stepL: 0,
+    stepR: 0,
+    stepWide: 0,
+    leadFoot: 0,
   }
   if (!w) return pose
   function hands(left, right = [-left[0], left[1], left[2], -left[3]]) {
@@ -84,6 +92,101 @@ export function accent(mode, t, ease, u) {
   const hip = [-0.07, -0.62, 0.45, -0.54]
   const lift = hold(u, 0.18, 0.36, 0.63, 0.84)
   switch (mode) {
+    case 'rally': {
+      // Gather at the waist, load the shoulders, then hit the two peaks
+      // slightly apart. With practice the pal adds a second squeeze.
+      const set = pop(u, 0.21, 0.124)
+      const flex = hold(u, 0.224, 0.386, 0.712, 0.875)
+      const squeeze = pop(u, 0.408, 0.083) + (0.312 + 0.688 * practice) * pop(u, 0.63, 0.105)
+      const fist = (s) => {
+        const up = hold(u + s * 0.024, 0.22, 0.374, 0.7, 0.89)
+        return [
+          s * (0.193 + 0.23 * up + 0.064 * squeeze),
+          -0.643 + 1.075 * up + 0.065 * squeeze,
+          0.39 + 0.14 * set - 0.167 * up,
+          s * (0.36 + 2.32 * up),
+        ]
+      }
+      hands(fist(-1), fist(1))
+      cue({
+        grip: 1,
+        squeeze: 0.66 * flex + 0.34 * squeeze,
+        crunch: 0.143 * set,
+        turnChest: 0.31 * flex - (0.19 + 0.38 * practice) * pop(u, 0.65, 0.192),
+        dip: 0.16 * set - 0.104 * flex,
+        look: -0.295 * flex,
+        nod: 0.173 * set - 0.095 * flex + 0.097 * squeeze,
+        smile: 0.91 * flex,
+        ear: -0.102 * squeeze,
+        tailBeat: 0.13 * flex,
+      })
+      break
+    }
+    case 'stride': {
+      // Build speed, plant the lead sole and open the arms through the tape.
+      const start = pop(u, 0.175, 0.14)
+      const finish = hold(u, 0.39, 0.564, 0.73, 0.909)
+      const plant = pop(u, 0.462, 0.067)
+      const land = pop(u, 0.673, 0.069)
+      const arms = hold(u, 0.11, 0.21, 0.405, 0.55)
+      const phase = (u - 0.18) * PI * 9.4
+      const push = arms * sin(phase)
+      const arm = (s) => [
+        s * (0.23 + 0.112 * arms + 0.568 * finish),
+        -0.5 + 0.26 * s * push + 0.672 * finish + (s > 0 ? 0.212 : 0) * finish * practice,
+        0.414 + 0.267 * s * push - 0.221 * finish,
+        s * (0.52 + 1.066 * finish),
+      ]
+      hands(arm(-1), arm(1))
+      cue({
+        stepL: 0.31 * Math.max(0, push) ** 2,
+        stepR: 0.31 * Math.max(0, -push) ** 2,
+        leadFoot: -0.31 * push + 0.22 * finish,
+        weight: 0.061 * push,
+        crunch: 0.196 * start + 0.095 * arms + 0.104 * plant + (0.113 + 0.04 * practice) * land,
+        dip: 0.29 * start + 0.142 * arms - 0.126 * finish + 0.084 * land,
+        turnChest: 0.284 * push - 0.125 * finish,
+        nod: -0.092 * finish - 0.125 * start,
+        grin: 0.88 * finish,
+        tilt: 0.09 * finish,
+        tailBeat: 0.145 * push,
+        popUp: (0.164 + 0.11 * practice) * pop(u, 0.568, 0.082),
+        ear: -0.155 * finish,
+      })
+      break
+    }
+    case 'shuffle': {
+      // Change support on the beat. Only the free foot crosses the floor.
+      const active = hold(u, 0.083, 0.2, 0.759, 0.917)
+      const phase = (u - 0.157) * PI * 8
+      const step = sin(phase) * active
+      const flick = cos(phase) * active
+      const groove = sin(phase * 2) * active
+      const hand = (s) => [
+        s * (0.393 + 0.166 * active) + 0.183 * step,
+        -0.488 + 0.389 * active + s * (0.305 * step + 0.154 * practice * groove),
+        0.31 + s * 0.176 * flick,
+        s * (1.042 + 0.36 * active) + 0.79 * step,
+      ]
+      hands(hand(-1), hand(1))
+      cue({
+        stepL: 0.227 * Math.max(0, step) ** 2,
+        stepR: 0.227 * Math.max(0, -step) ** 2,
+        stepWide: (0.2 + 0.13 * practice) * step,
+        leadFoot: -0.109 * step,
+        weight: (0.163 + 0.057 * practice) * step,
+        turnChest: 0.31 * flick,
+        tilt: -0.155 * step,
+        nod: 0.108 * groove,
+        cock: 0.113 * step,
+        crunch: 0.111 * active * (1 - step * step),
+        smile: 0.77 * active,
+        close: 0.77 * pop(u, 0.55, 0.17),
+        tailBeat: 0.263 * step,
+        ear: 0.091 * groove,
+      })
+      break
+    }
     case 'sit': {
       const sit = hold(u, 0.073, 0.22, 0.746, 0.939)
       hands([-0.122, -0.675, 0.451, 0.08])

@@ -19,8 +19,12 @@ const arm = {
     const outward = side * (x - side * 0.556)
     const muscle = band(y, z > 0 ? 2.153 : 2.19, 0.194)
     const triceps = band(y, 2.318, 0.144) * MathUtils.smoothstep(outward, 0, 0.159)
-    out.x = side * (muscle * (0.224 * outward + 0.011) + 0.024 * triceps)
-    out.z = muscle * (0.15 * z + 0.009)
+    // A second belly runs down the forearm, narrow at the elbow crease
+    // and wrist. Bias it outwards so the inner arm still clears the ribs.
+    const forearm = band(y, 1.757, 0.168)
+    out.x =
+      side * (muscle * (0.274 * outward + 0.014) + 0.029 * triceps + forearm * (0.15 * outward + 0.009))
+    out.z = muscle * (0.184 * z + 0.012) + forearm * 0.132 * (z - 0.01)
   },
   shoulders(out, x, y, z) {
     // Wrap the deltoid around the top of the arm. Fade out at the collar.
@@ -43,14 +47,15 @@ const torso = {
     // all the relief onto its most prominent vertex in profile.
     const ridge = band(Math.abs(x), 0.148, 0.12) * band(y, 2.264, 0.126)
     out.x = 0.163 * x * pec
-    out.y = 0.019 * peak * pec
-    out.z = (0.052 + 0.036 * peak) * pec - 0.033 * ridge * front
+    const crease = band(x, 0, 0.137) * front
+    out.y = 0.024 * peak * pec
+    out.z = (0.054 + 0.053 * peak - 0.016 * crease) * pec - 0.031 * ridge * front
   },
   back(out, x, y, z) {
     const wing = band(y, 2.136, 0.345) * MathUtils.smoothstep(-z, -0.245, 0.115)
     const blade = band(Math.abs(x), 0.221, 0.234)
-    out.x = 0.25 * x * wing
-    out.z = -wing * (0.031 + 0.047 * blade)
+    out.x = 0.294 * x * wing
+    out.z = -wing * (0.033 + 0.055 * blade)
   },
   core(out, x, y, z) {
     // The paired ridges taper into the obliques. The waist seam stays put.

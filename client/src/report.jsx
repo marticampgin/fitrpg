@@ -3,6 +3,7 @@ import { useApp, Sheet, Icon, Tabs, Link } from './ui'
 import { Drake } from './drake'
 import { Toy } from './toy-view'
 import { Trend } from './trend'
+import { ReplayLink } from './replay'
 import { stamp, shortTime, pretty, delta } from './analytics'
 import { shift } from './game'
 import {
@@ -404,7 +405,7 @@ function Overview({ data, setTab }) {
 }
 export function Report() {
   const { u, modal } = useApp()
-  const [period, choose] = useState(0),
+  const [period, choose] = useState(modal.period || 0),
     [offset, move] = useState(modal.offset || 0),
     [tab, setTab] = useState(modal.compare ? 2 : 0)
   const data = useMemo(
@@ -447,6 +448,7 @@ export function Report() {
             {tab === 0 ? (
               <>
                 <small className="vsDate">Compared with {span(range.before, range.priorEnd)}</small>
+                <ReplayLink period={period} offset={offset} />
                 <Overview
                   key={range.from}
                   data={data}

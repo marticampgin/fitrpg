@@ -26,6 +26,7 @@ try {
         starter,
         streetLook,
         trainingKits,
+        specialties,
         featuredLooks,
         costumeLooks,
         outfitMove,
@@ -34,7 +35,7 @@ try {
         buildFor,
       } = await import('/src/closet.js')
       const { loadRiff } = await import('/src/skins.js')
-      const { durations } = await import('/src/pal-motion.js')
+      const { durations, sampleMotion } = await import('/src/pal-motion.js')
       const { personality, runway } = await import('/src/identity.js')
       const { lengths } = await import('/src/choreography.js')
       const { collectionsByLabel } = await import('/src/fashion.js')
@@ -166,17 +167,19 @@ try {
                 'box',
                 'invert',
                 'record',
+                ...specialties.map((s) => s.key),
                 personality(kind).key,
                 special,
               ].includes(mode)
             )
               continue
-          } else if (lengths[mode] && mode !== special) continue
+          } else if (lengths[mode] && mode !== special && !only?.includes(mode)) continue
           if (!street && ['Nod', 'Scout', 'Sidebeat', 'nuzzle'].includes(mode)) continue
           for (let i = 0; i < samples; i++) {
             const sec = (d * i) / samples
             const yaw = 0.166 + (Math.PI * 2 * (i % 23)) / (pieces ? samples : 23)
-            m.pose(1.59 + sec, mode, sec, yaw, d)
+            const practice = Array.isArray(form) ? Math.max(...form) / (Math.max(...form) + 24) : 0
+            m.pose(1.59 + sec, mode, sec, yaw, d, sampleMotion(mode, sec, d, 0, practice))
             if (joints.some((n) => n.matrixWorld.elements.some((e) => !Number.isFinite(e))))
               throw Error('Invalid bone pose in ' + kind + ' ' + mode)
             gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, pixels)

@@ -3,7 +3,9 @@ import { forecasts } from './forecast.js'
 import { entry } from './game.js'
 import { projectFocus, trainingFocus } from './physique.js'
 import { personalities, runway, skills } from './identity.js'
-import { durations, playback, sampleMotion, stillTime } from './pal-motion.js'
+import { recentTemperament } from './evolution.js'
+import { spiritFor } from './pal-story.js'
+import { durations, playback, sampleMotion, stillTime, express } from './pal-motion.js'
 import { pixelGrid } from './ink.js'
 import { makeToy } from './toy.js'
 import {
@@ -153,6 +155,9 @@ import { WebGLRenderer } from 'three'
       const days = [0, 30, 365][i]
       const counts = [0, 0, 0]
       counts[+discipline.value] = days
+      const recent = counts.map((n) => Math.min(n, 8))
+      v.style = growth ? spiritFor(counts, recentTemperament(recent, Math.min(days, 8))) : null
+      v.sample = playback()
       const focus =
         growth && practice.value
           ? projectFocus(trainingFocus(), entry(practice.value), days)
@@ -214,7 +219,6 @@ import { WebGLRenderer } from 'three'
       }
     }
   }
-  let sample = playback()
   function play(kind) {
     dirty = true
     motion.value = kind
@@ -260,7 +264,7 @@ import { WebGLRenderer } from 'three'
   const time = document.createElement('output')
   function seek(t) {
     pause(true)
-    sample = playback()
+    for (const v of views) v.sample = playback()
     const sec = t * (durations[action?.kind] || 4)
     if (action) action.at = 1590
     clock = 1.59 + sec
@@ -479,8 +483,13 @@ import { WebGLRenderer } from 'three'
     const mode = action?.kind || 'idle'
     const duration = durations[mode] || 4
     const sec = action ? Math.max(0, clock - action.at / 1000) : (clock - 1.59) % duration
-    const frame = paused ? sampleMotion(mode, sec, duration) : sample(action, clock * 1000)
     for (const [i, v] of views.entries()) {
+      const still = paused ? sampleMotion(mode, sec, duration, 0, v.style?.practice[mode]) : null
+      const frame = paused
+        ? v.style
+          ? express(still, v.style, clock)
+          : still
+        : v.sample(action, clock * 1000, false, v.style)
       const angle = yaw + (compare === 'Angles' ? (i * Math.PI) / 2 : 0)
       v.toy.pose(clock, mode, sec, angle, duration, frame, v.frame)
     }

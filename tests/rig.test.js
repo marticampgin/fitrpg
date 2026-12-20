@@ -533,6 +533,96 @@ test('Jump has a short flight with a windup, landing compression and a stable re
   assert.equal(jump(peak + 0.26).spring, 0)
 })
 
+test('Evolving specialties keep sleeves, hands and feet continuous at 60 Hz with and without a deck', async (t) => {
+  stubShadowCanvas(t)
+  const { Quaternion } = await import('three')
+  const { streetLook, specialties } = await import('../client/src/closet.js')
+  const { buildFor } = await import('../client/src/physique.js')
+  const asset = await sourceAsset()
+  for (const [kind, gear] of [
+    ['raccoon', streetLook],
+    ['cat', starter],
+  ]) {
+    const toy = makeToy(
+      null,
+      { asset, kind, gear },
+      { render: (scene) => scene.updateMatrixWorld(true) },
+    )
+    t.after(() => toy.dispose())
+    const nodes = ['PawL', 'PawR', 'SleeveL', 'SleeveR', 'ElbowL', 'ElbowR', 'FootL', 'FootR'].map(
+      (name) => toy.scene.getObjectByName(name),
+    )
+    for (const practice of [0, 1]) {
+      const dates = practice ? 365 : 12
+      toy.setBody(
+        buildFor('auto', [dates, dates, dates], {
+          back: dates,
+          chest: dates,
+          arms: dates,
+          legs: dates,
+        }),
+      )
+      for (const { key } of specialties) {
+        const prev = new Map()
+        const planted = new Map()
+        for (let i = 0; i <= Math.ceil(durations[key] * 60); i++) {
+          const t = i / 60
+          const frame = sampleMotion(key, t, durations[key], 0, practice)
+          toy.pose(1.59 + t, key, t, 0.24, durations[key], frame)
+          for (const node of nodes) {
+            const q = node.getWorldQuaternion(new Quaternion()).normalize()
+            const p = node.getWorldPosition(new Vector3())
+            const last = prev.get(node)
+            const where = [kind, practice, key, node.name, i].join(' ')
+            if (
+              !gear.includes('deck') &&
+              node.name.startsWith('Foot') &&
+              !frame.popUp &&
+              !frame['step' + node.name.at(-1)]
+            ) {
+              if (!i) planted.set(node, p)
+              assert.ok(planted.get(node).distanceTo(p) < 1e-5, 'support foot slid at ' + where)
+            }
+            if (last) {
+              assert.ok(last.p.distanceTo(p) < 0.082, 'joint jumped at ' + where)
+              assert.ok(last.q.angleTo(q) < 0.31, 'joint snapped at ' + where)
+            }
+            prev.set(node, { p, q })
+          }
+        }
+      }
+    }
+  }
+})
+
+test('Interrupting either peak of Double flex releases the rear sleeve smoothly into Liftoff', async (t) => {
+  stubShadowCanvas(t)
+  const { Quaternion } = await import('three')
+  const toy = makeToy(
+    null,
+    { asset: await sourceAsset(), kind: 'cat', gear: starter, body: { form: 'power', amount: 1 } },
+    { render: (scene) => scene.updateMatrixWorld(true) },
+  )
+  t.after(() => toy.dispose())
+  const sleeve = toy.scene.getObjectByName('SleeveL')
+  for (const phase of [0.405, 0.63, 0.69, 0.72]) {
+    const sample = playback()
+    const first = { kind: 'rally', at: -phase * durations.rally * 1000 }
+    const next = { kind: 'launch', at: 0 }
+    let previous
+    for (let i = -1; i <= 34; i++) {
+      const move = i < 0 ? first : next
+      const now = Math.max(0, i / 60) * 1000
+      const frame = sample(move, now, false, { lead: 0, confidence: 1, practice: { rally: 1 } })
+      toy.pose(1.59 + now / 1000, move.kind, (now - move.at) / 1000, 0.23, durations[move.kind], frame)
+      const q = sleeve.getWorldQuaternion(new Quaternion()).normalize()
+      if (previous)
+        assert.ok(previous.angleTo(q) < 0.32, 'Sleeve turned too quickly at ' + phase + ' frame ' + i)
+      previous = q
+    }
+  }
+})
+
 test('Street arms clear the chest on Quick feet and sleeves turn smoothly through takeoff', async (t) => {
   stubShadowCanvas(t)
   const { Quaternion } = await import('three')

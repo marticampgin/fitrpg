@@ -1,6 +1,10 @@
 import { useState, useMemo, useRef } from 'react'
 import {
   Home,
+  Clapperboard,
+  BicepsFlexed,
+  Flag,
+  Music2,
   Armchair,
   Users,
   ShoppingBag,
@@ -56,6 +60,7 @@ import {
   moves,
   outfitMove,
   signatures,
+  specialties,
   learned,
   trainingKits,
   owned,
@@ -75,11 +80,13 @@ import './training-style.css'
 import { buildHistory, previewBody } from './build-history'
 import { colorsFor, colorOf, designOf, separateColors } from './palette'
 import { temperament } from './evolution'
+import { spiritFor, signatureFor, isMilestone } from './pal-story'
+import { Replay, ReplayLink } from './replay'
+import { useArrival } from './arrival'
 
 const scenes = ['loft', 'city', 'plaza', 'park', 'beach', 'court', 'snow']
 const highlights = [...costumeLooks, ...collectionsByLabel, ...featuredLooks]
 const shopLooks = [...highlights, ...collections.filter((look) => !highlights.includes(look))]
-const moods = ['Strong', 'Speedy', 'Chill', 'All-rounder', 'Curious']
 const symbols = [Dumbbell, Footprints, Flower2]
 const habits = (u) => {
   const track = temperament(u.workouts).index
@@ -88,7 +95,7 @@ const habits = (u) => {
     const special = outfitMove(u.pal.gear)
     if (special && (special.days == null || u.progress.attributes[special.track] >= special.days))
       return special.key
-    if (u.progress.attributes[track] >= 3) return signatures[track].key
+    if (track < 3) return signatureFor(track, u.progress.attributes[track])
   }
   return tricks[track] || 'hello'
 }
@@ -197,6 +204,9 @@ function ProgressRows({ short = false }) {
         const Icon = symbols[i],
           days = u.progress.attributes[i]
         const index = gates.findIndex((n) => n > days)
+        const extra = specialties[i]
+        const upNext = days < extra.days && gates[index] > extra.days
+        const target = upNext ? extra.days : gates[index]
         return (
           <button key={label} onClick={() => open('live', { track: i })}>
             <i>
@@ -212,12 +222,12 @@ function ProgressRows({ short = false }) {
               <small>
                 {index < 0
                   ? ['Building muscle', 'Building endurance', 'Building agility'][i]
-                  : lines[i][index] +
+                  : (upNext ? extra.label : lines[i][index]) +
                     ' in ' +
-                    (gates[index] - days) +
-                    (gates[index] - days === 1 ? ' day' : ' days')}
+                    (target - days) +
+                    (target - days === 1 ? ' day' : ' days')}
               </small>
-              {!short && index >= 0 && <Bar val={days} max={gates[index]} />}
+              {!short && index >= 0 && <Bar val={days} max={target} />}
             </div>
             {session ? 'Resume' : <ChevronRight size={18} />}
           </button>
@@ -227,15 +237,32 @@ function ProgressRows({ short = false }) {
   )
 }
 export function ClubHome() {
-  const { u, open, modal, session } = useApp()
+  const { u, open, modal, session, notify } = useApp()
+  const spirit = useMemo(() => spiritFor(u.progress.attributes, temperament(u.workouts)), [u])
+  const arrival = useArrival(u, modal, notify)
+  const place = roomIn(u.pal.gear)
   return (
     <div className="club">
       <Scape gear={u.pal.gear} trophies={u.medals?.filter((m) => m.earned).length} className="showroom">
         <button className="roomEntry" aria-label="My room" onClick={() => open('house')}>
           <Armchair />
         </button>
+        <button
+          className="roomEntry replayKey"
+          aria-label="Training replay"
+          onClick={() => open('replay')}
+        >
+          <Clapperboard />
+        </button>
         <PalName />
-        <Toy pal={u.pal} paused={!!modal} habit={habits(u)} />
+        <Toy
+          pal={u.pal}
+          paused={!!modal}
+          habit={habits(u)}
+          action={arrival}
+          spirit={spirit}
+          environment={rooms[place]?.move}
+        />
         <button className="orb closetKey" aria-label="Customize" onClick={() => open('studio')}>
           <Shirt />
         </button>
@@ -269,6 +296,7 @@ export function ClubHome() {
             </strong>
             <ChevronRight size={19} />
           </button>
+          <ReplayLink />
           <button className="roomKey" onClick={() => open('house')}>
             <img src={'/pals/' + (u.home || 'den') + '.webp'} alt="" />
             My room<span>{rooms[u.home || 'den'].name}</span>
@@ -501,7 +529,12 @@ function Studio({ page = false, intro = false }) {
       <div className="stickyPal">
         <div className="fitting">
           <Scape gear={gear} trophies={u.medals?.filter((m) => m.earned).length} className="tryOn">
-            <Toy pal={draft} action={act} paused={page && !!modal} />
+            <Toy
+              pal={draft}
+              action={act}
+              paused={page && !!modal}
+              spirit={spiritFor(u.progress.attributes, temperament(u.workouts))}
+            />
             <button
               className="orb turnView"
               aria-label="Turn around"
@@ -648,7 +681,8 @@ function Studio({ page = false, intro = false }) {
                 </div>
                 <small>
                   On days 3 and 7, strength teaches Salute and Royal bow, endurance teaches Lookout and
-                  Moon spin, and agility teaches Sidebeat and Sharp finish.
+                  Moon spin, and agility teaches Sidebeat and Sharp finish. Day 12 adds Double flex,
+                  Finish line or Shuffle. Keep practicing to change the way your pal performs them.
                 </small>
               </>
             )}
@@ -997,6 +1031,10 @@ function Care() {
             })
         : 'Today'
   const next = gates.findIndex((n) => n > preview.total)
+  const specialty = specialties[track]
+  const nextMove = preview.total < specialty.days && gates[next] > specialty.days
+  const projectedMood = future ? preview.mood : selected.mood
+  const spirit = spiritFor(growth ? counts : u.progress.attributes, growth ? projectedMood : mood)
   function previewMove(i, total) {
     return moves.findLast((m) => m.track === i && m.days <= total)?.key || tricks[i]
   }
@@ -1017,14 +1055,15 @@ function Care() {
     say(line)
     document.querySelector('dialog:has(.palTabs)')?.scrollTo(0, 0)
   }
-  const quote = mood.days
-    ? [
-        'Check out these muscles!',
-        'Race you to the next bend!',
-        'Let’s take a big stretch together.',
-        'I like it when we mix things up.',
-      ][mood.index]
-    : 'I learn a new move with each kind of workout!'
+  const evolving = specialties.find(
+    (s) => s.key === action?.kind && u.progress.attributes[s.track] > s.days,
+  )
+  const milestone = history[today]
+  const lastSkill =
+    milestone.learned[0] ||
+    moves.find((m) => milestone.trained.includes(m.track) && milestone.attributes[m.track] === m.days)
+  const fresh = !message && lastSkill && milestone.date === u.today
+  const quote = today > 0 && today % 3 === 0 ? trait.line : spirit.quote
   return (
     <Sheet
       title={name}
@@ -1039,7 +1078,14 @@ function Care() {
         trophies={u.medals?.filter((m) => m.earned).length}
         className={growth ? 'tryOn growthStage' : 'tryOn'}
       >
-        <Toy pal={pal} habit={habits(u)} action={action} passive={growth} />
+        <Toy
+          pal={pal}
+          habit={habits(u)}
+          action={action}
+          passive={growth}
+          spirit={spirit}
+          environment={rooms[roomIn(pal.gear)]?.move}
+        />
         {viewing && (
           <button
             className="orb"
@@ -1052,7 +1098,20 @@ function Care() {
       </Scape>
       {!growth && (
         <div className="thought" aria-live="polite">
-          {message || quote}
+          {fresh ? (
+            <button
+              className="tryTrick"
+              aria-label={'Watch ' + lastSkill.label}
+              onClick={() => react(lastSkill.key, lastSkill.reaction || 'We learned that together!')}
+            >
+              <Play size={16} fill="currentColor" />
+              {lastSkill.key === 'pull'
+                ? 'Watch my first pull-up!'
+                : 'Look what we learned today! ' + lastSkill.label}
+            </button>
+          ) : (
+            message || quote
+          )}
         </div>
       )}
       <div className="tabs palTabs">
@@ -1095,6 +1154,21 @@ function Care() {
       </div>
       {!growth ? (
         <>
+          {evolving && (
+            <button className="storyLink" onClick={() => open('replay', { gesture: evolving.key })}>
+              <i>
+                <Clapperboard size={23} />
+              </i>
+              <span>
+                <strong>Compare {evolving.label}</strong>
+                <small>
+                  First try and latest · {u.progress.attributes[evolving.track]}{' '}
+                  {tracks[evolving.track].toLowerCase()} days
+                </small>
+              </span>
+              <ChevronRight size={19} />
+            </button>
+          )}
           <button className="actBar" onClick={() => react(trait.key, trait.line)}>
             <Play size={16} fill="currentColor" /> {trait.label}
             <small>
@@ -1134,7 +1208,17 @@ function Care() {
             {hasStreetRig(u.pal.kind) &&
               moves.map(({ key, label, track, days, reaction }, i) => {
                 const enabled = learned(u.progress.attributes).includes(key)
-                const Icon = [HandMetal, Binoculars, AudioLines, Shield, Orbit, Shirt][i]
+                const Icon = [
+                  HandMetal,
+                  Binoculars,
+                  AudioLines,
+                  Shield,
+                  Orbit,
+                  Shirt,
+                  BicepsFlexed,
+                  Flag,
+                  Music2,
+                ][i]
                 return (
                   <button
                     key={key}
@@ -1254,6 +1338,11 @@ function Care() {
                 Training preview
               </button>
             </div>
+            {!future && today > 0 && (
+              <button className="playStory" onClick={() => open('replay', { at: past })}>
+                <Clapperboard size={18} /> Play training replay <ChevronRight size={17} />
+              </button>
+            )}
             {future && (
               <div className="tabs">
                 {tracks.map((label, i) => (
@@ -1371,10 +1460,15 @@ function Care() {
                   {preview.total >= 7 && (
                     <>{moves.find((s) => s.track === track && s.top).label} learned · </>
                   )}
+                  {preview.total >= specialty.days && <>{specialty.label} learned · </>}
                   {preview.total} {tracks[track]} {preview.total === 1 ? 'day' : 'days'} total.{' '}
                   {next < 0
                     ? 'Kit complete. Your build keeps evolving.'
-                    : 'Next up at ' + gates[next] + ' days · ' + lines[track][next] + '.'}{' '}
+                    : 'Next up at ' +
+                      (nextMove ? specialty.days : gates[next]) +
+                      ' days · ' +
+                      (nextMove ? specialty.label : lines[track][next]) +
+                      '.'}{' '}
                   Nothing gets logged.
                 </small>
               </>
@@ -1390,25 +1484,25 @@ function Care() {
           </section>
           <div className="spread">
             <h3>
-              {viewing || (!future && at < today) ? 'Today · ' : ''}
-              {moods[mood.index]}
+              {viewing ? 'Preview · ' : !future && at < today ? 'Then · ' : ''}
+              {spirit.trait}
             </h3>
-            <b>Level {u.progress.level}</b>
+            {!viewing && (future || at === today) && <b>Level {u.progress.level}</b>}
           </div>
           <p>
-            {mood.days
-              ? (mood.index === 3
-                  ? 'You’ve been mixing training styles.'
-                  : tracks[mood.index] +
+            {projectedMood.days
+              ? (projectedMood.index === 3
+                  ? 'A mix of training styles.'
+                  : tracks[projectedMood.index] +
                     ' leads on ' +
-                    mood.high +
-                    ' of your last ' +
-                    mood.days +
+                    projectedMood.high +
+                    ' of the last ' +
+                    projectedMood.days +
                     ' training ' +
-                    (mood.days === 1 ? 'day.' : 'days.')) +
+                    (projectedMood.days === 1 ? 'day.' : 'days.')) +
                 ' ' +
-                name +
-                ' picks up your habits as you train.'
+                spirit.stance +
+                '.'
               : 'Your recent activities shape ' + name + '’s personality.'}
           </p>
           <Row onClick={() => open('studio', { pal: true })}>
@@ -1417,9 +1511,9 @@ function Care() {
           </Row>
           <ProgressRows />
           <small>
-            Each discipline counts once per day. Earn moves on days 1, 3 and 7, an effect on day 3, an
-            accessory on day 7 and kit colors on days 5, 10 and 14. Day 21 unlocks a costume color. Your
-            pal keeps growing after that.
+            Each discipline counts once per day. Earn moves on days 1, 3, 7 and 12, an effect on day 3,
+            an accessory on day 7 and kit colors on days 5, 10 and 14. Day 21 unlocks a costume color.
+            Your pal keeps growing after that.
           </small>
           {latest && <h3>Our memories</h3>}
           {[pin, latest, workouts.at(-1)].map((w, i, all) =>
@@ -1469,11 +1563,17 @@ function Reward() {
   const [act, play] = useState(() => move(kind))
   const [before, compare] = useState(false)
   const change = (idx >= 0 || added.length > 0) && u.build === 'auto'
-  const previous = buildFor(
-    'auto',
-    u.progress.attributes.map((d, i) => d - m.gains[i]),
-    oldFocus,
+  const growth = useMemo(
+    () => ({
+      from: { attributes: u.progress.attributes.map((d, i) => d - m.gains[i]), focus: oldFocus },
+      to: { attributes: u.progress.attributes, focus: currentFocus },
+    }),
+    [u, m],
   )
+  const previous = buildFor('auto', growth.from.attributes, growth.from.focus)
+  const dayCount = u.progress.days
+  const milestone = isMilestone(dayCount) && !past.some((row) => row.date === w.date)
+  const reveal = milestone || freshSkills.length > 0 || newMoves.length > 0
   const shown = before ? { ...u.pal, body: previous } : u.pal
   const clothes = rewards.filter(
     (g) => g.need && m.gains[g.track] && u.progress.attributes[g.track] === g.need && g.section === 1,
@@ -1492,7 +1592,15 @@ function Reward() {
         trophies={u.medals?.filter((m) => m.earned).length}
         className="tryOn"
       >
-        <Toy pal={shown} action={act} />
+        <Toy
+          pal={shown}
+          action={act}
+          growth={change && !before && act && reveal ? growth : null}
+          spirit={spiritFor(
+            before ? growth.from.attributes : u.progress.attributes,
+            temperament(before ? past : u.workouts),
+          )}
+        />
         <button
           className="orb"
           aria-label="Replay"
@@ -1516,7 +1624,19 @@ function Reward() {
           </b>
         )}
       </div>
-      {freshSkills.map((skill) => (
+      {reveal && (
+        <button className="storyLink" onClick={() => open('replay')}>
+          <i>
+            <Clapperboard size={23} />
+          </i>
+          <span>
+            <strong>{dayCount === 1 ? 'Your first training day' : dayCount + ' training days'}</strong>
+            <small>Watch {u.pal.name}’s training replay</small>
+          </span>
+          <ChevronRight size={19} />
+        </button>
+      )}
+      {[...freshSkills, ...newMoves.filter((m) => specialties.includes(m))].map((skill) => (
         <button
           key={skill.key}
           className="actBar"
@@ -1605,6 +1725,7 @@ function Reward() {
 }
 export function PepPanel() {
   const { modal } = useApp()
+  if (modal.type === 'replay') return <Replay />
   if (['intro', 'studio'].includes(modal.type)) return <Studio intro={modal.type === 'intro'} />
   if (['profile', 'goal'].includes(modal.type)) return <ProfilePanel />
   return modal.type === 'reward' ? <Reward /> : <Care />

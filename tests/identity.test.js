@@ -179,6 +179,22 @@ test('A wardrobe edit preserves a temporarily unavailable favorite without unloc
   assert.equal(log(a, 'Pull-ups').pal.idle, undefined)
 })
 
+test('A discipline specialty follows distinct dates and returns with the favorite after a correction', (t) => {
+  const { a, act, log, state } = setup(t)
+  const favorite = () =>
+    act(a, 'style', { kind: 'cat', name: 'Mo', gear: streetLook, price: 0, idle: 'rally' })
+  for (let n = 1; n < 12; n++) log(a, 'Squats', shift(day('UTC'), -n))
+  log(a, 'Dips', shift(day('UTC'), -1))
+  assert.throws(favorite)
+  const last = log(a, 'Dips')
+  assert.equal(favorite().pal.idle, 'rally')
+  assert.equal(state(a).progress.coins, last.progress.coins)
+  const today = last.workouts.find((w) => w.date === day('UTC'))
+  assert.equal(act(a, 'delete', { id: today.id }).pal.idle, undefined)
+  assert.throws(favorite)
+  assert.equal(log(a, 'Pull-ups').pal.idle, 'rally')
+})
+
 test('All eight fashion sets, room actions and unique animal gestures have playable poses', () => {
   const keys = Object.keys(species).map((id) => personality(id).key)
   assert.equal(new Set(keys).size, 8)

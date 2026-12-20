@@ -555,9 +555,9 @@ export function streetRig(pivot, look, initialBuild) {
           0.011 * build.chest +
           0.014 * build.core
     crouch = 0.066 * (build.legs ?? 0)
-    armWidth = 1 + 0.253 * armForm - 0.12 * lean
+    armWidth = 1 + 0.253 * armForm + 0.043 * (build.arms ?? 0) - 0.12 * lean
     legWidth = 1 + 0.16 * legForm - 0.106 * lean
-    thighWidth = legWidth + 0.112 * (build.legs ?? 0)
+    thighWidth = legWidth + 0.135 * (build.legs ?? 0)
     torsoWidth = 1 + 0.2 * power - 0.141 * lean
     const drive = build.legs == null ? 0.39 * power : 0.97 * legForm
     const stride = 1 - (1 - drive) * (1 - endurance) * (1 - 0.72 * agile)
@@ -587,7 +587,8 @@ export function streetRig(pivot, look, initialBuild) {
       'Grip',
       Math.max(motion.grip, motion.oath * motion.saluteReach, smooth(motion.flex, 0.47, 0.94)),
     )
-    for (const [weights, key] of flexors) weights[key] = motion.lift * (0.31 + 0.69 * armForm)
+    for (const [weights, key] of flexors)
+      weights[key] = (motion.lift + motion.squeeze) * (0.31 + 0.69 * armForm)
     const phase = Math.sin(t * 1.41) + 0.29 * Math.sin(t * 2.7 + 0.3)
     const settle = 1 - motion.ease
     const shift = (0.077 * phase - 0.105) * settle

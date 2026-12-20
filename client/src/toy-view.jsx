@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WebGLRenderer } from 'three'
+import { betweenBuilds } from './build-history.js'
 import { rooms } from './places.js'
 import { RoomView } from './room-view'
 import { personality } from './identity.js'
-import { durations, playback, stillTime } from './pal-motion'
+import { durations, playback, stillTime, sampleMotion, express } from './pal-motion'
 import { pixelGrid } from './ink'
 import { loadSkins, modelKey, cachedSkins } from './skins'
 import { designOf } from './palette.js'
@@ -60,6 +61,10 @@ export function Toy({
   pal,
   action,
   habit = 'hello',
+  spirit,
+  growth,
+  freeze,
+  environment,
   passive = false,
   paused = false,
   interactive = true,
@@ -72,6 +77,14 @@ export function Toy({
   const anim = useRef(null),
     touch = useRef(0)
   const [sample] = useState(playback)
+  const expression = useRef(spirit)
+  const stillFrame = useRef(freeze)
+  const morph = useRef(null)
+  useLayoutEffect(() => {
+    expression.current = spirit
+    stillFrame.current = freeze
+    ref.current.dispatchEvent(new Event('redraw'))
+  }, [spirit, freeze])
   const [fallback, fail] = useState(false)
   const look = pal || { kind: 'raccoon', name: 'Riff', gear: starter }
   const [loaded, setLoaded] = useState()
@@ -173,9 +186,16 @@ export function Toy({
   }, [key, pending, portrait])
   useLayoutEffect(() => {
     if (!model.current?.setBody) return
-    model.current.setBody(look.body)
+    morph.current =
+      growth && !matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? { growth, start: performance.now(), target: look.body }
+        : null
+    if (!morph.current) model.current.setBody(look.body)
     ref.current.dispatchEvent(new Event('redraw'))
-  }, [look.body])
+    return () => {
+      morph.current = null
+    }
+  }, [look.body, growth, key, pending, portrait])
   useLayoutEffect(() => {
     if (!model.current?.recolor) return
     model.current.recolor(look.gear)
@@ -207,24 +227,52 @@ export function Toy({
     if (!model.current) return
     const reduce = matchMedia('(prefers-reduced-motion: reduce)')
     const signature = personality(look.kind)
+    const tempo = signature.tempo * (spirit?.tempo || 1)
     const routine =
       street && asset
-        ? [signature.key, habit, 'nuzzle', signature.key, 'rest', habit, 'hello']
+        ? [
+            signature.key,
+            habit,
+            environment || 'nuzzle',
+            habit,
+            'rest',
+            signature.key,
+            environment || 'hello',
+          ]
         : [habit, 'hello', 'rest']
     let id,
+      exporting = false,
       last = 0,
       dirty = true,
       hidden = false,
-      next = performance.now() + 6800 / signature.tempo,
+      next = performance.now() + 6800 / tempo,
       count = 0
     const view = new IntersectionObserver((entries) => {
       hidden = !entries[0].isIntersecting
       if (!hidden) wake()
     })
     view.observe(ref.current)
+    function drawFrame({ kind, seconds }) {
+      const style = expression.current
+      const time = 1.59 + seconds
+      const frame = sampleMotion(kind, seconds, durations[kind], 0, style?.practice[kind])
+      model.current.pose(
+        time,
+        kind,
+        seconds,
+        angle.current.value,
+        durations[kind],
+        style ? express(frame, style, time) : frame,
+      )
+    }
     function tick(now) {
       id = null
-      if (document.hidden || hidden || !model.current) return
+      if (document.hidden || hidden || exporting || !model.current) return
+      if (stillFrame.current) {
+        ref.current.dataset.pose = stillFrame.current.kind
+        drawFrame(stillFrame.current)
+        return
+      }
       const a = angle.current
       const still = reduce.matches
       const ms = last ? now - last : 1000 / 60
@@ -235,7 +283,13 @@ export function Toy({
         if (now > next && !pan.current && !passive && !paused && !still) {
           if (!anim.current && Math.abs(Math.sin(a.target / 2)) < 0.24)
             anim.current = move(routine[count++ % routine.length])
-          next = now + (11400 + 6200 * Math.random()) / signature.tempo
+          next = now + (11400 + 6200 * Math.random()) / tempo
+        }
+        const change = morph.current
+        if (change) {
+          const t = still ? 1 : Math.max(0, (now - change.start) / 780)
+          model.current.setBody(t < 1 ? betweenBuilds(change.growth, t) : change.target)
+          if (t >= 1) morph.current = null
         }
         const ac = anim.current
         const elapsed = ac ? (now - ac.at) / 1000 : 0
@@ -250,7 +304,7 @@ export function Toy({
           still ? stillTime(kind) : Math.max(0, elapsed),
           a.value,
           duration,
-          sample(anim.current, now, still),
+          sample(anim.current, now, still, expression.current),
         )
       }
       if (!paused && !still) id = requestAnimationFrame(tick)
@@ -265,13 +319,36 @@ export function Toy({
       if (!toy) return
       const size = canvas.width
       if (look.finish !== 'pixel' && size < 1152) toy.renderer.setSize(1152, 1152, false)
-      toy.redraw()
+      if (stillFrame.current) drawFrame(stillFrame.current)
+      else toy.redraw()
       queueMicrotask(() => {
         if (model.current !== toy) return
         if (canvas.width !== size) toy.renderer.setSize(size, size, false)
         wake()
       })
     }
+    // Movie frames use the same camera and rig as the preview, but a
+    // fixed sample clock. An expensive GPU readback cannot skip a pose.
+    let originalWidth
+    const capture = (e) => {
+      if (!e.detail) {
+        exporting = false
+        if (originalWidth && model.current)
+          model.current.renderer.setSize(originalWidth, originalWidth, false)
+        originalWidth = undefined
+        wake()
+        return
+      }
+      if (!model.current) return
+      if (look.finish !== 'pixel' && canvas.width < 720) {
+        originalWidth = canvas.width
+        model.current.renderer.setSize(720, 720, false)
+      }
+      exporting = true
+      drawFrame(e.detail)
+      e.detail.ready = true
+    }
+    canvas.addEventListener('storyframe', capture)
     canvas.addEventListener('compose', compose)
     canvas.addEventListener('redraw', wake)
     document.addEventListener('visibilitychange', wake)
@@ -280,12 +357,13 @@ export function Toy({
     return () => {
       cancelAnimationFrame(id)
       view.disconnect()
+      canvas.removeEventListener('storyframe', capture)
       canvas.removeEventListener('compose', compose)
       canvas.removeEventListener('redraw', wake)
       document.removeEventListener('visibilitychange', wake)
       reduce.removeEventListener('change', wake)
     }
-  }, [key, pending, paused, passive, habit, action, sample])
+  }, [key, pending, paused, passive, habit, action, sample, environment, spirit?.tempo])
   const redraw = () => ref.current.dispatchEvent(new Event('redraw'))
   function greet(zone) {
     const cycle = ['hello', personality(look.kind).key, habit, 'jump', 'rest']

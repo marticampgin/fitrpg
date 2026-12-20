@@ -109,9 +109,13 @@ export function temperament(workouts) {
   for (const w of workouts)
     if (dates.includes(w.date)) for (const a of w.items) byTrack[trackOf(a)].add(w.date)
   const scores = byTrack.map((d) => d.size)
+  return recentTemperament(scores, dates.length, dates.at(-1))
+}
+
+export function recentTemperament(scores, days, last) {
   const high = Math.max(...scores)
   const index = !high ? 4 : scores.filter((n) => n === high).length > 1 ? 3 : leading(scores)
-  return { ...voices[index], index, high, days: dates.length, last: dates.at(-1) }
+  return { ...voices[index], index, high, days, last }
 }
 
 function moment(w, a = w.items[0]) {

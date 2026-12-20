@@ -801,6 +801,22 @@
   font-weight: 850;
   font-size: 1rem;
 }
+.pep .thought:has(.tryTrick) {
+  padding: 0;
+}
+.pep .thought .tryTrick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  min-height: 44px;
+  color: inherit;
+  font: inherit;
+  border-radius: inherit;
+}
+.pep .thought .tryTrick svg {
+  flex: none;
+}
 .thought:before {
   content: '';
   position: absolute;
@@ -1212,6 +1228,11 @@
 @media (max-height: 730px) and (max-width: 849px) {
   .showroom {
     grid-template-rows: var(--head) auto minmax(0, 1fr) 24px;
+  }
+}
+@media (max-height: 625px) and (max-width: 849px) {
+  .showroom {
+    height: max(305px, calc(100svh - var(--nav) - 159px));
   }
 }
 @media (max-height: 495px) {

@@ -297,6 +297,13 @@ export function skaterLeg({
     }
     const ankle = new V(x, y, z)
     if (rig && !ride) {
+      const footLift = right ? motion.stepR : motion.stepL
+      ankle.y += footLift
+      // Only a raised shoe can travel. During the finish-line hop both
+      // shoes have clearance, then meet the same marks on landing.
+      ankle.x += motion.stepWide * Math.min(1, footLift / 0.24)
+      ankle.z += s * motion.leadFoot * Math.min(1, (footLift + motion.popUp) / 0.282)
+      shoe.rotation.x += 0.57 * footLift
       ankle.z += 0.694 * motion.seated
       ankle.x += s * (0.105 * motion.kick + 0.16 * motion.inversion)
       ankle.y += 0.14 * motion.kick * (s > 0 ? 1 : 0.27) + 0.325 * motion.leanLeg * (s > 0 ? 1 : 0)

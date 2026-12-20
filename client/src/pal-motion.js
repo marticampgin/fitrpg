@@ -31,6 +31,9 @@ function arc(x) {
 
 export const stillTime = (mode) => {
   if (mode === 'jump' || mode === 'spin') return durations[mode] / 2
+  if (mode === 'rally') return lengths.rally * 0.63
+  if (mode === 'stride') return lengths.stride * 0.568
+  if (mode === 'shuffle') return lengths.shuffle * 0.451
   if (Object.hasOwn(lengths, mode))
     return (
       lengths[mode] *
@@ -75,7 +78,13 @@ function leap(t, mode, weight) {
 
 // All channels are weighted before solving the limbs. This keeps both feet,
 // props, expressions and wings on the same timeline at any screen refresh rate.
-export function sampleMotion(mode, seconds, duration = durations[mode] || 3, transition = 0) {
+export function sampleMotion(
+  mode,
+  seconds,
+  duration = durations[mode] || 3,
+  transition = 0,
+  practice = 0,
+) {
   const t = Math.max(0, seconds)
   const edge = Math.min(t, duration - t)
   const enter = mode === 'rest' ? 0.82 : mode === 'eat' ? 0.38 : 0.51
@@ -95,7 +104,7 @@ export function sampleMotion(mode, seconds, duration = durations[mode] || 3, tra
   const stride = (t - 0.48) * 10.12
   const u = t / duration
   return {
-    ...accent(mode, t, ease, u),
+    ...accent(mode, t, ease, u, practice),
     ease: ease - active('nuzzle'),
     nuzzle: active('nuzzle'),
     purr: active('nuzzle') * Math.sin(t * 7.9 - 1.6),
@@ -136,11 +145,36 @@ export function sampleMotion(mode, seconds, duration = durations[mode] || 3, tra
   }
 }
 
+// Use the last eight training dates to animate a resting character. All
+// offsets yield to authored actions and follow the same chest and head bones.
+export function express(frame, { lead, confidence }, t) {
+  const rest = confidence * (1 - frame.ease) * (1 - frame.nuzzle)
+  if (!rest) return frame
+  const p = { ...frame }
+  const breath = sin(t * 2.85)
+  const sway = sin(t * 1.89 + 0.74)
+  const listen = Math.max(0, cos(t * 0.97)) ** 6
+  const power = rest * (lead === 0 ? 1 : lead === 3 ? 0.53 : 0)
+  const quick = rest * (lead === 1 ? 1 : lead === 3 ? 0.53 : 0)
+  const loose = rest * (lead === 2 ? 1 : lead === 3 ? 0.53 : 0)
+  p.dip += -(0.068 - 0.017 * breath) * power + 0.074 * quick + 0.031 * loose * sway
+  p.turnChest += 0.139 * power + 0.126 * loose * sway
+  p.weight += 0.063 * loose * sway + 0.038 * quick * breath
+  p.tilt += 0.059 * loose * sway - 0.031 * power
+  p.nod += -0.051 * power - 0.081 * quick + 0.035 * loose * breath
+  p.cock += 0.085 * loose * sway - 0.046 * power
+  p.look += -0.123 * power + 0.239 * listen * quick - 0.088 * loose * sway
+  p.ear -= quick * 0.165 * listen
+  p.tailBeat += 0.164 * quick * sin(t * 4.85) + 0.084 * loose * sway
+  p.smile += 0.28 * power + 0.315 * loose * listen
+  return p
+}
+
 // Keep only the last displayed pose when replacing a move. Fade its targets
 // out as the new ones take over, then solve the joints once for that frame.
 export function playback() {
   let current, previous, last
-  return (action, now, reduced = false) => {
+  return (action, now, reduced = false, spirit) => {
     const kind = action?.kind || 'idle'
     const duration = durations[kind] || 3
     const elapsed = Math.max(0, (now - (action?.at ?? now)) / 1000)
@@ -152,7 +186,13 @@ export function playback() {
     // Give an interrupted handstand time to land, even for quick actions.
     const transition = Math.max(kind === 'eat' ? 0.38 : 0.51, 0.59 * (previous?.inversion || 0))
     if (reduced || !action || elapsed >= transition) previous = null
-    const frame = sampleMotion(kind, seconds, duration, previous ? transition : 0)
+    const frame = sampleMotion(
+      kind,
+      seconds,
+      duration,
+      previous ? transition : 0,
+      spirit?.practice[kind] || 0,
+    )
     if (previous) {
       const weight = 1 - smooth(elapsed / transition)
       for (const key in frame) {
@@ -166,8 +206,13 @@ export function playback() {
       const overhead = 0.92 * previous.inversion
       frame.lZ += arc * (overhead + 1.5 * Math.max(0, previous.lX - 0.18))
       frame.rZ += arc * (overhead + 1.5 * Math.max(0, -previous.rX - 0.18))
+      // Liftoff drops the left fist almost straight down from Double flex.
+      // Swing it forward on release so the elbow clears the jacket.
+      if (kind === 'launch') frame.lZ += 1.54 * arc * previous.squeeze
     }
     last = frame
-    return frame
+    // Keep ambient motion out of the stored transition. Repeated taps
+    // must not accumulate the same shoulder or tail offset.
+    return spirit ? express(frame, spirit, reduced ? 1 : now / 1000) : frame
   }
 }
