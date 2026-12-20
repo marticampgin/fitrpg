@@ -90,6 +90,11 @@
   clip-path: none;
   text-shadow: none;
 }
+@media (hover: hover) {
+  .pep :is(.juice, .orb, .snackLink):not(:disabled):hover {
+    filter: brightness(1.07);
+  }
+}
 .pep .btn.plain {
   background: var(--soft);
   box-shadow: 0 4px var(--deep);
@@ -520,6 +525,8 @@
 .palName {
   position: relative;
   grid-row: 2;
+  /* Keep the centered name and XP clear of the 42px room button plus an 8px gap. */
+  max-width: calc(94% - 100px);
   justify-self: start;
   z-index: 1;
   left: 50%;
@@ -536,6 +543,7 @@
 }
 .palName span,
 .palName > div {
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -545,7 +553,7 @@
   letter-spacing: -0.045em;
   text-transform: uppercase;
   text-shadow: 0 4px #4e0a37;
-  max-width: 65vw;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -567,6 +575,7 @@
   gap: 7px;
 }
 .pep .palName .bar {
+  min-width: 0;
   width: clamp(90px, 25vw, 145px);
   height: 12px;
   border-radius: 2px;
@@ -821,6 +830,9 @@
 }
 .palMoves button svg {
   color: var(--mint);
+}
+.loot:empty {
+  display: none;
 }
 .loot,
 .loot b {

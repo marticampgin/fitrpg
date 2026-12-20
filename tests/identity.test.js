@@ -161,6 +161,24 @@ test('Exercise dates earn moves, survive gear changes, and recalculate after del
   assert.equal(favorite('pull').pal.idle, 'pull')
 })
 
+test('A wardrobe edit preserves a temporarily unavailable favorite without unlocking it', (t) => {
+  const { a, b, act, state, log, connect } = setup(t)
+  connect()
+  const look = { kind: 'cat', name: 'Mo', gear: streetLook, price: 0 }
+  const first = log(a, 'Pull-ups')
+  act(a, 'style', { ...look, idle: 'pull' })
+  act(a, 'delete', { id: first.workouts[0].id })
+  const outfit = { ...look, gear: collectionsByLabel[0][1], save: 2 }
+  assert.equal(act(a, 'style', outfit).pal.idle, undefined)
+  assert.equal(state(b).contacts[0].pal.idle, undefined)
+  assert.throws(() => act(a, 'style', { ...outfit, idle: 'pull' }))
+  const again = log(a, 'Pull-ups')
+  assert.equal(again.pal.idle, 'pull')
+  assert.deepEqual(again.outfits[2], outfit.gear)
+  act(a, 'style', { ...outfit, idle: 'auto' })
+  assert.equal(log(a, 'Pull-ups').pal.idle, undefined)
+})
+
 test('All eight fashion sets, room actions and unique animal gestures have playable poses', () => {
   const keys = Object.keys(species).map((id) => personality(id).key)
   assert.equal(new Set(keys).size, 8)

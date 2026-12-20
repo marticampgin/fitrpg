@@ -1,4 +1,3 @@
-
 @import '@fontsource-variable/source-sans-3';
 :root {
   color-scheme: dark;
@@ -609,7 +608,7 @@ main {
   }
 }
 @media (hover: hover) {
-  button:not(:disabled):hover {
+  button:where(:not(:disabled):hover) {
     color: var(--gold);
   }
   .btn:not(.plain):hover {

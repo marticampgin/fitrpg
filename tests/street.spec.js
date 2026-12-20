@@ -40,7 +40,10 @@ test('All rooms have a pose, a group can keep a photo and a private home survive
   expect(await photo.evaluate((img) => img.naturalWidth)).toBe(1440)
   await expect(p.getByRole('link', { name: 'Save photo' })).toHaveAttribute('download', 'Pepstep.png')
   await click(p, 'Retake')
+  await click(p, 'Space station')
+  await expect(room).toHaveAttribute('data-place', 'station')
   await click(p, 'Room')
+  await expect(room).toHaveAttribute('data-place', 'garden')
   await click(p, 'Set as home')
   await expect(p.locator('.showroom')).toHaveAttribute('data-place', 'garden')
   await p.reload()
@@ -53,6 +56,54 @@ test('All rooms have a pose, a group can keep a photo and a private home survive
   await expect(room.locator('[data-growth="0.0000000,0.0000000,0.0000000"]')).toHaveCount(2)
   await click(p, 'Current')
   await expect(p.getByRole('slider', { name: 'Compare builds' })).toHaveValue('100')
+  await click(p, 'Room')
+  await expect(room).toHaveAttribute('data-place', 'garden')
+  await click(p, 'Together')
+  await click(p, 'Space station')
+  await expect(room).toHaveAttribute('data-place', 'station')
+  await click(p, 'Room')
+  await expect(room).toHaveAttribute('data-place', 'garden')
+  await click(p, 'Together')
+  await expect(room).toHaveAttribute('data-place', 'station')
+})
+
+test('Reset preview cancels a held costume pose and restores the original view', async ({
+  page: p,
+}) => {
+  await click(p, 'Shop')
+  const canvas = p.locator('.tryOn [data-rig=street] canvas')
+  await expect(canvas).toHaveAttribute('data-pose', 'idle')
+  const original = await p.locator('.chosen').innerText()
+  await p.locator('.tiles button').filter({ hasText: 'Superhero' }).first().click()
+  await expect(canvas).toHaveAttribute('data-pose', 'launch')
+  await click(p, 'Turn around')
+  await click(p, 'Reset preview')
+  await expect(canvas).toHaveAttribute('data-pose', 'idle')
+  await expect(p.locator('.chosen')).toHaveText(original, { useInnerText: true })
+  await expect(p.locator('.chosen')).toHaveJSProperty('scrollLeft', 0)
+})
+
+test('A long name clears the room button and primary actions retain contrast on hover', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 320, height: 640 })
+  await click(p, 'Shop')
+  await click(p, 'Pal')
+  const name = 'WWWWWWWWWWWWWW'
+  await p.getByLabel('Pal name').fill(name)
+  await click(p, 'Wear look')
+  await expect(p.locator('.palName')).toContainText(name)
+  await p.evaluate(() => document.fonts.ready)
+  const pal = await p.locator('.palName').boundingBox()
+  const room = await button(p, 'My room').boundingBox()
+  expect(pal.x).toBeGreaterThan(room.x + room.width)
+  for (const label of ['Log workout', 'Play and care', 'Customize']) {
+    const control = button(p, label)
+    await p.mouse.move(0, 0)
+    const ink = await control.evaluate((el) => getComputedStyle(el).color)
+    await control.hover()
+    await expect(control).toHaveCSS('color', ink)
+  }
 })
 
 test('All new collections load on the 3D rig, play the matching gesture and save in the active room', async ({
@@ -155,6 +206,36 @@ test('Two friends can opt in to visits, exchange cheers and start a private seve
   } finally {
     await q.close()
   }
+})
+
+test('A second workout can add a new muscle group without duplicating a training day', async ({
+  page: p,
+}) => {
+  await register(p, 'focus' + Date.now().toString().slice(-7), 'Miles')
+  const log = async (text) => {
+    await click(p, 'Log workout')
+    await p.getByLabel('Describe your workout').fill(text)
+    await click(p, 'Review workout')
+    await click(p, 'Save workout')
+    await expect(button(p, 'Done')).toBeVisible()
+  }
+  const sheet = p.locator('dialog')
+  await log('3 pull ups')
+  await expect(sheet).toContainText('Strength +1')
+  await click(p, 'Done')
+  await log('15 push ups')
+  await expect(sheet).toContainText('Chest +1 day')
+  await expect(sheet).not.toContainText('Already counted')
+  await expect(sheet.locator('.loot')).toBeHidden()
+  await click(p, 'Before workout')
+  await expect(sheet.locator('.focusMatrix')).toContainText(/chest\s*0d/i)
+  await click(p, 'After workout')
+  await expect(sheet.locator('.focusMatrix')).toContainText(/chest\s*1d/i)
+  await expect(sheet).toContainText(/Strength\s*1 day/)
+  await click(p, 'Done')
+  await log('10 bench presses')
+  await expect(sheet).toContainText('Already counted for this date')
+  await expect(sheet).not.toContainText('Chest +1 day')
 })
 
 test('A first pull-up day teaches a trick and adds one back day', async ({ page: p }) => {

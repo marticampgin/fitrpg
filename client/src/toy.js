@@ -876,6 +876,9 @@ export function makeToy(canvas, look, shared) {
       deck.rotation.y = -1.028 * stand - 1.31 * run
       deck.rotation.z = 0.391 * stand
       deck.scale.setScalar(0.927 - 0.245 * stand)
+      // Shrink from the wheels so a disappearing board cannot float under
+      // the trailing heel and drop it when the last corner clears.
+      if (modern) deck.scale.multiplyScalar(1 - T.MathUtils.smoothstep(training, 0.04, 0.68))
       // Keep the low wheels on the floor while the rider rocks the board.
       const tilt = deck.rotation.z
       deck.position.y = -0.282 + air + deck.scale.y * (1.104 * sin(tilt) + 0.194 * cos(tilt) + 0.191)
@@ -889,7 +892,6 @@ export function makeToy(canvas, look, shared) {
       const offset = 2.464 * (1 - cos(angle))
       const shift = -1.945 * sin(angle)
       pivot.position.set(shift * sin(yaw + angle), offset, shift * cos(yaw + angle))
-      if (ride) kit.deck.scale.multiplyScalar(1 - T.MathUtils.smoothstep(training, 0.04, 0.68))
     }
     pivot.rotation.y = yaw + 2 * pi * turn + pi * motion.inversion
     pivot.rotation.z = ride ? rise * 0.48 : 0

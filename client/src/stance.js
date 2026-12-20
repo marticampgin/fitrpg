@@ -278,23 +278,22 @@ export function skaterLeg({
       angle,
     )
     const { sole, surface } = contact(points, shoe.quaternion, x, z, deck)
-    let y
+    let y =
+      sole + air + (rig ? 0.355 * recovery + (right ? 0.173 : 0.306) * tuck : 0.142 * (run + step * s))
     if (ride && deck.scale.x > 0.001) {
       const floor = sole - 0.282
       const flat = deck.position.y + 0.068 * deck.scale.y + sole
-      const lower = T.MathUtils.smoothstep(sit, rig ? 0.22 : 0.43, 1)
+      // Hold the heels up until they clear the rim before settling onto the floor.
+      const lower = T.MathUtils.smoothstep(sit, rig ? 0.602 : 0.43, 1)
       const offDeck = right ? run : stand
       const height = T.MathUtils.lerp(flat, floor, Math.min(1, offDeck + lower))
       // Plant the lead foot before the pushing foot leaves the deck.
       const recovery = right
         ? 0.226 * (run + step) + 0.27 * rock * run
         : 0.266 * rock * (rig ? 1 - T.MathUtils.smoothstep(run, 0.13, 0.567) : 1)
-      y = Math.max(surface, height + recovery)
-    } else {
-      y =
-        sole +
-        air +
-        (rig ? 0.355 * recovery + (right ? 0.173 : 0.306) * tuck : 0.142 * (run + step * s))
+      // Transfer support before the board disappears for a bar or handstand move.
+      const support = T.MathUtils.smoothstep(deck.scale.x, 0.001, 0.66)
+      y = Math.max(surface, T.MathUtils.lerp(y, height + recovery, support))
     }
     const ankle = new V(x, y, z)
     if (rig && !ride) {
@@ -611,7 +610,10 @@ export function skaterArm({
       // interpolation to the brim passes close to the shoulder and
       // forces the elbow to fold through itself halfway up.
       const liftOut = 4 * (1 - ease)
-      if (s > 0) add(0.128 * liftOut * motion.saluteReach, 0, 0.446 * liftOut * motion.saluteReach)
+      // The overall ease can stay at one throughout a move-to-move transition.
+      // Keep the brim reach clear even when there is no intervening idle pose.
+      const brim = 4 * (1 - Nod) * motion.saluteReach
+      if (s > 0) add(0.128 * brim, 0, 0.446 * brim)
       const reachOut = (stretch + (s > 0 ? hello : 0) + Sidebeat + flex + run + jump) * liftOut
       add(s * (0.08 * reachOut + 0.121 * (run + jump) * liftOut), 0, 0.166 * reachOut)
       if (Nod && s > 0) {
@@ -716,13 +718,18 @@ export function skaterArm({
         wrist.quaternion.premultiply(chest.identity().slerp(rig.chestRotation, weight))
       }
       if (motion.flair) {
-        wrist.rotation.z += (s > 0 ? motion.rRoll : motion.lRoll) - relaxed * motion.flair
         wrist.rotation.x -= 0.28 * motion.flair
         wrist.quaternion.premultiply(chest.identity().slerp(rig.chestRotation, motion.flair))
       }
       if (guided) wrist.quaternion.premultiply(chest.identity().slerp(rig.chestRotation, guided))
-      if (tuck)
-        wrist.quaternion.slerp(chest.copy(rig.pocketRotation).multiply(tucked), Math.max(tuck, slide))
+      // Roll in the free wrist's local frame. Including the roll in the pocket
+      // blend can cross 180 degrees and make slerp flip to the opposite arc.
+      const pocket = Math.max(tuck, slide)
+      if (pocket) wrist.quaternion.slerp(chest.copy(rig.pocketRotation).multiply(tucked), pocket)
+      if (motion.flair) {
+        const roll = (s > 0 ? motion.rRoll : motion.lRoll) - relaxed * motion.flair
+        wrist.rotateZ(roll * (1 - pocket))
+      }
       return rig.arm(s, shoulder, elbow, hand, wrist)
     }
     fingers.scale.set(1 + 0.077 * greeting, 1 + 0.533 * greeting - 0.28 * flex, 1)

@@ -194,6 +194,12 @@
   gap: 10px;
   min-width: 0;
 }
+.compareBodies .spread b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .pep .souvenir img {
   width: 100%;
   max-height: 58svh;

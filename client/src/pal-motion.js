@@ -75,11 +75,11 @@ function leap(t, mode, weight) {
 
 // All channels are weighted before solving the limbs. This keeps both feet,
 // props, expressions and wings on the same timeline at any screen refresh rate.
-export function sampleMotion(mode, seconds, duration = durations[mode] || 3) {
+export function sampleMotion(mode, seconds, duration = durations[mode] || 3, transition = 0) {
   const t = Math.max(0, seconds)
   const edge = Math.min(t, duration - t)
   const enter = mode === 'rest' ? 0.82 : mode === 'eat' ? 0.38 : 0.51
-  const ease = durations[mode] ? smooth(edge / enter) : 0
+  const ease = durations[mode] ? smooth(edge / Math.max(enter, transition)) : 0
   const active = (name) => (mode === name ? ease : 0)
   const bound = active('bound')
   const jump = active('jump') + active('spin') + bound
@@ -145,19 +145,27 @@ export function playback() {
     const duration = durations[kind] || 3
     const elapsed = Math.max(0, (now - (action?.at ?? now)) / 1000)
     const seconds = reduced ? stillTime(kind) : elapsed
-    const frame = sampleMotion(kind, seconds, duration)
     if (current !== action) {
       previous = last?.ease > 0 || last?.nuzzle > 0 ? last : null
       current = action
     }
-    if (reduced || !action || elapsed >= 0.51) previous = null
+    // Give an interrupted handstand time to land, even for quick actions.
+    const transition = Math.max(kind === 'eat' ? 0.38 : 0.51, 0.59 * (previous?.inversion || 0))
+    if (reduced || !action || elapsed >= transition) previous = null
+    const frame = sampleMotion(kind, seconds, duration, previous ? transition : 0)
     if (previous) {
-      const weight = 1 - smooth(elapsed / (kind === 'eat' ? 0.38 : 0.51))
+      const weight = 1 - smooth(elapsed / transition)
       for (const key in frame) {
         // A turn finishing at 360 degrees is already facing forward.
         const value = key === 'turn' ? previous.turn - Math.round(previous.turn) : previous[key]
         frame[key] += weight * value
       }
+      // An overhead grip or cross-body swing needs to clear the shoulder
+      // on release. A straight cut to the next target can flip the elbow.
+      const arc = weight * (1 - weight)
+      const overhead = 0.92 * previous.inversion
+      frame.lZ += arc * (overhead + 1.5 * Math.max(0, previous.lX - 0.18))
+      frame.rZ += arc * (overhead + 1.5 * Math.max(0, -previous.rX - 0.18))
     }
     last = frame
     return frame

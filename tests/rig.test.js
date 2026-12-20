@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Vector3, Matrix4 } from 'three'
 import { makeToy } from '../client/src/toy.js'
-import { durations, playback, sampleMotion } from '../client/src/pal-motion.js'
+import { durations, playback, sampleMotion, stillTime } from '../client/src/pal-motion.js'
 import { starter } from '../client/src/closet.js'
 
 // Only the ground-shadow texture needs a 2D context for the raccoon.
@@ -442,6 +442,76 @@ test('Street pieces fit both species, including sleeve layers, pack straps and s
         })
       }
       m.dispose()
+    }
+  }
+})
+
+test('Pocketed paws and skater heels travel smoothly through releases and interruptions', async (t) => {
+  stubShadowCanvas(t)
+  const { Quaternion } = await import('three')
+  const { streetLook } = await import('../client/src/closet.js')
+  const asset = await sourceAsset()
+  for (const [kind, gear] of [
+    ['raccoon', streetLook],
+    ['cat', starter],
+  ]) {
+    const toy = makeToy(
+      null,
+      { asset, kind, gear },
+      { render: (scene) => scene.updateMatrixWorld(true) },
+    )
+    t.after(() => toy.dispose())
+    const joint = (name) => toy.scene.getObjectByName(name)
+    const rotation = (name) => joint(name).getWorldQuaternion(new Quaternion()).normalize()
+    const foot = (side) => joint('Foot' + side).getWorldPosition(new Vector3())
+    for (const clip of ['pull', 'muscle', 'spar', 'record', 'wash', 'rest']) {
+      const length = durations[clip]
+      for (const start of [0, length - 0.8]) {
+        toy.pose(1.59 + start, clip, start)
+        const hands = { L: rotation('PawL'), R: rotation('PawR') }
+        const feet = { L: foot('L'), R: foot('R') }
+        for (let i = 1; i <= 48; i++) {
+          const time = start + i / 60
+          toy.pose(1.59 + time, clip, time)
+          for (const side of ['L', 'R']) {
+            const hand = rotation('Paw' + side)
+            const ankle = foot(side)
+            const label = kind + ' ' + clip + ' ' + side + ' at ' + time
+            assert.ok(hand.angleTo(hands[side]) < 0.34, 'paw flipped: ' + label)
+            assert.ok(ankle.distanceTo(feet[side]) < 0.1, 'foot popped: ' + label)
+            hands[side] = hand
+            feet[side] = ankle
+          }
+        }
+      }
+    }
+    for (const [from, to, start = stillTime(from)] of [
+      ['drive', 'stretch', durations.drive * 0.67],
+      ['invert', 'launch'],
+      ['flipstand', 'eat'],
+      ['Scout', 'Nod'],
+      ['rest', 'Nod'],
+    ]) {
+      const sample = playback()
+      const prev = { kind: from, at: -1000 * start }
+      const next = { kind: to, at: 0 }
+      toy.pose(1.59, from, start, 0, durations[from], sample(prev, 0))
+      let prior = [rotation('SleeveL'), rotation('SleeveR')]
+      let priorFoot = foot('R')
+      for (let i = 0; i <= 37; i++) {
+        const s = i / 60
+        toy.pose(1.59 + s, to, s, 0, durations[to], sample(next, 1000 * s))
+        const sleeves = [rotation('SleeveL'), rotation('SleeveR')]
+        const ankle = foot('R')
+        const label = kind + ' ' + from + ' to ' + to + ' at ' + i
+        assert.ok(
+          sleeves.every((q, j) => q.angleTo(prior[j]) < 0.5),
+          'sleeve snapped: ' + label,
+        )
+        assert.ok(ankle.distanceTo(priorFoot) < 0.32, 'rushed landing: ' + label)
+        prior = sleeves
+        priorFoot = ankle
+      }
     }
   }
 })

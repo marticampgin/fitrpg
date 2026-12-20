@@ -156,7 +156,8 @@ export function House() {
   const visitor = guests.find((v) => v.id === modal.guest)
   const host = visitor || u
   const own = host === u
-  const [place, select] = useState(host.home || u.home || 'den')
+  const [room, selectRoom] = useState(host.home || u.home || 'den')
+  const [backdrop, selectBackdrop] = useState(null)
   const [mode, show] = useState(modal.mode || 'Room')
   const [sharing, setSharing] = useState(!!u.openRoom)
   const [invited, invite] = useState(visitor ? [visitor.id] : [])
@@ -172,9 +173,10 @@ export function House() {
     },
     [photo],
   )
-  const occasion = rooms[place]
   const compare = mode === 'Compare',
     group = mode === 'Together'
+  const place = group ? (backdrop ?? room) : room
+  const occasion = rooms[place]
   const attendees =
     group || compare
       ? [u, ...(compare ? (visitor ? [visitor] : []) : guests.filter((v) => invited.includes(v.id)))]
@@ -375,7 +377,11 @@ export function House() {
                       key={id}
                       aria-pressed={place === id}
                       onClick={() => {
-                        select(id)
+                        if (group) selectBackdrop(id)
+                        else {
+                          selectRoom(id)
+                          selectBackdrop(null)
+                        }
                         play(null)
                       }}
                     >

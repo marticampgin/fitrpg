@@ -822,6 +822,8 @@ function Studio({ page = false, intro = false }) {
               rememberColors({})
               focus(undefined)
               slot(null)
+              panel.current.querySelector('.chosen').scrollLeft = 0
+              play({ view: 'reset' })
             }}
           >
             <RotateCcw size={19} />
@@ -1457,6 +1459,10 @@ function Reward() {
   const oldFocus = trainingFocus(past)
   const currentFocus = trainingFocus(u.workouts)
   const added = trained.filter((k) => currentFocus[k] > oldFocus[k])
+  const credits =
+    idx >= 0
+      ? m.gains.flatMap((n, i) => (n ? [tracks[i] + ' +1'] : []))
+      : added.map((region) => region[0].toUpperCase() + region.slice(1) + ' +1 day')
   const kind = m.records.length
     ? 'record'
     : freshSkills[0]?.key || newMoves[0]?.key || tricks[idx < 0 ? trackOf(w.items[0]) : idx]
@@ -1558,26 +1564,26 @@ function Reward() {
           )}
           <BuildMeter attributes={u.progress.attributes.map((n, i) => n - (before ? m.gains[i] : 0))} />
           <small>
-            {m.gains
-              .flatMap((gain, i) =>
-                gain
-                  ? [
-                      [
-                        'Strength builds the chest and arms.',
-                        'Endurance shapes the waist and stride.',
-                        'Agility shapes the legs and stance.',
-                      ][i],
-                    ]
-                  : [],
-              )
-              .join(' ')}
+            {idx < 0
+              ? 'Each muscle group tracks its own days. Your training day still counts once.'
+              : m.gains
+                  .flatMap((gain, i) =>
+                    gain
+                      ? [
+                          [
+                            'Strength builds the chest and arms.',
+                            'Endurance shapes the waist and stride.',
+                            'Agility shapes the legs and stance.',
+                          ][i],
+                        ]
+                      : [],
+                  )
+                  .join(' ')}
           </small>
         </section>
       )}
       <p>
-        {w.name} ·{' '}
-        {m.gains.flatMap((n, i) => (n ? [tracks[i] + ' +1'] : [])).join(' · ') ||
-          'Already counted for this date'}
+        {w.name} · {credits.join(' · ') || 'Already counted for this date'}
       </p>
       {m.records.map((r) => (
         <strong key={r.name}>

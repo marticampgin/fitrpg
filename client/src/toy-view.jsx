@@ -183,7 +183,12 @@ export function Toy({
   }, [outfit])
   useLayoutEffect(() => {
     queued.current = null
-    if (!action) {
+    if (action?.view === 'reset') {
+      pan.current = null
+      angle.current.target = faceFront(angle.current.target)
+      touch.current = 0
+    }
+    if (!action || action.view === 'reset') {
       anim.current = null
       return
     }

@@ -459,10 +459,12 @@ export function createStore(path) {
         u.pal = {
           ...u.pal,
           build: choose(b.build ?? 'auto', Object.keys(builds)),
-          idle: choose(b.idle ?? s.pal.idle ?? 'auto', [
-            'auto',
-            ...learned(s.progress.attributes, u.workouts),
-          ]),
+          // An unavailable favorite is hidden from the profile until earned again.
+          // An unrelated wardrobe edit should preserve that private preference.
+          idle:
+            b.idle == null
+              ? (u.pal?.idle ?? 'auto')
+              : choose(b.idle, ['auto', ...learned(s.progress.attributes, u.workouts)]),
           finish: choose(b.finish ?? s.pal.finish, ['lowpoly', 'pixel', 'ink']),
           closet,
           outfits,
