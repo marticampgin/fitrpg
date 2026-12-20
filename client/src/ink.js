@@ -1,13 +1,12 @@
 import * as T from 'three'
 
-// Riff's limited palette is authored in display colours. Pick the shadow
-// band per facet, before the pixel pass, so a moving cheek or sleeve keeps
-// its local colour even when it turns away from the key light.
+// Use the sculpted normals through the cel ramp. A curved snout keeps
+// its shading as it turns, while deliberately sharp edges retain a crease.
 export function celPaint(color) {
   return new T.ShaderMaterial({
     uniforms: { swatch: { value: new T.Color(color).convertLinearToSRGB() } },
     vertexShader: `
-      varying vec3 surface;
+      varying vec3 surfaceNormal;
       #ifdef USE_COLOR
       varying vec3 pigment;
       #endif
@@ -16,11 +15,11 @@ export function celPaint(color) {
         pigment=color;
         #endif
         vec4 point=modelViewMatrix*vec4(position,1.);
-        surface=point.xyz;
+        surfaceNormal=normalMatrix*normal;
         gl_Position=projectionMatrix*point;
       }`,
     fragmentShader: `
-      varying vec3 surface;
+      varying vec3 surfaceNormal;
       #ifdef USE_COLOR
       varying vec3 pigment;
       #else
@@ -30,7 +29,7 @@ export function celPaint(color) {
         #ifdef USE_COLOR
         vec3 swatch=pigment;
         #endif
-        vec3 n=normalize(cross(dFdx(surface),dFdy(surface)));
+        vec3 n=normalize(surfaceNormal);
         float key=dot(n,vec3(-.44,.68,.59));
         // Short ramps keep the ink bands without a one-frame colour pop on turns.
         float shade=.60-.28*smoothstep(-.28,-.08,key)
@@ -51,7 +50,7 @@ export function batchPaintedParts(root) {
   })
   const paint = celPaint('#fff')
   paint.vertexColors = true
-  const p = new T.Vector3()
+  const p = new T.Vector3(), normalMatrix = new T.Matrix3()
   for (const group of groups) {
     const fixed = group.children.filter(
       (mesh) =>
@@ -66,15 +65,18 @@ export function batchPaintedParts(root) {
     for (const mesh of fixed) count += mesh.geometry.attributes.position.count
     const points = new Float32Array(count * 3)
     const colors = new Float32Array(count * 3)
+    const normals = new Float32Array(count * 3)
     const indices = []
     let cursor = 0
     for (const mesh of fixed) {
       mesh.updateMatrix()
+      normalMatrix.getNormalMatrix(mesh.matrix)
       const { attributes, index } = mesh.geometry
       const position = attributes.position
       for (let i = 0; i < position.count; i++) {
         const offset = 3 * (cursor + i)
         p.fromBufferAttribute(position, i).applyMatrix4(mesh.matrix).toArray(points, offset)
+        p.fromBufferAttribute(attributes.normal,i).applyNormalMatrix(normalMatrix).toArray(normals,offset)
         mesh.material.uniforms.swatch.value.toArray(colors, offset)
       }
       const n = index ? index.count : position.count
@@ -84,21 +86,22 @@ export function batchPaintedParts(root) {
     }
     const geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.BufferAttribute(points, 3))
+    geo.setAttribute('normal',new T.BufferAttribute(normals,3))
     geo.setAttribute('color', new T.BufferAttribute(colors, 3))
     geo.setIndex(indices)
     group.add(new T.Mesh(geo, paint))
   }
 }
 
-export const pixelGrid = (racerMode) => (racerMode ? 352 : 190)
+export const pixelGrid = (racerMode) => (racerMode ? 512 : 384)
 
 // Ink the whole posed figure in a single pass so the silhouette follows all
 // joints and equipment. Depth separates overlapping pieces of the same colour.
 export function inkPass(renderer, look, racerMode = false) {
   const painted = racerMode && look === 'pixel'
-  const size = look === 'pixel' ? pixelGrid(racerMode) : 670
+  const size = look === 'pixel' ? pixelGrid(racerMode) : 896
   const target = new T.WebGLRenderTarget(size, size, {
-    samples: painted ? 4 : 0,
+    samples: look==='pixel' ? 4 : 0,
     minFilter: T.NearestFilter,
     magFilter: T.NearestFilter,
   })
@@ -126,9 +129,9 @@ export function inkPass(renderer, look, racerMode = false) {
     float d=texture2D(z,p).r;
     float outer=0.,inner=0.,rim=0.;
     #ifdef PAINTED
-    float thick=2.;
+    float thick=2.46;
     #else
-    float thick=pixel?1.18:3.85;
+    float thick=pixel?2.16:4.48;
     #endif
     for(int i=0;i<8;i++){
       float a=float(i)*.785398;

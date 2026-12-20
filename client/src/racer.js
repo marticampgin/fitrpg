@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { sculptHead,smile } from './sculpt.js'
 import { markings } from './animals.js'
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js'
 const cream = '#ffe2ad',
@@ -8,7 +9,7 @@ const cream = '#ffe2ad',
 
 // Small convex pieces make the cheek points, mask, ear folds and muzzle read
 // from the sides as well as from the front. The eyes and grin remain poseable.
-export function racer({ head, shape, ball, group, has, kind, fur, line }) {
+export function racer({ head, shape, ball, group, has, kind, fur, line,mat }) {
   const riff = kind === 'raccoon',
     cat = kind === 'cat',
     wolf = kind === 'wolf'
@@ -17,8 +18,7 @@ export function racer({ head, shape, ball, group, has, kind, fur, line }) {
   const mask = flat('#2d142d'),
     bone = flat('#fff2c3'),
     honey = flat('#ffcc12')
-  const muzzle = flat(riff ? '#f5bf9c' : '#fff0c6'),
-    furLight = flat('#ffdaa7')
+  const furLight = flat('#ffdaa7')
   function hull(parent, color, points) {
     return shape(
       parent,
@@ -36,45 +36,15 @@ export function racer({ head, shape, ball, group, has, kind, fur, line }) {
     ...points,
     ...points.filter(([x]) => x !== 0).map(([x, y, z]) => [-x, y, z]),
   ]
-  hull(
-    head,
-    riff ? tan : fur,
-    mirror([
-      [0, 0.963, 0],
-      [0.747, 0.663, 0.398],
-      [0.711, 0.65, -0.512],
-      [1.121, -0.068, 0.091],
-      [0.85, -0.511, 0.413],
-      [0.741, -0.483, -0.528],
-      [0, -0.728, -0.134],
-      [0, -0.63, 0.661],
-      [0, 0.444, 0.895],
-      [0, -0.172, 1.023],
-      [0, 0.145, -0.908],
-      [0.852, 0.15, -0.704],
-    ]),
-  )
-  hull(
-    head,
-    cream,
-    mirror([
-      [0, -0.186, 1.199],
-      [0.657, -0.156, 0.737],
-      [1.075, -0.427, 0.391],
-      [0.7, -0.654, 0.498],
-      [0, -0.897, 0.38],
-      [0, -0.757, 0.97],
-      [0.563, -0.567, 0.898],
-      [0.9, -0.319, -0.112],
-      [0, -0.478, -0.512],
-    ]),
-  )
+  const {front,mark}=sculptHead({head,shape,mat,kind,fur:riff?tan:fur})
+  const animateSmile=smile({head,shape,front,kind,ink:mask,enamel:bone})
   for (const s of [-1, 1]) {
     const side = group(head)
     side.scale.x = s
     let ear
-    if (!riff) ear = markings({ kind, side, hull, ball, group, fur, line })
+    if (!riff) ear = markings({ kind, side, hull, ball, group, fur,line,front,mark,shape,mat })
     else {
+      mark(side,mask,[[0,.106,-.112],[.247,.24,-.219],[.55,.309,-.265],[.941,.226,-.168],[1.359,.085,-.241],[1.965,-.183,-.299],[2.127,-.265,-.265]])
       // Wide folded ears, with a second inset contour inside the sunlit edge.
       ear = group(side, 0.93, 0.554, 0)
       const fold = group(ear, -0.93, -0.554, 0)
@@ -154,106 +124,49 @@ export function racer({ head, shape, ball, group, has, kind, fur, line }) {
         ])
       }
     }
-    const eye = group(side, 0.423, 0.012, 1.069)
-    eye.rotation.y = 0.379
-    eye.rotation.z = cat ? 0.097 : wolf ? 0.188 : 0.289
-    if (!riff) eye.scale.x = 1.09
-    hull(eye, cat ? flat('#8dff8d') : wolf ? flat('#8bfbff') : bone, [
-      [-0.283, 0.064, 0.033],
-      [0.316, 0.099, 0.011],
-      [0.183, -0.085, 0.024],
-      [-0.103, -0.152, 0.052],
-      [0, 0.018, -0.177],
+    const eye = group(side, .45,.016,front(.45,.016)+.048)
+    eye.rotation.y=.402
+    eye.rotation.z=cat?.149:wolf?.217:.293
+    const lens=cat?flat('#9fff85'):wolf?flat('#83f4ff'):bone
+    const contour=[
+      [-.315,.071,.014],[-.127,.112,.009],[.143,.117,-.004],[.355,.084,-.046],
+      [.274,-.049,-.015],[.153,-.139,.004],[-.013,-.156,.027],[-.16,-.133,.033],[-.253,-.066,.028],
+      [-.089,-.025,.046],[0,.001,-.177]
+    ]
+    hull(eye,mask,contour.map(([x,y,z])=>[x*1.155,y*1.26,z-.018]))
+    hull(eye,lens,contour)
+    ball(eye,-.065,-.015,.044,cat?.101:.115,.126,.032,flat(cat?'#024740':wolf?'#164b6a':'#693235'))
+    ball(eye,-.065,-.009,.064,cat?.073:.087,.111,.022,mask)
+    ball(eye,-.098,.041,.086,.036,.034,.013,flat('#fffff2'))
+    ball(eye,-.022,-.072,.081,.017,.016,.009,bone)
+    const brow=group(side,.463,.163,1.083)
+    brow.rotation.y=.422
+    brow.rotation.z=cat?.133:wolf?.24:.327
+    hull(brow,black,[
+      [-.401,-.094,.056],[-.35,.052,.025],[.056,.099,.009],[.477,.016,-.102],
+      [.271,-.087,.012],[-.082,-.103,.059],[0,.079,-.221],[-.31,-.058,-.12]
     ])
-    ball(
-      eye,
-      -0.085,
-      0.011,
-      0.036,
-      riff ? 0.076 : 0.098,
-      cat ? 0.162 : 0.101,
-      0.029,
-      riff ? '#0e3542' : black,
-    )
-    ball(eye, -0.094, 0.05, 0.058, 0.018, 0.022, 0.013, cream)
-    const brow = group(side, 0.466, 0.112, 1.074)
-    brow.rotation.y = 0.392
-    brow.rotation.z = cat ? 0.157 : wolf ? 0.242 : 0.343
-    hull(brow, black, [
-      [-0.445, -0.097, 0.042],
-      [-0.38, 0.098, 0.035],
-      [0.45, 0.077, -0.02],
-      [0.367, -0.09, 0.025],
-      [0.2, 0.018, -0.12],
-    ])
-    hull(brow, bone, [
-      [-0.435, 0.11, -0.028],
-      [-0.341, 0.208, -0.02],
-      [0.381, 0.115, -0.101],
-      [0.236, 0.051, -0.047],
-      [0, 0.175, -0.222],
+    hull(brow,cat?flat('#d1a5a3'):bone,[
+      [-.323,.063,.021],[-.244,.143,-.007],[-.097,.166,-.026],
+      [.278,.078,-.084],[.143,.068,-.044],[-.184,.054,-.215]
     ])
     eyes.push({ eye, brow, ear, s })
   }
-  hull(
-    head,
-    muzzle,
-    mirror([
-      [0, -0.219, 1.391],
-      [0.446, -0.181, 1.111],
-      [0.946, -0.252, 0.884],
-      [0.647, -0.65, 1.01],
-      [0, -0.826, 0.894],
-      [0, -0.674, 1.247],
-      [0, -0.141, 1.169],
-      [0.601, -0.321, 0.624],
-    ]),
-  )
-  hull(
-    head,
-    cat ? '#ff808c' : black,
-    mirror([
-      [0.2, -0.143, 1.405],
-      [0.152, -0.226, 1.48],
-      [0, -0.361, 1.462],
-      [0, -0.106, 1.284],
-      [0.149, -0.173, 1.254],
-    ]),
-  )
-  ball(head, -0.077, -0.16, 1.428, 0.045, 0.018, 0.018, cream)
-  // The grin wraps around the snout, with its corners set high on the cheeks.
-  const mouth = group(head, 0, -0.5, 1.31)
-  if (!riff) mouth.scale.x = wolf ? 0.82 : cat ? 0.59 : 1.04
-  for (let s of [-1, 1]) {
-    const grin = group(mouth)
-    grin.scale.x = s
-    hull(grin, black, [
-      [0, 0.015, 0.037],
-      [0.348, 0.093, 0.003],
-      [0.73, 0.245, -0.274],
-      [0.382, -0.031, -0.018],
-      [0.19, -0.139, 0.006],
-      [0, -0.154, 0.039],
-      [0.166, 0.021, -0.11],
-    ])
-    hull(grin, bone, [
-      [0, -0.02, 0.051],
-      [0.285, 0.026, 0.008],
-      [0.472, 0.119, -0.107],
-      [0.33, -0.042, -0.003],
-      [0.134, -0.102, 0.031],
-      [0, -0.102, 0.043],
-      [0.121, 0.001, -0.059],
-    ])
-  }
+  const nose=group(head,0,-.209,front(0,-.209)-.018)
+  if(cat)nose.scale.set(.801,.83,.8)
+  hull(nose,cat?'#ef6272':black,mirror([
+    [0,.101,.117],[.174,.088,.097],[.204,.052,.074],[.171,-.009,.122],
+    [.071,-.094,.139],[0,-.121,.149],[0,.013,.162],[0,.056,-.103],[.133,-.061,-.078],[0,-.149,.025]
+  ]))
+  ball(nose,-.069,.055,.148,.053,.019,.016,cream)
   if (has('flip')) {
     const hat = group(head, 0, 0.566, -0.089)
     hat.rotation.y = 0.123
     hat.rotation.z = -0.063
     hat.rotation.x = -0.068
     const dome = (radius, y) =>
-      Array.from({ length: 16 }, (_, i) => {
-        const a = (i * Math.PI) / 8
+      Array.from({ length: 40 }, (_, i) => {
+        const a = (i * Math.PI) / 20
         return [radius * Math.sin(a), y, radius * Math.cos(a)]
       })
     hull(hat, black, [...dome(1.114, -0.065), ...dome(1.094, 0.036)])
@@ -310,10 +223,10 @@ export function racer({ head, shape, ball, group, has, kind, fur, line }) {
       ear.rotation.x = 0.064 * Math.sin(t * 3.2 + s) + 0.097 * bite
       const lid = 1 - T.MathUtils.smoothstep(Math.abs(blink - 0.083), 0.018, 0.083)
       eye.scale.y =
-        (cat ? 1.39 : wolf ? 1.16 : 1) *
+        (cat ? 1.27 : wolf ? 1.08 : 1) *
         (1 - 0.921 * Math.max(lid, T.MathUtils.smoothstep(nap, 0.13, 0.69)))
       brow.position.y = 0.16 + hello * 0.069 - lift * 0.034
     }
-    mouth.scale.y = 1.077 + hello * 0.39 - bite * 0.77
+    animateSmile(1.05+hello*.37-bite*.77-nap*.68)
   }
 }

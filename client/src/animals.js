@@ -1,11 +1,12 @@
+import * as T from 'three'
 // Head-space landmarks are shared with the snapback, glasses, jaw and eyelids.
 // Species-specific geometry stays below the brim or outside the crown.
 const dark = '#25142b',
   ivory = '#fff0c6'
-export function markings({ kind, side, hull, ball, group, fur, line }) {
+export function markings({ kind, side, hull, ball, group, fur, line,front,mark,shape,mat }) {
   const tiger = kind === 'tiger',
     wolf = kind === 'wolf'
-  const ear = group(side, tiger ? 1.008 : 0.918, tiger ? 0.53 : 0.48, tiger ? 0.099 : -0.02)
+  const ear = group(side, tiger ? 1.008 : 0.832, tiger ? 0.53 : 0.48, tiger ? 0.099 : -0.02)
   if (tiger) {
     ear.rotation.y = 0.358
     // Round, black-backed ears with an indented gold rim.
@@ -15,138 +16,74 @@ export function markings({ kind, side, hull, ball, group, fur, line }) {
     ball(ear, 0.112, 0.44, -0.202, 0.185, 0.189, 0.067, ivory)
   } else {
     ear.rotation.y = wolf ? 0.41 : 0.226
-    const high = wolf ? 1.072 : 0.961,
-      x = wolf ? 0.217 : 0.437
-    hull(ear, wolf ? '#284469' : dark, [
-      [-0.54, -0.068, 0.217],
-      [x, high, 0.126],
-      [0.427, 0.358, 0.214],
-      [0.284, -0.269, 0.204],
-      [-0.153, -0.07, -0.41],
-      [0.236, 0.21, -0.254],
-    ])
-    hull(ear, fur, [
-      [-0.45, -0.03, 0.256],
-      [x * 0.944, high * 0.88, 0.202],
-      [0.362, 0.347, 0.274],
-      [0.191, -0.21, 0.233],
-      [-0.14, -0.066, -0.24],
-    ])
-    hull(ear, wolf ? '#df7788' : '#ff877e', [
-      [-0.201, 0.042, 0.293],
-      [x * 0.908, high * 0.754, 0.246],
-      [0.286, 0.321, 0.299],
-      [0.182, -0.159, 0.27],
-      [-0.15, 0.058, 0.134],
-    ])
+
+    pointedEar(ear,wolf,shape,mat,fur)
   }
-  // An angular mane for the wolf, scalloped cheek ruffs for the tiger.
-  if (tiger || wolf) {
-    for (let i = 0; i < 3; i++) {
-      const y = 0.381 - i * 0.278
-      const x = (wolf ? 1.54 : 1.35) + (i === 1 ? 0.108 : 0) - i * 0.073
-      hull(side, i === 0 ? fur : ivory, [
-        [0.414, y - 0.294, 0.851],
-        [0.779, y, 0.629],
-        [x, y - (wolf ? 0.232 : 0.341), 0.098],
-        [0.864, y - 0.493, 0.41],
-        [0.951, y - 0.226, -0.564],
-        [0.627, y - 0.04, -0.09],
-      ])
-      if (tiger) {
-        hull(side, dark, [
-          [0.674, y - 0.251, 0.87],
-          [1.294, y - 0.127, 0.252],
-          [1.239, y - 0.277, 0.341],
-          [1.029, y - 0.319, -0.62],
-          [0.913, y - 0.173, 0.062],
-        ])
-      }
-    }
-  }
-  if (tiger) {
-    // Wedge stripes across the forehead and the back of the head.
-    for (const [x, z] of [
-      [0.186, 0.891],
-      [0.548, 0.717],
-    ]) {
-      hull(side, dark, [
-        [x, 0.169, z + 0.123],
-        [x - 0.13, 0.672, z - 0.18],
-        [x + 0.146, 0.622, z - 0.159],
-        [x, 0.45, 0.32],
+  if(tiger || wolf){
+    for(let i=0;i<3;i++){
+      const y=.326-i*.29
+      const x=(wolf?1.403:1.302)+(i===1?.118:0)-i*.068
+      hull(side,i===0?fur:ivory,[
+        [.58,y-.219,.746],[.879,y,.592],[1.188,y-.183,.389],
+        [x,y-(wolf?.215:.315),.043],[1.127,y-.42,.161],
+        [.814,y-.545,.249],[.879,y-.249,-.691],[.645,y-.017,-.202]
       ])
     }
-    for (let i = 0; i < 3; i++) {
-      const y = 0.486 - i * 0.356
-      hull(side, dark, [
-        [0.048, y - 0.24, -0.962],
-        [0.63, y, -0.783],
-        [1.035, y - 0.077, -0.417],
-        [0.821, y - 0.211, -0.757],
-        [0.479, y - 0.239, -0.4],
-      ])
-    }
-    for (const [x, y, z] of [
-      [0.43, -0.302, 1.228],
-      [0.557, -0.381, 1.167],
-      [0.605, -0.273, 1.128],
-    ])
-      ball(side, x, y, z, 0.044, 0.036, 0.04, dark)
-  } else if (wolf) {
-    hull(side, '#416998', [
-      [0, 0.047, 1.08],
-      [0.64, 0.478, 0.782],
-      [0.863, 0.559, -0.362],
-      [0, 0.916, 0.15],
-      [0, 0.432, -0.348],
-    ])
-    hull(side, ivory, [
-      [0.096, -0.156, 1.154],
-      [0.716, 0.226, 0.863],
-      [1.23, 0.059, 0.426],
-      [0.78, -0.423, 0.74],
-      [0.91, -0.16, -0.134],
-    ])
-    hull(side, '#648ab0', [
-      [0.86, -0.334, -0.15],
-      [1.154, -0.254, -0.642],
-      [0.697, -0.88, -0.414],
-      [0.284, -0.279, -0.65],
-    ])
-  } else {
-    // White blaze, pointed whisker pads, fine paired whiskers.
-    hull(side, ivory, [
-      [0, 0.445, 0.936],
-      [0, -0.224, 1.273],
-      [0.41, -0.285, 1.139],
-      [0.292, -0.205, 0.273],
-    ])
-    ball(side, 0.339, -0.342, 1.07, 0.433, 0.215, 0.223, ivory)
-    for (const i of [0, 1])
-      line(
-        side,
-        [
-          [0.519, -0.319 - 0.067 * i, 1.207],
-          [0.849, -0.283 - 0.161 * i, 1.057],
-          [1.32, -0.227 - 0.294 * i, 0.911],
-        ],
-        0.024,
-        ivory,
-      )
   }
-  // A deep inset immediately behind the eyes keeps the expression legible
-  // with or without the cap and when the eyelids close.
-  hull(side, dark, [
-    [0.065, 0.093, 1.098],
-    [0.517, 0.288, 1.006],
-    [0.926, 0.173, 0.734],
-    [0.699, -0.12, 0.96],
-    [0.353, -0.231, 1.102],
-    [0.199, -0.153, 1.159],
-    [0.484, 0.053, 0.488],
-  ])
+  if(tiger){
+    mark(side,dark,[[0,.951,.216],[.112,.905,.442],[.209,.803,.762]])
+    mark(side,dark,[[.279,.565,.559],[.402,.819,.449],[.573,.772,.255],[.623,.646,.396],[.658,.529,.516]])
+    for(let i=0;i<3;i++){
+      const y=.354-.328*i
+      mark(side,dark,[[.671,y-.163,y-.163],[1.03,y-.058,y-.181],[1.55,y,y-.125],[2.12,y-.066,y-.119],[2.34,y-.063,y-.063]])
+      hull(side,dark,[[.907,y-.163,.60],[1.165,y-.071,.409],[1.354,y-.112,.097],[1.039,y-.203,.425],[.863,y-.139,-.349]])
+      mark(side,dark,[[2.379,y-.223,y-.223],[2.869,y-.061,y-.19],[Math.PI,y-.04,y-.17]])
+    }
+    for(const [x,y] of [[.402,-.307],[.531,-.355],[.568,-.249]])
+      ball(side,x,y,front(x,y),.033,.031,.023,dark)
+  }else if(wolf){
+    mark(side,'#436699',[[0,.939,.121],[.241,.888,.353],[.489,.811,.51],[.917,.725,.593],[1.31,.652,.652]])
+    mark(side,ivory,[[.185,-.169,-.169],[.48,-.11,-.386],[.86,.014,-.464],[1.238,-.043,-.489],[1.666,-.257,-.257]])
+  }else{
+    // Fur tips grow out of the side of the cheek, away from the whiskers.
+    for(const i of [0,1]){
+      const y=-.076-i*.186
+      hull(side,fur,[[.76,y+.165,.754],[1.003,y+.148,.42],[1.277-.08*i,y-.025,.164],
+        [.962,y-.252,.324],[.682,y-.239,.525],[.947,y-.125,-.441]])
+      const x=.482,h=-.336-i*.086
+      line(side,[[x,h,front(x,h)-.023],[.793,h+.027-.051*i,1.103],[1.285,h+.044-.164*i,.856]],.016,ivory)
+    }
+    return ear
+  }
+  mark(side,dark,[[.07,.065,-.076],[.243,.194,-.175],[.536,.281,-.207],[.82,.285,-.13],[1.031,.277,.203]])
   return ear
+}
+
+// A rounded outer ear rolls into the colored lining. The tip, fold and
+// inner shadow use one mesh and rotate around the same base.
+function pointedEar(ear,wolf,shape,mat,fur){
+ const high=wolf?1.022:.974
+ const outline=new T.CatmullRomCurve3([
+    [-.508,.046,.169],[-.086,.679,.094],[wolf?.261:.444,high,.112],
+    [wolf?.422:.49,.502,.216],[.357,-.098,.214],[.077,-.212,.16],
+ ].map(v=>new T.Vector3(...v)),true)
+ const points=[],indices=[],n=36
+ const layers=[[.001,-.461],[.787,-.21],[1,-.068],[.987,.032],[.819,.085],[.714,.053],[.667,.015],[.001,-.018]]
+ const geo=new T.BufferGeometry()
+ for(const [j,[radius,z]] of layers.entries()){
+   for(let i=0;i<n;i++){
+     const v=outline.getPoint(i/n)
+     points.push(.118+(v.x-.118)*radius,.333+(v.y-.333)*radius,v.z*radius+z)
+     if(!j)continue
+     const a=(j-1)*n+i,b=(j-1)*n+(i+1)%n
+     indices.push(a,b+n,b,a,a+n,b+n)
+   }
+   if(j)geo.addGroup((j-1)*n*6,n*6,[0,0,1,1,2,3,3][j-1])
+ }
+ geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ geo.setIndex(indices)
+ geo.computeVertexNormals()
+ shape(ear,geo,0,0,0,1,1,1,[mat(wolf?'#385784':dark),mat(fur),mat('#762a49'),mat(wolf?'#e98c91':'#fb8282')])
 }
 
 // Each entry is one continuous tube. Color boundaries follow whole rings.

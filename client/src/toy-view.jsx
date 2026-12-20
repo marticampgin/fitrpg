@@ -107,7 +107,7 @@ export function Toy({
       const size =
         look.finish === 'pixel'
           ? pixelGrid(isSkater(look.kind))
-          : Math.min(860, Math.max(180, Math.round(c.clientWidth * Math.max(1.65, devicePixelRatio))))
+          : Math.min(1152, Math.max(384, Math.round(c.clientWidth * Math.max(2, devicePixelRatio))))
       if (c.width !== size || c.height !== size) {
         r.setSize(size, size, false)
         c.dispatchEvent(new Event('redraw'))

@@ -70,11 +70,15 @@ export function makeToy(canvas, look, shared) {
         color,
         racerMode && look.finish === 'pixel'
           ? celPaint(color)
-          : new T.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true }),
+          : new T.MeshStandardMaterial({ color, roughness: 0.9 }),
       )
     return materials.get(color)
   }
-  const sphere = new T.SphereGeometry(1, 10, 7)
+  // Keep very small details like lace ends cheap and give the larger
+  // silhouettes and curved cloth their own denser surfaces.
+  const sphere = new T.SphereGeometry(1, 28, 18)
+  const medium = new T.SphereGeometry(1,18,12)
+  const fine = new T.SphereGeometry(1,10,8)
   function shape(parent, geo, x, y, z, w, h, d, color) {
     const o = new T.Mesh(geo, mat(color))
     o.position.set(x, y, z)
@@ -82,15 +86,18 @@ export function makeToy(canvas, look, shared) {
     parent.add(o)
     return o
   }
-  const ball = (p, ...args) => shape(p, sphere, ...args)
+  const ball = (p,x,y,z,w,h,d,color) =>{
+    const r=Math.max(w,h,d)
+    return shape(p,r>.39?sphere:r>.12?medium:fine,x,y,z,w,h,d,color)
+  }
   const hoop = (p, x, y, z, r, thick, c) => {
-    let m = shape(p, new T.TorusGeometry(r, thick, 6, 16), x, y, z, 1, 1, 1, c)
+    let m = shape(p, new T.TorusGeometry(r, thick, 10, 40), x, y, z, 1, 1, 1, c)
     m.rotation.x = pi / 2
     return m
   }
   function line(p, pts, r, c) {
     const path = new T.CatmullRomCurve3(pts.map((pt) => new T.Vector3(...pt)))
-    shape(p, new T.TubeGeometry(path, 7, r, 6, false), 0, 0, 0, 1, 1, 1, c)
+    shape(p, new T.TubeGeometry(path, pts.length>3?16:9, r, 9, false), 0, 0, 0, 1, 1, 1, c)
     for (let pt of [pts[0], pts.at(-1)]) ball(p, ...pt, r, r, r, c)
   }
   function texture(w, h, draw) {
@@ -152,13 +159,14 @@ export function makeToy(canvas, look, shared) {
       [-1.34, 0.22, -0.17],
     ]
     const path = new T.CatmullRomCurve3(curve.map((a) => new T.Vector3(...a)))
-    const geo = new T.TubeGeometry(path, 18, 0.305, 9, false)
+    const sections=3
+    const geo = new T.TubeGeometry(path, 18*sections, 0.305, 20, false)
     if (racerMode) {
       // Close the root of the tapered tube even when the tail swings
       // out from behind a narrow, unjacketed torso.
       ball(tail, 0, 0, 0.076, 0.252, 0.248, 0.251, tip)
       // Assign whole faces to a ring, avoiding interpolated colours at boundaries.
-      const indicesPerRing = geo.parameters.radialSegments * 6
+      const indicesPerRing = geo.parameters.radialSegments * 6*sections
       const { shades, rings, radius } = plumeShape
       const coord = geo.attributes.position
       for (let i = 0; i < coord.count; i++) {
@@ -192,12 +200,12 @@ export function makeToy(canvas, look, shared) {
         1,
         1,
         1,
-        new T.MeshStandardMaterial({ vertexColors: true, flatShading: true }),
+        new T.MeshStandardMaterial({ vertexColors: true }),
       )
       ball(tail, ...curve.at(-1), 0.305, 0.305, 0.305, tip)
     }
   } else if (!street) ball(tail, 0, -0.11, -0.22, 0.29, 0.26, 0.29, milk)
-  const animateFace = racerMode ? racer({ head, shape, ball, group, line, has, kind, fur }) : null
+  const animateFace = racerMode ? racer({ head, shape, ball, group, line, has, kind, fur,mat }) : null
   if (racerMode) {
     torso.scale.set(0.732, 1.054, 0.65)
     tail.scale.set(0.726, 0.852, 0.83)
@@ -334,7 +342,7 @@ export function makeToy(canvas, look, shared) {
       }
       c.putImageData(data, 0, 0)
     })
-    const skull = new T.SphereGeometry(1, 16, 12)
+    const skull = new T.SphereGeometry(1, 48, 32)
     const pos = skull.attributes.position
     for (let i = 0; i < pos.count; i++) {
       let y = pos.getY(i)
@@ -352,7 +360,7 @@ export function makeToy(canvas, look, shared) {
       1.22,
       1.002,
       0.947,
-      new T.MeshStandardMaterial({ map: faceMap, roughness: 0.95, flatShading: true }),
+      new T.MeshStandardMaterial({ map: faceMap, roughness: 0.95 }),
     )
   }
   const nose = ball(head, 0, 0.001, 0.953, 0.108, 0.069, 0.056, cocoa)

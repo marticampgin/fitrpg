@@ -143,16 +143,12 @@ export function outerwear({ torso, shell, line, ball, has, jacket, shape }) {
       ],
       ink,
     )
-    // Each square follows the same flat face as the ten-sided chest panel.
-    const check = new BoxGeometry(0.126, 0.096, 0.016)
-    for (let i = -1; i <= 1; i++) {
-      const a = (i * Math.PI) / 5
-      for (let j = 0; j < 4; j++) {
-        const dx = (j - 1.5) * 0.126,
-          x = 0.779 * Math.sin(a) + dx * Math.cos(a)
-        const z = 0.643 * Math.cos(a) - dx * Math.sin(a)
-        shape(torso, check, x, j % 2 ? 0.498 : 0.404, z, 1, 1, 1, ink).rotation.y = a
-      }
+    // Follow the curved band through the zipper and around both shoulders.
+    const check = new BoxGeometry(.129,.096,.014)
+    for(let i=-6;i<6;i++){
+      const a=(i+.5)*.156
+      const x=.821*Math.sin(a),z=.657*Math.cos(a)
+      shape(torso, check,x,i%2?.498:.404,z,1-.16*Math.sin(a)**2,1,1,ink).rotation.y=Math.atan2(.657*Math.sin(a),.821*Math.cos(a))
     }
   } else {
     for (const s of [-1, 1]) {

@@ -268,30 +268,32 @@ export function streetKit({
   kicks,
 }) {
   function shell(parent, rows, color) {
-    const points = rows.map(([y, w, d, z = 0]) =>
-      Array.from({ length: 10 }, (_, i) => {
-        const a = (pi * (2 * i + 1)) / 10
-        return [w * Math.sin(a), y, z + d * Math.cos(a)]
-      }),
-    )
-    const coords = []
-    for (let j = 1; j < points.length; j++)
-      for (let i = 0; i < 10; i++) {
-        const a = points[j - 1][i],
-          b = points[j - 1][(i + 1) % 10],
-          c = points[j][(i + 1) % 10],
-          d = points[j][i]
-        coords.push(...a, ...b, ...c, ...c, ...d, ...a)
+    // Share normals around the fabric, but keep a crisp edge where it
+    // meets the end caps. The front stays clear of the piping and laces.
+    const n=28, coords=[],indices=[]
+    function ring([y,w,d,z=0]){
+      const base=coords.length/3
+      for(let i=0;i<n;i++){
+        const a=2*pi*i/n
+        coords.push(w*Math.sin(a),y,z+.978*d*Math.cos(a))
       }
-    for (const [row, dir] of [
-      [points[0], -1],
-      [points.at(-1), 1],
-    ]) {
-      const center = [0, row[0][1], (row[0][2] + row[5][2]) * 0.5]
-      for (let i = 0; i < 10; i++) coords.push(...center, ...row[i], ...row[(i + dir + 10) % 10])
+      return base
+    }
+    for (const row of rows) {
+      const start=ring(row)
+      if(!start)continue
+      for(let i=0;i<n;i++){
+        const a=start+i,b=start+(i+1)%n
+        indices.push(a-n,b-n,b,b,a,a-n)
+      }
+    }
+    for(const [row,dir] of [[rows[0],-1],[rows.at(-1),1]]){
+      const base=ring(row)
+      for(let i=1;i<n-1;i++)indices.push(base,base+i+(dir<0?1:0),base+i+(dir>0?1:0))
     }
     const geo = new T.BufferGeometry()
-    geo.setAttribute('position', new T.Float32BufferAttribute(coords, 3))
+    geo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
+    geo.setIndex(indices)
     geo.computeVertexNormals()
     return shape(parent, geo, 0, 0, 0, 1, 1, 1, color)
   }
@@ -612,7 +614,7 @@ export function streetKit({
           [0.067, 0.081, ink],
           [0.036, 0.094, skater ? ink : rose],
         ]) {
-          const o = shape(hub, new T.CylinderGeometry(r, r, 0.187, 18), 0, 0, s * z, 1, 1, 1, c)
+          const o = shape(hub, new T.CylinderGeometry(r, r, 0.187, 32), 0, 0, s * z, 1, 1, 1, c)
           o.rotation.x = pi / 2
         }
       }
