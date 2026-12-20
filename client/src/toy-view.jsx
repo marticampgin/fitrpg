@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WebGLRenderer } from 'three'
-import { durations, playback } from './pal-motion'
+import { durations, playback, stillTime } from './pal-motion'
 import { pixelGrid } from './ink'
 import { loadRiff } from './riff'
 import { makeToy } from './toy'
@@ -198,7 +198,7 @@ export function Toy({
         model.current.pose(
           still ? 1 : now / 1000,
           kind,
-          still ? (kind === 'jump' ? 1.18 : 0.65) : Math.max(0, elapsed),
+          still ? stillTime(kind) : Math.max(0, elapsed),
           a.value,
           duration,
           sample(anim.current, now, still),

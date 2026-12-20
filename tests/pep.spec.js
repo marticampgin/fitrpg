@@ -89,7 +89,9 @@ test('Pepstep adjusts to small screens, desktop and reduced motion and retains f
   await p.emulateMedia({ reducedMotion: 'reduce' })
   await start(p)
   for (const [width, height] of [
+    [320, 568],
     [320, 640],
+    [360, 740],
     [390, 844],
     [768, 1024],
     [1280, 840],
@@ -100,6 +102,10 @@ test('Pepstep adjusts to small screens, desktop and reduced motion and retains f
       .toBeLessThanOrEqual(1)
     const log = await button(p, 'Log workout').boundingBox()
     expect(log.y + log.height).toBeLessThanOrEqual(height)
+    const xp = await p.locator('.palName').boundingBox()
+    const model = await p.locator('.showroom .petModel').boundingBox()
+    expect(model.y).toBeGreaterThanOrEqual(xp.y + xp.height - 1)
+    expect(Math.abs(model.width - model.height)).toBeLessThan(1)
   }
   const canvas = p.locator('.showroom canvas')
   if (await canvas.isVisible()) {
@@ -111,6 +117,9 @@ test('Pepstep adjusts to small screens, desktop and reduced motion and retains f
   await click(p, 'Jump')
   const play = p.locator('dialog canvas')
   if (await play.isVisible()) await expect(play).toHaveAttribute('data-pose', 'jump')
+  const stage = await p.locator('dialog .tryOn').boundingBox()
+  const jump = await p.locator('dialog .petModel').boundingBox()
+  expect(jump.y).toBeGreaterThanOrEqual(stage.y)
   await click(p, 'Close')
   await click(p, 'Training')
   await p.locator('.reportLink').click()

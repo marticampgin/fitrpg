@@ -170,7 +170,11 @@ export function makeToy(canvas, look, shared) {
             : 0.916,
   )
   if (modern) {
-    root.scale.setScalar(has('halo') ? 0.801 : ride ? 0.836 : 0.895)
+    // Reserve room once for the highest point of a jump, including tall
+    // ears and the elevated deck. Keep the same size throughout the move.
+    const fit = ride ? 0.794 : 0.857 - 0.022 * power
+    const headroom = has('halo') ? (ride ? 0.748 : 0.765) : has('wings') ? 0.797 : 1
+    root.scale.setScalar(Math.min(headroom, fit - (kind === 'cat' ? 0.027 : 0)))
   } else if (racerMode) {
     root.scale.x *= 0.864
     root.scale.z *= 0.864
@@ -755,14 +759,9 @@ export function makeToy(canvas, look, shared) {
       step,
       wave,
     } = motion
-    const rise = spring * (racerMode ? 0.264 : 0.301)
-    if (modern)
-      root.scale.setScalar(
-        // The power build carries the striped tail farther from the hips.
-        (has('halo') ? 0.765 : has('wings') ? 0.797 : ride ? 0.817 : 0.857 - 0.022 * power) -
-          0.157 * rise,
-      )
-    const air = rise + (racerMode && ride ? 0 : 0.055 * swing * swing)
+    const rise = spring * (modern ? 0.327 : racerMode ? 0.264 : 0.301)
+    const running = modern && !ride
+    const air = rise + (modern || (racerMode && ride) ? 0 : 0.055 * swing * swing)
     const breath = sin(t * 3.2)
     const stand = ride && racerMode ? 1 - board : 0
     const blink = t % 3.73
@@ -787,7 +786,7 @@ export function makeToy(canvas, look, shared) {
       (ride ? 0.139 : 0) +
       0.015 * breath * (1 - sit) -
       (racerMode ? (ride ? 1.27 : 1.291) * sit : 0.24 * nap) -
-      push * (racerMode ? 0.214 : 0.099) -
+      push * (modern ? 0.35 : racerMode ? 0.214 : 0.099) -
       (racerMode && ride ? 0.161 * run + 0.048 * step : 0)
     hips.rotation.y =
       (ride ? (racerMode ? -0.061 : -0.18) : 0) + (racerMode ? 0.052 : 0.09) * sin(t * 2) * (1 - ease)
@@ -796,13 +795,23 @@ export function makeToy(canvas, look, shared) {
       stand * 0.216 -
       (racerMode && ride ? 0.208 * run : 0)
     hips.position.z = 0
+    if (modern) {
+      hips.position.y += 0.039 * motion.rebound
+      hips.position.z -= (ride ? 0.065 : 0.146) * push
+      if (running) {
+        hips.position.y += 0.087 * swing * swing - 0.127 * run
+        hips.position.x -= 0.075 * step
+        hips.rotation.y -= 0.124 * swing
+        hips.rotation.z = 0.049 * step
+      }
+    }
     torso.rotation.x =
       0.108 * stand +
       0.053 * agile +
-      0.1 * run +
+      (modern ? 0.185 : 0.1) * run +
       (racerMode ? 0.054 : 0.19) * nap +
       0.024 * breath +
-      0.145 * push -
+      (modern ? 0.303 : 0.145) * push -
       0.067 * lift
     torso.rotation.z = -0.06 * stand + 0.043 * sin(2.9 * t) + swing * 0.09 + bend * 0.36
     head.rotation.z =
@@ -820,6 +829,12 @@ export function makeToy(canvas, look, shared) {
       0.045 * cos(3.2 * t) +
       bite * 0.12 -
       0.094 * rise
+    if (modern) {
+      torso.rotation.x += 0.12 * motion.tuck - 0.106 * motion.follow
+      torso.rotation.z += 0.078 * motion.sweep - 0.074 * swing
+      head.rotation.z -= 0.069 * motion.sweep
+      head.rotation.x -= 0.125 * run + 0.115 * push + 0.106 * motion.sweep + 0.043 * motion.follow
+    }
     head.position.x = 0.1 * stand
     head.position.y = (racerMode ? 1.203 : 1.28) + 0.022 * cos(t * 3.2)
     mouth.scale.y =

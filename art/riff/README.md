@@ -32,6 +32,8 @@ Panel 02 informed the faceted cheek line, high angular ears, forward bill, cropp
 
 ## Expressions and clothing
 
+The openings in Head and Tux connect directly to the recessed eye rims. Keep the outside edge of each lid on that rim through all shape keys. The iris, highlights and lids sit on parallel planes. If you change the socket angle, update the gaze depth compensation in `expressionRig` and check the skinned vertices in [rig.test.js](../../tests/rig.test.js). Inspect a sideways glance, a full blink and the salute in profile.
+
 The lids slide over a rigid iris and catchlights. In Blender, use Blink from 0 to 1 to close one lid. At full closure, add Joy to raise the cheek side of the lash line. Widen opens the neutral shape further. The app combines the two eyes independently and keeps the off-side eye open for the salute. The mouth has Open, Smirk and Purse shapes. Cheek and Chin on the head follow their motion. Inspect the tongue and the center seam under the nose from the side.
 
 Each exported material receives its own morph weights. Keep the key names stable on the full mesh and export the Basis pose with sliders at zero. The timing in `expressionRig` is sampled from the shared action clock, including interruptions. Slow motion and seeking use the same poses as the app.
@@ -39,6 +41,14 @@ Each exported material receives its own morph weights. Keep the key names stable
 ElbowL/R and KneeL/R support the bend loops. The solver rotates the middle loop through half the joint angle and carries that orientation down the limb. This limits twisting as a paw crosses shoulder height. Use ReachL and ReachR on a top to inspect the shoulder and side seam lift. Gather compresses the lower front when seated. The bottom of the shirt is weighted toward Pelvis and the collar toward Chest. CordL/R on the hoodie and ZipTieL/R on the shell are secondary joint motion driven by the current move. Their swing is deterministic. Cloth contact is approximated by the weights and corrective shapes.
 
 When adding a stripe or logo in the generator, use `embroidery` before `tailor`. This projects stitches onto the bind mesh and interpolates the skin weights and shape displacements from the supporting triangles. After hand editing the blend, inspect the trim with both arms lifted and a side bend. Adjust each affected shape key alongside the Basis.
+
+Stack, Trail and Pit cargos share the Pockets mesh. The panel and flap wrap around the outer thigh, with the snap rim and reflective tab extending into the cloth. Weight all these parts to the same Thigh joint. Check clearance under the vest at the deepest crouch and when the knee comes forward.
+
+## Athletic motion
+
+Jump lasts 1.68 seconds, with 0.478 seconds in flight. Inspect the load at 0.42 s, takeoff at 0.60 s, apex at 0.84 s and landing compression at 1.24 s. Spin has its own flight interval. Both reserve space for headwear and the board at rest and hold their apex for reduced motion.
+
+Quick feet and Jump guide both arm segments relative to the rotating chest. Adjust their swing and lateral clearance in `skaterArm` before changing bone weights. The run has a short flight phase between steps. The planted sole stays fixed during each contact. With a board equipped, the skating push uses a separate foot path. Check a front view and a side view at half speed, then check Play & care at phone size. The canvas can pass a silhouette check while the interface still covers a hat.
 
 ## Street wardrobe
 

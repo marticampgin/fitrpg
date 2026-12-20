@@ -168,10 +168,11 @@ function expressionRig(nodes, cat) {
       const peek = pulse(glance, 1.08, 1.2, 1.67, 1.87) - pulse(glance, 8.35, 8.47, 9.1, 9.27)
       const x =
         -s * 0.005 -
-        (0.038 * scan + 0.016 * peek * settle + 0.031 * eat + 0.016 * run + 0.018 * Scout) +
+        (0.032 * scan + 0.014 * peek * settle + 0.025 * eat + 0.011 * run + 0.018 * Scout) +
         0.027 * Nod
       const y = 0.004 * Math.sin(1.86 * t) + 0.014 * Nod + 0.009 * curious - 0.019 * eat - 0.005 * run
-      gaze.position.set(x, -0.002 + y, 0.02 - (cat ? 0.347 : 0.331) * s * x - (cat ? 0.262 : 0.306) * y)
+      // Rest offset of the gaze joint from Lid is (-.005*s, -.002, .02).
+      gaze.position.set(x, -0.002 + y, 0.02 - 0.447 * (s * x + 0.005) - 0.324 * y)
       const brow = nodes['Brow' + k]
       const raise =
         0.017 * s * settle +
@@ -439,6 +440,7 @@ export function streetRig(pivot, look, power, lean) {
   const anchor = new T.Vector3(),
     salute = new T.Vector3()
   const torsoWidth = 1 + 0.2 * power - 0.141 * lean
+  const chestRotation = new T.Quaternion()
   function pose({ hips, torso, head, t, motion, stand }) {
     const { nap, bite, hello, sit, nuzzle, purr } = motion
     sample(motion)
@@ -449,7 +451,9 @@ export function streetRig(pivot, look, power, lean) {
     hips.position.y -= 0.088 * motion.beat ** 2
     hips.position.y -= 0.036 * settle + 0.033 * Math.abs(shift)
     torso.rotation.z += (0.038 * phase - 0.056) * settle
-    torso.rotation.y = -0.11 * settle + 0.062 * Math.sin(0.82 * t)
+    torso.rotation.y =
+      -0.11 * settle + 0.062 * Math.sin(0.82 * t) + 0.31 * motion.swing - 0.113 * motion.tuck
+    head.rotation.y -= 0.163 * motion.swing
     torso.quaternion.multiply(delta.Chest)
     head.position.y = 1.453 - 0.088 * motion.Nod + 0.009 * Math.sin(t * 2.93)
     head.rotation.y -= 0.12 * stand
@@ -465,6 +469,7 @@ export function streetRig(pivot, look, power, lean) {
     head.quaternion.multiply(delta.Skull)
     place('Pelvis', hips.position, hips.quaternion, legWidth, 1, legWidth)
     q.copy(hips.quaternion).multiply(torso.quaternion)
+    chestRotation.copy(q)
     place('Chest', hips.position, q, torsoWidth, 1, 1 + 0.126 * power - 0.057 * lean)
     pivot.worldToLocal(head.getWorldPosition(anchor))
     place('Skull', anchor, q.multiply(head.quaternion))
@@ -478,12 +483,12 @@ export function streetRig(pivot, look, power, lean) {
     nodes.Tail.rotation.set(
       -0.04,
       -0.085 + flick - 0.33 * sit,
-      -0.057 + flick * 0.43 - 0.53 * sit + 0.126 * purr,
+      -0.057 + flick * 0.43 - 0.53 * sit + 0.126 * purr + 0.155 * motion.follow - 0.082 * motion.step,
     )
     nodes.Curl.rotation.set(
       0.025,
       0.12 * Math.sin(2.22 * t - 0.7),
-      -0.037 + 0.086 * Math.sin(2.22 * t - 0.62) - 0.29 * sit,
+      -0.037 + 0.086 * Math.sin(2.22 * t - 0.62) - 0.29 * sit + 0.124 * motion.tuck,
     )
     nodes.Curl.quaternion.multiply(delta.Curl)
     nodes.Tip.rotation.set(0.023, 0.16 * Math.sin(2.22 * t - 1.42), 0.134 * Math.sin(2.22 * t - 1.5))
@@ -495,7 +500,7 @@ export function streetRig(pivot, look, power, lean) {
       const k = side(s)
       const ear = nodes['Ear' + k]
       ear.rotation.set(
-        0.057 * Math.sin(t * 2.45 + s) + bite * 0.12,
+        0.057 * Math.sin(t * 2.45 + s) + bite * 0.12 + 0.2 * motion.follow + 0.089 * motion.run,
         0,
         s *
           (0.18 * Math.max(0, Math.sin(t * 1.23 + s * 0.52)) ** 36 +
@@ -509,6 +514,8 @@ export function streetRig(pivot, look, power, lean) {
   }
   return {
     pose,
+    chestRotation,
+    armWidth,
     model,
     sole,
     salute,

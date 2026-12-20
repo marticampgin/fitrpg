@@ -382,3 +382,147 @@ test('Street pieces fit both species, including sleeve layers, pack straps and s
     }
   }
 })
+
+test('Jump has a short flight with a windup, landing compression and a stable reduced-motion pose', () => {
+  const jump = (time) => sampleMotion('jump', time)
+  const peak = durations.jump / 2
+  const apex = jump(peak)
+  assert.ok(apex.spring > 0.99 && apex.tuck > 0.95)
+  assert.deepEqual(playback()({ kind: 'jump', at: 0 }, 1200, true), apex)
+  for (const time of [peak - 0.4, peak + 0.4]) {
+    assert.equal(jump(time).spring, 0)
+    assert.ok(jump(time).push > 0.7)
+  }
+  for (const offset of [-0.12, 0.12]) {
+    const height = jump(peak + offset).spring
+    assert.ok(height > 0.68 && height < 0.8, 'The jump must keep moving through the upper arc')
+  }
+  assert.equal(jump(peak + 0.26).spring, 0)
+})
+
+test('Street arms clear the chest on Quick feet and sleeves turn smoothly through takeoff', async (t) => {
+  stubShadowCanvas(t)
+  const { Quaternion } = await import('three')
+  const { streetLook, mix } = await import('../client/src/closet.js')
+  const asset = await sourceAsset()
+  for (const [kind, form, top] of [
+    ['raccoon', 'balanced', 'apex'],
+    ['raccoon', 'power', 'gilet'],
+    ['cat', 'slim', 'hood'],
+  ]) {
+    const gear = mix(streetLook, [top])
+    const m = makeToy(
+      null,
+      { asset, kind, gear, body: { form, amount: 1 } },
+      { render: (scene) => scene.updateMatrixWorld(true) },
+    )
+    t.after(() => m.dispose())
+    const node = (name) => m.scene.getObjectByName(name)
+    for (const clip of ['run', 'jump', 'spin']) {
+      const previous = {}
+      const planted = { L: 0, R: 0 }
+      for (let i = 0; i <= Math.ceil(60 * durations[clip]); i++) {
+        const sec = i / 60
+        m.pose(1.59 + sec, clip, sec, 0.2)
+        const chest = node('Chest').matrixWorld.clone().invert()
+        for (const [side, sign, shoe] of [
+          ['L', -1, 'left-shoe'],
+          ['R', 1, 'right-shoe'],
+        ]) {
+          const q = node('Sleeve' + side)
+            .getWorldQuaternion(new Quaternion())
+            .normalize()
+          const frame = [kind, top, clip, side, i].join(' ')
+          if (previous[side]) assert.ok(previous[side].angleTo(q) < 0.31, 'sleeve snapped at ' + frame)
+          previous[side] = q
+          if (clip !== 'run' || sec < 0.51 || sec > durations.run - 0.51) continue
+          // Measure in the rotated, build-scaled torso frame. The jacket is
+          // wider than it is deep, and the hands must stay on their own side.
+          for (const part of ['Paw', 'Elbow']) {
+            const p = node(part + side)
+              .getWorldPosition(new Vector3())
+              .applyMatrix4(chest)
+            assert.ok(
+              sign * p.x > 0 && Math.hypot(p.x, p.z * 1.24) > 0.83,
+              part + ' crossed the jacket at ' + frame,
+            )
+          }
+          const foot = node(shoe).position
+          if (Math.abs(foot.y - 0.245) < 1e-5) {
+            assert.ok(Math.abs(foot.z - 0.015) < 1e-5, 'sliding shoe at ' + frame)
+            planted[side]++
+          }
+        }
+      }
+      if (clip === 'run') assert.ok(planted.L > 40 && planted.R > 40, 'each shoe should take weight')
+    }
+  }
+})
+
+test('The irises stay inside the socket rim and behind the moving lids on both faces', async (t) => {
+  stubShadowCanvas(t)
+  const { streetLook } = await import('../client/src/closet.js')
+  const asset = await sourceAsset()
+  for (const kind of ['raccoon', 'cat']) {
+    const cat = kind === 'cat'
+    const m = makeToy(
+      null,
+      { asset, kind, gear: streetLook },
+      { render: (scene) => scene.updateMatrixWorld(true) },
+    )
+    t.after(() => m.dispose())
+    const node = (name) => m.scene.getObjectByName(name)
+    const head = node(cat ? 'Tux' : 'Head')
+    const lids = cat ? 'FelineLids' : 'Lids'
+    const layer = (group, material) => group.children.find((mesh) => mesh.material.name === material)
+    for (const [clip, sec] of [
+      ['idle', 1.48],
+      ['idle', 2.175],
+      ['Nod', 0.86],
+      ['run', 1.31],
+      ['eat', 0.885],
+    ]) {
+      m.pose(sec, clip, sec, 0.4)
+      // Project the skinned vertices onto the socket normal in skull
+      // space. Glancing sideways must not pull the iris toward the lid.
+      const skull = node('Skull').matrixWorld.clone().invert()
+      function depths(mesh) {
+        const local = skull.clone().multiply(mesh.matrixWorld)
+        const v = new Vector3()
+        return Array.from({ length: mesh.geometry.attributes.position.count }, (_, i) => {
+          mesh.getVertexPosition(i, v).applyMatrix4(local)
+          return v.z + 0.447 * Math.abs(v.x) + 0.324 * v.y
+        })
+      }
+      const white = depths(layer(head, cat ? 'Mint' : 'Light'))[0]
+      const iris = depths(layer(head, cat ? 'Petrol' : 'Iris'))
+      const light = depths(layer(head, 'Spark'))
+      const lid = ['L', 'R'].flatMap((s) => node(lids + s).children.flatMap(depths))
+      assert.ok(Math.min(...iris) > white && Math.max(...iris) < Math.min(...light))
+      assert.ok(Math.max(...light) < Math.min(...lid) && Math.max(...lid) - white < 0.019)
+    }
+  }
+})
+
+test('All cargo panels, flaps, snaps and reflective tabs follow the same thigh as the pouch', async (t) => {
+  stubShadowCanvas(t)
+  const { streetLook } = await import('../client/src/closet.js')
+  const asset = await sourceAsset()
+  const m = makeToy(
+    null,
+    { asset, kind: 'raccoon', gear: streetLook },
+    { render: (scene) => scene.updateMatrixWorld(true) },
+  )
+  t.after(() => m.dispose())
+  const pockets = m.scene.getObjectByName('Pockets')
+  assert.ok(pockets.visible)
+  for (const name of ['Twill', 'Flap', 'Zip', 'Welt', 'Tape']) {
+    const mesh = pockets.children.find((part) => part.material.name === name)
+    const { position, skinWeight, skinIndex } = mesh.geometry.attributes
+    for (let i = 0; i < position.count; i++) {
+      const side = position.getX(i) < 0 ? 'L' : 'R'
+      assert.equal(mesh.skeleton.bones[skinIndex.getX(i)].name, 'Thigh' + side, name)
+      assert.equal(skinWeight.getX(i), 1, name)
+    }
+  }
+})

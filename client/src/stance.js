@@ -237,21 +237,37 @@ export function skaterLeg({
     const right = s > 0
     const stride = ride ? (right ? 1 : 0) : s
     const rock = 4 * stand * (1 - stand)
+    // Let the sole carry weight while the other foot recovers. The free
+    // heel rises before the knee comes through, then the toes level out.
+    const stepping = rig && !ride
+    const phase = run ? (s * step) / run : 0
+    const recovery = stepping ? run * T.MathUtils.smoothstep(phase, -0.353, 0.96) : 0
+    const travel = T.MathUtils.smoothstep(phase, -0.35, 0.53)
+    const tuck = stepping ? motion.tuck : 0
+    const heel = recovery * (run ? 0.5 - (s * swing) / (2 * run) : 0)
     // Keep the planted foot on the deck. The pushing foot follows a loop
     // beside the wheels with its recovery stroke above the ground.
     const spacing = (rig ? 0.544 : 0.534) + agile * 0.153 * (1 - stand - run)
     const x =
-      s * spacing + (right ? 0.139 : -0.342) * stand + (ride ? (right ? 0.244 : 0.149) * run : 0)
+      s * (spacing - (stepping ? 0.147 * run : 0) - 0.087 * tuck) +
+      (right ? 0.139 : -0.342) * stand +
+      (ride ? (right ? 0.244 : 0.149) * run : 0)
     const angle = right ? stand * (rig ? 0.18 : 0.062) : 0
     const z =
       0.015 +
       (right ? 0.14 : -0.056) * stand +
-      stride * swing * (ride ? 0.71 : 0.528) +
+      stride * swing * (ride ? 0.71 : stepping ? 0.423 * travel : 0.528) -
+      0.189 * heel +
+      (right ? -0.328 : 0.187) * tuck +
       T.MathUtils.smoothstep(sit, rig ? 0.26 : 0, rig ? 0.96 : 0.79) * 1.319 +
       (ride && !right ? 0.168 * run : 0)
     points ??= solePoints(shoe)
     shoe.rotation.set(
-      -sit * 0.916 - stride * swing * 0.197 - (right ? (rig ? 0.343 : 0.094) * stand : 0),
+      -sit * 0.916 -
+        stride * swing * (stepping ? 0.146 * travel : 0.197) -
+        (right ? (rig ? 0.343 : 0.094) * stand : 0) +
+        0.51 * heel +
+        (right ? 0.36 : 0.177) * tuck,
       s * (0.433 + (right ? 0.192 : 0.208) * stand - 0.313 * run - 0.238 * sit),
       angle,
     )
@@ -266,7 +282,10 @@ export function skaterLeg({
       const recovery = right ? 0.226 * (run + step) + 0.27 * rock * run : 0.266 * rock
       y = Math.max(surface, height + recovery)
     } else {
-      y = sole + air + 0.142 * (run + step * s)
+      y =
+        sole +
+        air +
+        (rig ? 0.355 * recovery + (right ? 0.173 : 0.306) * tuck : 0.142 * (run + step * s))
     }
     const ankle = new V(x, y, z)
     const hip = new V(s * (rig ? 0.289 : 0.165) + 0.116 * stand, -0.033 - 0.176 * stand, 0)
@@ -467,6 +486,24 @@ export function skaterArm({
     node.scale.y = v.length()
     node.quaternion.setFromUnitVectors(down, v.normalize())
   }
+  const drive = new V(),
+    forearm = new V(),
+    chest = new T.Quaternion(),
+    guidedElbow = new V()
+  // Specify both segments of the arm during athletic moves. An elbow
+  // pole alone becomes ambiguous as the hand sweeps past the shoulder.
+  function swingArm(hand, weight, spread, armAngle, outward, foreAngle) {
+    const length = Math.sqrt(0.479 ** 2 - spread ** 2)
+    drive
+      .set(s * spread, -length * Math.cos(armAngle), length * Math.sin(armAngle))
+      .applyQuaternion(rig.chestRotation)
+    const reach = Math.sqrt(0.454 ** 2 - outward ** 2)
+    forearm
+      .set(s * outward, -reach * Math.cos(foreAngle), reach * Math.sin(foreAngle))
+      .applyQuaternion(rig.chestRotation)
+    hand.addScaledVector(drive, weight).addScaledVector(forearm, weight)
+    guidedElbow.addScaledVector(drive, weight)
+  }
   function solve({ motion, stand, breath, rise, snackPoint, snackSize }) {
     const { ease, run, swing, hello, eat, flex, lift, jump, stretch, bend, nap, wave, waveHeight } =
       motion
@@ -483,11 +520,32 @@ export function skaterArm({
       hand.y += y
       hand.z += z
     }
-    if (run) add(s * 0.174 * run, -0.271 * run - 0.18 * s * swing, 0.284 * run - 0.449 * s * swing)
+    let foreAngle = 0
+    guidedElbow.setScalar(0)
+    if (rig && run) {
+      // Swing a bent arm opposite the leading leg in the rotated ribcage
+      // frame. The old wrist target folded the elbow through the jacket.
+      const phase = (s * swing) / run
+      const armAngle = -0.296 - 1.008 * phase
+      foreAngle = 1.633 - 0.899 * phase + (0.078 * s * motion.step) / run
+      const spread = (0.257 + 0.093 * (1 - phase * phase)) * rig.armWidth
+      swingArm(hand, run, spread, armAngle, (0.127 * phase - 0.023) * rig.armWidth, foreAngle)
+    } else if (run)
+      add(s * 0.174 * run, -0.271 * run - 0.18 * s * swing, 0.284 * run - 0.449 * s * swing)
     if (s > 0 && hello)
       add(0.797 * hello + 0.125 * wave, 0.48 * hello + 0.075 * waveHeight, 0.41 * hello)
     if (flex) add(s * (0.226 * flex + 0.145 * lift), -0.481 * flex + 0.829 * lift, 0.506 * flex)
-    if (jump) add(s * (0.534 * jump + rise * 1.67), -0.458 * jump + rise * 2.082, 0.029 * jump)
+    if (rig && jump) {
+      const wind = motion.wind / jump,
+        sweep = motion.sweep / jump,
+        tuck = motion.tuck / jump
+      // Lead with one paw and let the other trail. Retract toward the
+      // pockets only after the knees have taken the landing.
+      const spread = 0.294 * rig.armWidth + (s > 0 ? 0.026 : 0.074) * sweep
+      const angle = -0.236 - 1.024 * wind + (s > 0 ? 2.16 : 1.55) * sweep
+      const lower = 0.737 - 0.793 * wind + (s > 0 ? 1.99 : 1.48) * sweep + 0.12 * tuck
+      swingArm(hand, jump, spread, angle, 0.081 + (s > 0 ? 0.063 : 0.196) * sweep, lower)
+    } else if (jump) add(s * (0.534 * jump + rise * 1.67), -0.458 * jump + rise * 2.082, 0.029 * jump)
     if (stretch) add(s * 0.773 * stretch, 0.072 * stretch + 0.182 * bend, -0.018 * stretch)
     if (nap) add(s * 0.218 * nap, -0.754 * nap, -0.081 * nap)
     if (eat && snackPoint) {
@@ -504,8 +562,8 @@ export function skaterArm({
       // forces the elbow to fold through itself halfway up.
       const liftOut = 4 * (1 - ease)
       if (s > 0) add(0.128 * liftOut * motion.saluteReach, 0, 0.446 * liftOut * motion.saluteReach)
-      const reachOut = (stretch + (s > 0 ? hello : 0) + Sidebeat + flex + run) * liftOut
-      add(s * 0.08 * reachOut, 0, 0.166 * reachOut)
+      const reachOut = (stretch + (s > 0 ? hello : 0) + Sidebeat + flex + run + jump) * liftOut
+      add(s * (0.08 * reachOut + 0.121 * (run + jump) * liftOut), 0, 0.166 * reachOut)
       const adjust = Math.min(1, Scout + Nod + Sidebeat)
       if (adjust) {
         if (Scout) {
@@ -545,27 +603,38 @@ export function skaterArm({
     // The waving elbow stays below the paw. During a curl it tucks
     // under the weight instead of drifting up in front of the face.
     if (s > 0) pole.y -= hello * 2.7
-    pole.y -= flex * 1.84 + jump * 0.68
+    pole.y -= flex * 1.84 + (rig ? motion.sweep * 2.44 : jump * 0.68)
     pole.z += flex * 0.944
     pole.addScaledVector(axis, -pole.dot(axis)).normalize()
     const elbow = shoulder.clone().lerp(hand, 0.52).addScaledVector(pole, reach)
+    const guided = rig ? run + jump : 0
+    if (guided) elbow.lerp(shoulder, guided).add(guidedElbow)
     if (!rig) orient(upper, shoulder, elbow)
     if (!rig) orient(lower, elbow, hand)
     bendTrim?.(elbow)
     wrist.position.copy(hand)
     const greeting = s > 0 ? hello : 0
     const relaxed = s > 0 ? -0.245 : 0.61
+    // Reset all axes before applying this frame's chest rotation.
+    if (rig) wrist.rotation.set(0, 0, 0)
     wrist.rotation.z =
       T.MathUtils.lerp(relaxed, (rig ? -Math.PI : Math.PI) - 0.14, greeting) -
       (s > 0 ? 0.38 * (wave * 0.825 + waveHeight * 0.565) : 0) +
-      s * (lift * 0.34 + rise * 4.5 + stretch * 1.15)
+      s * (lift * 0.34 + (rig ? 0.46 * motion.sweep : rise * 4.5) + stretch * 1.15)
     if (rig) {
       const atRest = 1 - ease + (s < 0 ? hello + motion.Nod : 0) + (motion.Scout || 0)
       const tuck = rig.pockets ? atRest : 0
       if (!rig.pockets) wrist.rotation.z += (-s * 0.15 - relaxed) * atRest
       wrist.rotation.z +=
         (-s * 1.07 - relaxed) * tuck + (-2.66 - relaxed) * (s > 0 ? motion.saluteReach || 0 : 0)
-      wrist.rotation.x = 1.59 * tuck
+      wrist.rotation.x =
+        1.59 * tuck + 0.62 * motion.wind - 0.553 * jump - (s > 0 ? 2.04 : 1.61) * motion.sweep
+      wrist.rotation.z -= relaxed * jump
+      if (run) {
+        wrist.rotation.x -= foreAngle * run
+        wrist.rotation.z = T.MathUtils.lerp(wrist.rotation.z, -s * 0.24, run)
+      }
+      if (guided) wrist.quaternion.premultiply(chest.identity().slerp(rig.chestRotation, guided))
       return rig.arm(s, shoulder, elbow, hand, wrist)
     }
     fingers.scale.set(1 + 0.077 * greeting, 1 + 0.533 * greeting - 0.28 * flex, 1)

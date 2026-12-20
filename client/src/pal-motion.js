@@ -1,7 +1,7 @@
 export const durations = {
   hello: 2.08,
   nuzzle: 1.86,
-  jump: 2.55,
+  jump: 1.68,
   spin: 2.48,
   run: 3.75,
   flex: 3.7,
@@ -23,6 +23,29 @@ function arc(x) {
   return 16 * u * u * (1 - u) * (1 - u)
 }
 
+export const stillTime = (mode) => (mode === 'jump' || mode === 'spin' ? durations[mode] / 2 : 0.65)
+
+// Use seconds around takeoff and impact so the board can settle before a
+// spin without stretching the airborne part of a normal jump.
+function leap(t, mode, weight) {
+  const half = mode === 'spin' ? 0.313 : 0.239
+  const launch = t + half
+  const land = t - half
+  const flight = clamp(launch / (2 * half))
+  const load = smooth((launch + 0.458) / 0.274) * (1 - clamp((launch + 0.184) / 0.184) ** 1.61)
+  const catchWeight = (1 - (1 - clamp(land / 0.16)) ** 1.7) * (1 - smooth((land - 0.16) / 0.278))
+  return {
+    spring: weight * 4 * flight * (1 - flight),
+    push: weight * (load + 0.83 * catchWeight),
+    wind: weight * smooth((launch + 0.5) / 0.31) * (1 - smooth((launch + 0.19) / 0.24)),
+    sweep: weight * smooth((launch + 0.195) / 0.341) * (1 - smooth((land + 0.18) / 0.36)),
+    tuck: weight * arc((flight - 0.028) / 0.944),
+    follow: weight * (arc((launch + 0.22) / 0.36) - 0.8 * arc((land + 0.07) / 0.343)),
+    rebound: weight * arc((land - 0.234) / 0.346),
+    turn: mode === 'spin' ? smooth((launch + 0.09) / (2 * half + 0.18)) : 0,
+  }
+}
+
 // All channels are weighted before solving the limbs. This keeps both feet,
 // props, expressions and wings on the same timeline at any screen refresh rate.
 export function sampleMotion(mode, seconds, duration = durations[mode] || 3) {
@@ -38,9 +61,8 @@ export function sampleMotion(mode, seconds, duration = durations[mode] || 3) {
   const eat = active('eat')
   const flex = active('flex')
   const nap = active('rest')
-  const stride = (t - 0.48) * 8.35
+  const stride = (t - 0.48) * 10.12
   const u = t / duration
-  const airborne = arc((u - 0.223) / 0.534)
   return {
     ease: ease - active('nuzzle'),
     nuzzle: active('nuzzle'),
@@ -64,9 +86,7 @@ export function sampleMotion(mode, seconds, duration = durations[mode] || 3) {
     // Level the deck before sitting down, stand up before lifting the nose.
     board: mode === 'rest' ? smooth(edge / 0.51) : jump + stretch + run + active('Sidebeat'),
     sit: mode === 'rest' ? smooth((edge - 0.176) / 0.71) : 0,
-    turn: mode === 'spin' ? smooth((u - 0.236) / 0.528) : 0,
-    spring: jump * airborne,
-    push: jump * (arc((u - 0.087) / 0.182) + 0.79 * arc((u - 0.731) / 0.182)),
+    ...leap(t - duration / 2, mode, jump),
     swing: run * sin(stride),
     step: run * cos(stride),
     bend: stretch * sin(t * 3.1),
@@ -86,7 +106,7 @@ export function playback() {
     const kind = action?.kind || 'idle'
     const duration = durations[kind] || 3
     const elapsed = Math.max(0, (now - (action?.at ?? now)) / 1000)
-    const seconds = reduced ? (kind === 'jump' ? 1.18 : 0.65) : elapsed
+    const seconds = reduced ? stillTime(kind) : elapsed
     const frame = sampleMotion(kind, seconds, duration)
     if (current !== action) {
       previous = last?.ease > 0 || last?.nuzzle > 0 ? last : null

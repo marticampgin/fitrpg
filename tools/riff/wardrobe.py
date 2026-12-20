@@ -298,12 +298,12 @@ def make_collection(Part, tailor, embroidery, chevron, elbow_weights):
         for i in range(21):
             a=i*pi/10
             rim.append((s*(.316+.231*sin(a)),3.229+.209*cos(a),
-                        .71-.094*sin(a)-.036*cos(a)))
+                        .658-.094*sin(a)-.036*cos(a)))
         glasses.tube(rim,.018,'Brass',HEAD,6)
-        glasses.tube(mirror([(.532,3.29,.605),(.617,3.282,.472),(.711,3.251,.219),
+        glasses.tube(mirror([(.532,3.29,.553),(.617,3.282,.435),(.711,3.251,.219),
                              (.686,3.225,.042),(.58,3.181,-.113)],s),.018,'Brass',HEAD)
-        glasses.gem((.543*s,3.284,.614),(.041,.032,.029),'Leather',HEAD,7)
-    glasses.tube([(-.093,3.266,.805),(0,3.291,.821),(.093,3.266,.805)],.019,'Brass',HEAD)
+        glasses.gem((.543*s,3.284,.562),(.041,.032,.029),'Leather',HEAD,7)
+    glasses.tube([(-.093,3.266,.751),(0,3.291,.719),(.093,3.266,.751)],.019,'Brass',HEAD)
     glasses.finish()
 
     # Wrist tape stretches around long sleeves. Keep the inner edge

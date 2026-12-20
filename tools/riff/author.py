@@ -262,40 +262,54 @@ def keyed_part(make, channels):
     return obj
 
 
-def eyes(fur,s,k,feline=False):
-    """Rigid eyeball markings behind sliding upper and lower lids."""
+def eyes(fur,s,k,rows,feline=False):
+    """Bridge the open cheek and forehead topology to recessed, moving eyelids."""
+    mask='TuxInk' if feline else 'Espresso'
+    width=.187 if feline else .173
+    center=.311
+    mid=3.217 if feline else 3.211
+    pitch=.038 if feline else .026
+    top=.133 if feline else .118
+    bottom=.106 if feline else .091
+    steps=16
+
     def lens(x,y,d=0):
-        z=.584-.347*(x-.3)-.262*(y-3.232) if feline else .606-.331*(x-.282)-.306*(y-3.23)
+        # The gaze moves in this same tangent plane in expressionRig.
+        z=(.548 if feline else .563)-.447*(x-center)-.324*(y-mid)
         return (s*x,y,z+d)
 
-    mask='TuxInk' if feline else 'Espresso'
-    width=.186 if feline else .169
-    center=.307
-    # Lower the inner canthus. The brow and upper lash give Riff his smirk.
-    def arc(u):
-        return max(0,1-u*u)**.69
+    def edge(i,upper):
+        u=(i-steps/2)/(steps/2)
+        c=max(0,1-u*u)**.695
+        axis=mid+pitch*u
+        return center+width*u,axis+(top if upper else -bottom)*c,u,c
 
-    def axis(u):
-        return 3.216+.045*u if feline else 3.207+.027*u
-
-    steps=[i/7 for i in range(-7,8)]
-    rim=[(center+width*u,axis(u)+arc(u)*h)
-         for side,h in [(steps,-.109 if feline else -.081),
-                        (steps[-2:0:-1],.112 if feline else .092)] for u in side]
+    contour=[edge(i,False) for i in range(steps)]+[edge(i,True) for i in range(steps,0,-1)]
+    # Walk the border of the four removed quads. Each fan terminates
+    # at a vertex of the mask itself, never a disc laid over the face.
+    corners=[rows[4][1],rows[3][1],rows[3][2],rows[3][3],rows[4][3],
+             rows[5][3],rows[5][2],rows[5][1],rows[4][1]]
+    cuts=[0,3,11,15,16,19,23,29,32]
     socket=[]
-    for size,depth in [(1.31,-.158),(1.2,-.032),(1.124,.003)]:
-        socket.append([fur.vert(lens(center+(x-center)*size,axis(0)+(y-axis(0))*size,depth),'Skull') for x,y in rim[::s]])
-    fur.join(socket,mask,facets=True)
-    for size,depth,col in [(1.071,.006,'Coal'),(1,.009,'Mint' if feline else 'Light')]:
-        fur.panel([lens(center+(x-center)*size,axis(0)+(y-axis(0))*size,depth) for x,y in rim[::s]],col,'Skull')
+    for size,depth in [(1.072,.026),(1,.0155),(.99,-.007)]:
+        socket.append([fur.vert(lens(center+(x-center)*size,mid+(y-mid)*size,depth),'Skull')
+                       for x,y,u,c in contour])
+    for n,(a,b) in enumerate(zip(cuts,cuts[1:])):
+        pivot=(a+b)//2
+        for i in range(a,b):
+            corner=corners[n if i<pivot else n+1]
+            fur.face([corner,socket[0][(i+1)%32],socket[0][i]][::s],mask)
+        fur.face([corners[n],corners[n+1],socket[0][pivot]][::s],mask)
+    fur.join([ring[::-s] for ring in socket],lambda j,i:mask if j==0 else 'Lash',close=False)
+    fur.panel([lens(x,y) for x,y,u,c in contour[::s]],'Mint' if feline else 'Light','Skull')
 
-    # The pupils retain their volume through a blink. The catchlights
-    # travel with the iris and disappear behind the upper lid.
-    x=.294-s*(.032 if feline else .043)
-    base=3.221 if feline else 3.223
-    rings=[(.1,.108,'Petrol',.012,0,0),(.066,.099,'Coal',.015,0,.006)] if feline else [
-        (.091,.09,'Iris',.012,0,0),(.077,.078,'Coal',.015,0,.006)]
-    rings.extend([(.017,.017,'Spark',.018,-s*.035,.004),(.007,.007,'Oat',.018,s*.034,-.039)])
+    # Center both pupils on one point, biased slightly toward the viewer.
+    # An oversized iris stays behind the lash throughout the blink.
+    x=center-.011-s*.021
+    base=mid+.008
+    rings=[(.102,.112,'Petrol',.003,0,0),(.066,.099,'Coal',.006,0,.006)] if feline else [
+        (.093,.098,'Iris',.003,0,0),(.076,.081,'Coal',.006,0,.006)]
+    rings.extend([(.017,.017,'Spark',.008,-s*.032,.016),(.007,.007,'Oat',.008,s*.031,-.032)])
     for radius,height,color,depth,dx,dy in rings:
         fur.panel([lens(x+dx+radius*cos(i*pi/10),base+dy+height*sin(i*pi/10),depth)
                    for i in range(20)][::s],color,'Gaze'+k)
@@ -303,38 +317,46 @@ def eyes(fur,s,k,feline=False):
     def shell(Blink=0,Widen=0,Joy=0):
         eye=Part(('FelineLids' if feline else 'Lids')+k)
         b='Lid'+k
-        # The eyelids overlap slightly at full closure. A second closed
-        # silhouette describes a lifted cheek rather than a resting eye.
-        for top in [True,False]:
+        for upper in (True,False):
             contour=[]
-            for u in steps:
-                x=center+width*u*1.155
-                c=arc(u)
-                a=axis(u)
-                closed=a-.037*c-.72*(.045 if feline else .027)*u
-                if top:
-                    neutral=a+c*((.083 if feline else .059)+.011*u)
-                    raised=neutral+.041*c
-                    border=a+(.116 if feline else .096)*c+.005
-                    meet=closed-.002
+            for i in range(steps+1):
+                x,border,u,c=edge(i,upper)
+                axis=mid+pitch*u
+                closed=axis-c*(.033+.43*pitch*u)
+                if upper:
+                    neutral=axis+c*((.093 if feline else .059)+.009*u)
+                    raised=neutral+.029*c
+                    meet=closed-.003*c
                 else:
-                    neutral=a-c*(.105 if feline else .078)
-                    raised=neutral-.008*c
-                    border=a-(.115 if feline else .09)*c-.004
-                    meet=closed+.007
-                y=neutral+Blink*(meet-neutral)+Widen*(raised-neutral)+Joy*c*.09
-                # Fade both ends of the dark upper edge to a fine point.
-                line=(.015+.014*c if top else .003+.003*c)*(.065+.935*c)
+                    neutral=axis-c*(.094 if feline else .075)
+                    raised=neutral-.006*c
+                    meet=closed+.005*c
+                y=neutral+Blink*(meet-neutral)+Widen*(raised-neutral)+Joy*c*.076
+                # The outer edge stays welded to the socket through every
+                # expression. Use one vertex at each canthus, shared by the rims.
+                if i in (0,steps):
+                    tip=eye.vert(lens(x,border,.0155),b)
+                    contour.append([tip]*3)
+                    continue
+                line=(.021 if upper else .007)*c
                 contour.append([eye.vert(lens(x,h,z),b) for h,z in [
-                    (border,.022 if top else .021),(border*.52+y*.48,.024 if top else .022),
-                    (y+(.72 if top else -.72)*line,.027 if top else .022),
-                    (y+(-.46 if top else .46)*line,.0275 if top else .0225)]])
-            for i,(left,right) in enumerate(zip(contour,contour[1:])):
-                for j in range(3):
-                    strip=[left[j],right[j],right[j+1],left[j+1]]
-                    eye.face(strip[::-s if top else s],'Lash' if j==2 and top else ('Dusk' if feline else 'Velvet'))
+                    (border,.0155),(y+(.72 if upper else -.72)*line,.015 if upper else .012),
+                    (y+(-.46 if upper else .46)*line,.016 if upper else .0125)]])
+            for left,right in zip(contour,contour[1:]):
+                for j in range(2):
+                    strip=list(dict.fromkeys([left[j],right[j],right[j+1],left[j+1]]))
+                    eye.face(strip[::-s if upper else s],'Lash' if j and upper else mask)
         return eye
     keyed_part(shell,['Blink','Widen','Joy'])
+
+    # Solid tapered brows. Bury the base below the forehead even with
+    # the outer tip raised, so it remains attached in profile.
+    brow = [(.151,3.368,.591),(.259,3.43,.563),(.365,3.454,.516),
+            (.461,3.407,.424),(.352,3.421,.533),(.264,3.398,.571)] if feline else [
+            (.147,3.332,.622),(.236,3.425,.586),(.344,3.465,.527),
+            (.471,3.419,.415),(.354,3.407,.543),(.246,3.379,.596)]
+    fur.join([[fur.vert((s*x,y,z+offset),'Brow'+k) for x,y,z in brow[::-s]]
+              for offset in (-.106,.013)],'Indigo' if feline else 'Parchment')
 
 
 def mouth(feline=False):
@@ -389,7 +411,7 @@ def muzzle(part):
         for i,p in enumerate(key.data):
             if part.weights[i]!={'Skull':1.0}:continue
             x,d,y=p.co
-            if name=='Cheek' and d<0 and 2.73<y<3.12:
+            if name=='Cheek' and d<0 and 2.73<y<3.09:
                 strength=max(0,1-abs(y-3.0)/.26)*min(1,abs(x)/.41)
                 p.co.z+=.038*strength
                 p.co.y-=.019*strength
@@ -405,8 +427,8 @@ cage = [
 [(0,2.656,.239),(.146,2.687,.166),(.216,2.695,.071),(.269,2.712,-.049),(.25,2.724,-.185),(.163,2.738,-.267),(.1,2.741,-.29),(0,2.74,-.31)],
 [(0,2.734,.461),(.213,2.752,.403),(.435,2.761,.261),(.652,2.803,.052),(.556,2.836,-.189),(.473,2.84,-.345),(.242,2.839,-.463),(0,2.851,-.51)],
 [(0,2.953,.727),(.176,2.977,.656),(.422,3.012,.507),(.917,3.031,.146),(.757,3.044,-.131),(.574,3.048,-.381),(.312,3.056,-.528),(0,3.053,-.592)],
-[(0,3.101,.675),(.147,3.067,.646),(.409,3.064,.532),(.844,3.055,.191),(.728,3.089,-.175),(.599,3.139,-.349),(.294,3.164,-.547),(0,3.17,-.61)],
-[(0,3.262,.585),(.109,3.253,.591),(.379,3.236,.539),(.744,3.181,.244),(.704,3.199,-.148),(.582,3.267,-.397),(.338,3.29,-.541),(0,3.292,-.623)],
+[(0,3.101,.675),(.113,3.067,.646),(.409,3.064,.532),(.844,3.055,.191),(.728,3.089,-.175),(.599,3.139,-.349),(.294,3.164,-.547),(0,3.17,-.61)],
+[(0,3.262,.585),(.084,3.253,.609),(.379,3.236,.539),(.744,3.181,.244),(.704,3.199,-.148),(.582,3.267,-.397),(.338,3.29,-.541),(0,3.292,-.623)],
 [(0,3.406,.527),(.165,3.415,.56),(.394,3.481,.469),(.641,3.347,.227),(.642,3.366,-.094),(.538,3.434,-.339),(.306,3.478,-.487),(0,3.47,-.561)],
 [(0,3.527,.48),(.208,3.558,.476),(.407,3.552,.353),(.55,3.503,.177),(.555,3.525,-.09),(.412,3.548,-.312),(.264,3.566,-.44),(0,3.58,-.505)],
 [(0,3.777,.089),(.091,3.776,.067),(.16,3.762,.044),(.184,3.762,0),(.188,3.753,-.086),(.16,3.76,-.15),(.099,3.759,-.201),(0,3.761,-.229)]
@@ -423,6 +445,7 @@ for s,k in sides:
     rings = [[face.vert(p,sk) for p in sidepoints(row,s)] for row in cage]
     for j in range(len(rings)-1):
         for i in range(7):
+            if j in (3,4) and i in (1,2):continue
             q = [rings[j][i],rings[j][i+1],rings[j+1][i+1],rings[j+1][i]]
             if s<0: q.reverse()
             if (i+j)%2: q=q[1:]+q[:1]
@@ -438,8 +461,7 @@ for s,k in sides:
         loops.append([face.vert((s*(.662+(x-.662)*r),3.57+(y-3.57)*r,z*r+d),b) for x,y,z in edge[::s]])
     face.join(loops,lambda j,i: ['Cocoa','Fawn','Oat','Sand','Cocoa','Espresso'][j],facets=True)
 
-    eyes(face,s,k)
-    face.patch([(.141,3.326,.62),(.239,3.438,.557),(.375,3.472,.485),(.478,3.426,.392),(.352,3.423,.524),(.228,3.387,.593)],'Parchment','Brow'+k,s)
+    eyes(face,s,k,rings)
 
 # Bridge, nose leather and asymmetric smile.
 face.loft([(2.889,.044,.035,.61),(2.948,.135,.092,.652),(3.035,.172,.12,.645),(3.084,.07,.07,.629)],'Parchment',sk,n=8)
@@ -577,7 +599,7 @@ for s,k in sides:
         [(0,2.658,.206),(.129,2.674,.161),(.223,2.692,.051),(.256,2.703,-.023),(.152,2.705,-.189),(0,2.726,-.244)],
         [(0,2.748,.473),(.147,2.758,.438),(.329,2.791,.342),(.457,2.817,.062),(.386,2.806,-.277),(0,2.802,-.432)],
         [(0,2.954,.669),(.184,2.96,.622),(.399,2.993,.491),(.681,3.032,.11),(.516,3.002,-.328),(0,2.999,-.543)],
-        [(0,3.126,.641),(.106,3.103,.619),(.418,3.109,.507),(.708,3.164,.036),(.567,3.189,-.374),(0,3.221,-.582)],
+        [(0,3.126,.641),(.086,3.07,.63),(.418,3.078,.507),(.708,3.164,.036),(.567,3.189,-.374),(0,3.221,-.582)],
         [(0,3.331,.576),(.038,3.324,.57),(.446,3.331,.465),(.692,3.403,.04),(.523,3.442,-.417),(0,3.425,-.592)],
         [(0,3.522,.525),(.127,3.532,.503),(.383,3.544,.43),(.631,3.557,.041),(.465,3.562,-.374),(0,3.576,-.53)],
         [(0,3.77,.16),(.12,3.768,.127),(.192,3.757,.094),(.278,3.739,.027),(.234,3.732,-.167),(0,3.747,-.238)]
@@ -585,6 +607,7 @@ for s,k in sides:
     rows=[[cat.vert(p,sk) for p in sidepoints(row,s)] for row in shell]
     for j in range(len(rows)-1):
         for i in range(5):
+            if j in (3,4) and i in (1,2):continue
             col='Chalk' if (j<2 and i<2 or j<4 and i==0) else ('Indigo' if j==5 or (j==3 and i==3) else 'TuxInk')
             quad=[rows[j][i],rows[j][i+1],rows[j+1][i+1],rows[j+1][i]][::s]
             cat.face(quad[:3],col)
@@ -598,9 +621,7 @@ for s,k in sides:
         folds.append([cat.vert((s*(.65+(x-.65)*r),3.676+(y-3.676)*r,z*r+d),e) for x,y,z in edge[::s]])
     cat.join(folds,lambda j,i:['Indigo','TuxInk','Indigo','Tar','Peach','Dust'][j],facets=True)
 
-    eyes(cat,s,k,True)
-    cat.patch([(.145,3.377,.569),(.256,3.448,.532),(.387,3.448,.478),(.456,3.397,.45),(.309,3.406,.51),(.218,3.392,.548)],'Indigo','Brow'+k,s)
-    cat.tube(sidepoints([(.154,3.376,.576),(.264,3.423,.526),(.393,3.425,.481),(.457,3.393,.45)],s),[.011,.032,.024,.004],'Indigo','Brow'+k,6)
+    eyes(cat,s,k,rows,True)
     for x,y,z in [(.211,3.015,.616),(.261,2.987,.588),(.197,2.965,.62)]:
         cat.gem((s*x,y,z),(.012,.012,.014),'Dust',sk,6)
 cat.loft([(2.95,.014,.026,.655),(3.036,.094,.035,.657),(3.055,.052,.022,.644)],'Peach',sk,n=7)
@@ -783,6 +804,49 @@ chevron(hood,.008,2.246,.106,ch,'Tape')
 tailor(hood)
 
 
+def cargo_pocket(part,s,k):
+    """Wrap the pouch, folded flap and snap around one thigh in polar coordinates."""
+    joint='Thigh'+k
+    angle=.853
+    def point(u,y,r):
+        a=angle+.578*u
+        return (s*(.285+r*sin(a)),y,r*cos(a))
+
+    def panel(rows, colors):
+        # The inner edge is sunk into the trouser. The two outer creases
+        # are shared by the gusset and the front panel all the way around.
+        rings=[]
+        for y,r,width,dip in rows:
+            ring=[]
+            for u,depth in [(-1,-.078),(-1,-.014),(-.91,0),(-.46,0),(0,0),
+                            (.46,0),(.91,0),(1,-.014),(1,-.078)]:
+                ring.append(part.vert(point(u*width,y-dip*(1-abs(u)),r+depth),joint))
+            rings.append(ring[::s])
+        part.join(rings,lambda j,i:colors[j] if 0<i<7 else 'Contrast',facets=True)
+
+    panel([(1.014,.317,.804,0),(1.056,.345,.95,0),(1.259,.35,.96,0),(1.316,.326,.96,0)],
+          ['Contrast','Twill','Twill'])
+    panel([(1.23,.363,1,.071),(1.25,.373,1,.071),(1.343,.365,1,0),(1.361,.315,.965,0)],
+          ['Contrast','Flap','Flap'])
+
+    # Beveled fastener with a dark rim and a recessed centre.
+    center=V(point(0,1.235,.369))
+    tangent=V((s*cos(angle),0,-sin(angle)))
+    normal=V((s*sin(angle),0,cos(angle)))
+    rings=[]
+    for depth,r in [(-.022,.032),(.009,.034),(.016,.026),(.017,.018)]:
+        row=[]
+        for i in range(10):
+            a=s*2*pi*i/10
+            row.append(part.vert(center+depth*normal+r*(tangent*cos(a)+V((0,sin(a),0))),joint))
+        rings.append(row)
+    part.join(rings,lambda j,i:['Contrast','Zip','Welt'][j])
+    # Small sewn-in reflective tab, below the flap.
+    part.join([[part.vert(point(u,y,r),joint) for u,y in
+                [(.287,1.084),(.701,1.084),(.701,1.111),(.287,1.111)][::s]]
+               for r in (.33,.357)],'Tape')
+
+
 pants=Part('Cargos')
 pants.loft([(1.213,.307,.251),(1.419,.505,.336),(1.616,.468,.321),(1.727,.433,.273)],'Twill','Pelvis',n=12)
 pockets=Part('Pockets')
@@ -803,11 +867,7 @@ for s,k in sides:
     pants.loft([(.182,.111,.108),(.428,.119,.122),(.512,.126,.133),(.551,.143,.149),(.655,.177,.169),(.713,.23,.234),(.793,.266,.248),(.93,.277,.275),(1.072,.303,.291),(1.272,.311,.313),(1.482,.307,.325),(1.632,.182,.194)],
           lambda j,i:'Contrast' if j==6 and i==(1 if s>0 else 7) else ['Shin','Tape','Contrast','Cuff','Cuff','Night','Twill','Twill','Twill','Twill','Twill'][j],
           lambda j:weights[j],x,n=9)
-    pockets.loft([(1.014,.141,.064,.186,s*.165),(1.077,.177,.088,.202,s*.155),(1.322,.17,.08,.223,s*.147)],'Night',thigh,x,7)
-    pockets.patch(sidepoints([(.257,1.31,.282),(.611,1.362,.181),(.602,1.22,.257),(.393,1.13,.345),(.278,1.194,.322)],s),'Flap',thigh)
-    pockets.gem((s*.401,1.189,.341),(.026,.028,.043),'Zip',thigh,6)
-    # Reflective tab under the flap.
-    pockets.tube([(x+s*.21,1.115,.296),(x+s*.25,1.133,.268)],.012,'Tape',thigh,4)
+    cargo_pocket(pockets,s,k)
     # Custom last, broad toe box and segmented wraparound sole.
     profile=[(0,.622),(.212,.597),(.321,.447),(.313,.147),(.266,-.12),(.262,-.304),(.177,-.401),(0,-.418),(-.177,-.401),(-.262,-.304),(-.266,-.12),(-.313,.147),(-.321,.447),(-.212,.597)]
     sections=[]
