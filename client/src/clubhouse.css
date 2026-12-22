@@ -45,8 +45,11 @@
   height: auto;
 }
 .crewTitle button {
-  width: 42px;
-  height: 42px;
+  width: 56px;
+  height: 52px;
+  font: italic 800 0.91rem/1 var(--serif);
+  flex: none;
+  padding: 6px 0;
   background: #3a203b;
   border: 1px solid #694361;
   display: grid;
@@ -164,9 +167,6 @@
 }
 .pep .crewStage .takeCrew {
   left: 2.9%;
-}
-.crewTitle button + button {
-  margin-left: -5px;
 }
 .pep .crewStage .danceCrew {
   right: 2%;
@@ -354,7 +354,6 @@
   margin: 0;
 }
 .crewPostRow,
-.crewFoot,
 .demoGuides,
 .joinCrew,
 .relayStep {
@@ -482,12 +481,28 @@
 .pep :is(.joinCrew, .relayStep) strong {
   font-size: 1.25rem;
 }
-.crewFoot,
 .demoGuides {
   justify-content: space-between;
   flex-wrap: wrap;
 }
+.friendActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.friendActions button {
+  min-height: 46px;
+  background: var(--surface);
+  color: var(--ink);
+  gap: 8px;
+  border-radius: 12px;
+  font: italic 800 1.15rem/1 var(--serif);
+}
+.friendActions svg {
+  color: var(--mint);
+}
 .pep .crewPage .link {
+  min-height: 44px;
   font-size: 1.03rem;
   gap: 6px;
 }
@@ -604,6 +619,19 @@
 @media (max-width: 849px) {
   .pep .crewPage {
     max-width: 620px;
+  }
+}
+@media (max-width: 410px) {
+  .crewTitle {
+    gap: 8px;
+    padding-inline: 1px;
+  }
+  .crewTitle .clubCrest {
+    width: 46px;
+  }
+  .pep .crewTitle h2 {
+    font-size: clamp(1.31rem, 6.5vw, 1.65rem);
+    text-wrap: balance;
   }
 }
 @media (max-width: 357px) {

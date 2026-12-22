@@ -65,6 +65,28 @@ dialog:has(.almanac) .inside {
 .almanac .dates button {
   height: 36px;
 }
+.pep .almanac .reportDates button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.pep .almanac .reportDates select {
+  width: 120px;
+}
+.pep .almanac .reportDates button:nth-child(3) {
+  min-width: 0;
+  text-wrap: balance;
+}
+@media (max-width: 365px) {
+  .pep .almanac .reportDates {
+    gap: 0;
+  }
+  .pep .almanac .reportDates select {
+    width: 108px;
+  }
+  .pep .almanac .reportDates button:nth-child(3) {
+    font-size: 0.79rem;
+  }
+}
 .vsDate {
   text-align: center;
 }

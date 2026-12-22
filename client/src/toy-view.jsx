@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { WebGLRenderer } from 'three'
+import { useSurface } from './surfaces'
 import { betweenBuilds } from './build-history.js'
 import { rooms } from './places.js'
 import { RoomView } from './room-view'
@@ -76,9 +76,8 @@ export function Toy({
   onPortrait,
   onPreview,
 }) {
-  const ref = useRef(),
-    model = useRef(),
-    renderer = useRef(),
+  const { host, canvas: ref, renderer } = useSurface(true)
+  const model = useRef(),
     renderSize = useRef(0),
     angle = useRef({ value: facing, target: facing }),
     pan = useRef(null)
@@ -162,23 +161,21 @@ export function Toy({
     (street && asset ? '/street' : '')
   useLayoutEffect(() => {
     const c = ref.current
-    const context = c.getContext('webgl2', {
-      alpha: true,
-      antialias: true,
-      powerPreference: 'low-power',
-    })
-    if (!context) {
-      fail(true)
-      return
+    if (!renderer.current) fail(true)
+    c.hidden = portrait
+    c.style.opacity = pending ? '0' : ''
+    if (interactive && !portrait) {
+      c.tabIndex = 0
+      c.setAttribute('role', 'button')
+      c.setAttribute('aria-label', 'Play with ' + look.name + '. Drag to rotate.')
+      c.removeAttribute('aria-hidden')
+    } else {
+      c.removeAttribute('tabindex')
+      c.removeAttribute('role')
+      c.removeAttribute('aria-label')
+      c.setAttribute('aria-hidden', 'true')
     }
-    const r = new WebGLRenderer({ canvas: c, context, alpha: true, antialias: true })
-    renderer.current = r
-    return () => {
-      r.dispose()
-      r.forceContextLoss()
-      renderer.current = null
-    }
-  }, [])
+  }, [interactive, portrait, pending, look.name])
   useLayoutEffect(() => {
     const c = ref.current,
       r = renderer.current
@@ -440,12 +437,9 @@ export function Toy({
   const props =
     interactive && !portrait
       ? {
-          tabIndex: 0,
-          role: 'button',
-          'aria-label': 'Play with ' + look.name + '. Drag to rotate.',
           onPointerDown: (e) => {
             pan.current = { x: e.clientX, from: angle.current.target, moved: false }
-            e.currentTarget.setPointerCapture(e.pointerId)
+            ref.current.setPointerCapture(e.pointerId)
           },
           onPointerMove: (e) => {
             const drag = pan.current
@@ -453,13 +447,13 @@ export function Toy({
             if (Math.abs(e.clientX - drag.x) > 5 || drag.moved) {
               drag.moved = true
               angle.current.target =
-                drag.from + ((e.clientX - drag.x) * Math.PI * 2) / e.currentTarget.clientWidth
+                drag.from + ((e.clientX - drag.x) * Math.PI * 2) / ref.current.clientWidth
               redraw()
             }
           },
           onPointerUp: (e) => {
             if (pan.current && !pan.current.moved) {
-              const box = e.currentTarget.getBoundingClientRect()
+              const box = ref.current.getBoundingClientRect()
               greet((e.clientY - box.top) / box.height)
             }
             pan.current = null
@@ -499,7 +493,7 @@ export function Toy({
       }
       data-finish={look.finish}
     >
-      <canvas ref={ref} {...props} hidden={portrait} style={pending ? { opacity: 0 } : undefined} />
+      <div ref={host} {...props} style={{ display: 'contents' }} />
       {asset === null && !fallback && (
         <button className="retryModel" onClick={() => setLoaded(undefined)}>
           Retry 3D

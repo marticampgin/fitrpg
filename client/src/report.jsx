@@ -1,4 +1,5 @@
 import { useScreenState } from './navigation'
+import { CalendarDays } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useApp, Sheet, Icon, Tabs, Link } from './ui'
 import { Drake } from './drake'
@@ -9,6 +10,7 @@ import { stamp, shortTime, pretty, delta } from './analytics'
 import { shift } from './game'
 import {
   windows,
+  reportWindows,
   reportMetrics,
   reportRange,
   report,
@@ -25,6 +27,14 @@ function span(from, until) {
   const last = shift(until, -1)
   if (from === last) return date(from)
   return (from.slice(0, 4) === last.slice(0, 4) ? stamp(from) : date(from)) + ' – ' + date(last)
+}
+function periodLabel(from, until) {
+  const last = shift(until, -1)
+  if (from !== last && from.slice(0, 7) === last.slice(0, 7)) {
+    return `${stamp(from)}–${Number(last.slice(-2))}, ${last.slice(0, 4)}`
+  }
+  // Keep the month and day together even when the range spans two years.
+  return span(from, until).replace(/([a-z]) (\d+)/gi, '$1\u00a0$2')
 }
 function Moves({ w }) {
   const { open } = useApp()
@@ -405,7 +415,7 @@ function Overview({ data, setTab }) {
   )
 }
 export function Report() {
-  const { u, modal } = useApp()
+  const { u, modal, classic } = useApp()
   const [period, choose] = useScreenState('period', modal.period || 0),
     [offset, move] = useScreenState('offset', modal.offset || 0),
     [tab, setTab] = useScreenState('tab', modal.compare ? 2 : 0)
@@ -414,6 +424,10 @@ export function Report() {
     [u, period, offset],
   )
   const { range } = data
+  function setWindow(i) {
+    choose(i)
+    move(0)
+  }
   return (
     <Sheet title="Training report">
       <div className="almanac stack">
@@ -422,20 +436,33 @@ export function Report() {
           <Comparison source={modal.compare} />
         ) : (
           <>
-            <Tabs
-              value={period}
-              set={(i) => {
-                choose(i)
-                move(0)
-              }}
-              options={windows}
-            />
-            <div className="dates">
+            {classic && <Tabs value={period} set={setWindow} options={windows} />}
+            <div className={classic ? 'dates' : 'journalDates reportDates'}>
+              {!classic && (
+                <label>
+                  <CalendarDays size={16} />
+                  <select
+                    aria-label="Report period"
+                    value={period}
+                    onChange={(e) => setWindow(+e.target.value)}
+                  >
+                    {[0, 4, 5, 1, 2, 3].map((i) => (
+                      <option key={i} value={i}>
+                        {reportWindows[i]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <button aria-label="Previous window" onClick={() => move(offset - 1)}>
                 <Icon id="art/arrow" size={16} />
               </button>
               <button aria-label="Return to latest window" disabled={!offset} onClick={() => move(0)}>
-                <h3>{span(range.from, range.until)}</h3>
+                {classic ? (
+                  <h3>{span(range.from, range.until)}</h3>
+                ) : (
+                  periodLabel(range.from, range.until)
+                )}
               </button>
               <button
                 aria-label="Next window"

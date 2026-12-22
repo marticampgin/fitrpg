@@ -121,6 +121,8 @@
   transform: translateY(3px) scale(0.99);
 }
 .pep .link {
+  min-width: 44px;
+  min-height: 44px;
   font-size: 1.15rem;
   gap: 6px;
   color: var(--gold);
@@ -540,7 +542,7 @@
   cursor: grabbing;
 }
 .showroom {
-  height: max(375px, calc(100svh - var(--nav) - clamp(191px, 25svh, 240px) + 22px));
+  height: max(280px, calc(100svh - var(--nav) - clamp(162px, 109px + 9.3svh, 202px)));
   max-height: 730px;
   /* The canvas includes the apex of a jump. Keep the entire square below
      the actual name and XP row, even when text or the viewport resizes. */
@@ -563,8 +565,7 @@
 .palName {
   position: relative;
   grid-row: 2;
-  /* Keep the centered name and XP clear of the 42px room button plus an 8px gap. */
-  max-width: calc(94% - 100px);
+  max-width: calc(94% - 128px);
   justify-self: start;
   z-index: 1;
   left: 50%;
@@ -596,9 +597,12 @@
   text-overflow: ellipsis;
 }
 .palName b {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   font: italic 800 1.12rem/1 var(--serif);
   text-transform: uppercase;
-  padding: 4px 9px;
+  padding: 4px 5px 4px 8px;
   background: var(--gold);
   color: var(--deep);
   border-radius: 4px;
@@ -621,16 +625,21 @@
 .showroom > .orb {
   position: absolute;
   bottom: calc(29px + 2.5%);
-  width: clamp(44px, 12vw, 57px);
+  width: clamp(70px, 20vw, 86px);
+  white-space: nowrap;
+  min-height: 56px;
   height: auto;
-  aspect-ratio: 1;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 3px;
+  font: italic 800 clamp(0.89rem, 3.95vw, 1rem)/1 var(--serif);
   box-shadow:
     0 3px var(--deep),
     0 4px 12px #280c3226;
 }
 .showroom > .orb svg {
-  width: 55%;
-  height: 55%;
+  width: 23px;
+  height: 23px;
 }
 .closetKey {
   left: 3%;
@@ -670,12 +679,13 @@
   color: var(--mint);
 }
 .weekStrip > div {
-  margin: clamp(10px, 1.8svh, 19px) 0 clamp(16px, 2.7svh, 28px);
+  margin: clamp(10px, 1.5svh, 15px) 0 clamp(14px, 2svh, 19px);
 }
 .weekStrip > div button {
   flex-direction: column;
   gap: 4px;
-  min-width: 11%;
+  width: min(14%, 52px);
+  min-height: 44px;
   font-size: 0.92rem;
   font-weight: 850;
 }
@@ -703,26 +713,88 @@
 .pep .weekStrip svg {
   stroke-width: 3;
 }
-.pep .juice {
+.workoutActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.pep .workoutActions .juice {
   width: 100%;
-  min-height: clamp(52px, 7.8svh, 75px);
-  font: italic 900 clamp(20px, 5.9vw, 28px)/1 var(--big);
-  letter-spacing: -0.035em;
-  box-shadow:
-    inset 0 -4px #69c74b,
-    0 5px var(--deep);
-  margin-bottom: 5px;
+  min-height: clamp(50px, 7svh, 61px);
+  padding: 9px 5px;
+  gap: 6px;
+  font-size: clamp(1.14rem, 5.2vw, 1.4rem);
 }
 .pep .juice svg {
-  width: 1.25em;
-  height: 1.25em;
-  stroke-width: 3.4;
+  width: 1.04em;
+  height: 1.04em;
+  stroke-width: 2.6;
 }
-
+.pep .juice.liveAction {
+  background: var(--surface);
+  color: var(--mint);
+  border-color: #86ae58;
+  box-shadow:
+    inset 0 -3px #24152d,
+    0 4px var(--deep);
+}
+.trainingLinks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.pep .trainingLinks button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: center;
+  gap: 4px;
+  padding: 12px 13px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  font: inherit;
+}
+.trainingLinks button svg:first-child {
+  width: 21px;
+  color: #d3b1ff;
+}
+.trainingLinks .reportLink svg:first-child {
+  color: var(--gold);
+}
+.trainingLinks button svg:last-child {
+  width: 17px;
+  grid-area: 1 / 2;
+  color: var(--muted);
+}
+.trainingLinks :is(strong, small) {
+  grid-column: 1/-1;
+}
+.trainingLinks strong {
+  font-size: 1.24rem;
+}
+.trainingLinks small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.growthTitle {
+  margin-bottom: 5px;
+}
+.pep .growthTitle .link,
+.pep .trainingHub > .spread .link {
+  min-height: 44px;
+}
+.trainTrack {
+  color: var(--mint);
+  display: flex;
+  align-items: center;
+  font: italic 800 1rem var(--serif);
+}
 .extra {
   display: grid;
   gap: 14px;
-  margin-top: 27px;
+  margin-top: 16px;
 }
 .demoHint,
 .snackLink,
@@ -747,28 +819,12 @@
 .demoHint b {
   color: var(--mint);
 }
-.reportLinks {
-  display: grid;
-  grid-template-columns: 1fr 1.18fr;
-  gap: 8px;
-}
-.pep .reportLinks button {
-  gap: 2px;
-  min-height: 46px;
-  padding: 10px clamp(8px, 2.4vw, 14px);
-}
-@media (max-width: 408px) {
-  .pep .reportLinks button {
-    justify-content: center;
-    font-size: clamp(0.78rem, 3.55vw, 0.9rem);
-  }
-  .pep .reportLinks button > svg {
-    display: none;
-  }
-}
 .snackLink {
   background: var(--gold);
   color: var(--deep);
+}
+.snackLink span {
+  white-space: nowrap;
 }
 .snackLink strong {
   margin-right: auto;
@@ -935,9 +991,47 @@
   scrollbar-width: none;
   scroll-padding: 4px;
 }
-.chosen {
-  padding: 9px 0 2px;
+.gearBar {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  margin-top: 7px;
 }
+.pep .ownedFilter {
+  flex: none;
+  padding-inline: 9px;
+  border-radius: 8px;
+  gap: 4px;
+  border: 1px solid #97769a;
+  color: var(--ink);
+  font: italic 800 1rem/1 var(--serif);
+  min-height: 40px;
+  background: var(--surface);
+}
+.pep .ownedFilter[aria-pressed='true'] {
+  background: var(--mint);
+  color: var(--deep);
+  border-color: var(--mint);
+}
+.pep .styler .gearBar .chosen {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+.pep .styler .gearBar .chosen button {
+  min-height: 40px;
+}
+.pep .styler .noGear {
+  display: grid;
+  padding: 10px;
+  gap: 6px;
+  text-align: center;
+  color: var(--muted);
+}
+.pep .noGear .link {
+  min-height: 44px;
+}
+
 .chosen button {
   white-space: nowrap;
   flex: none;
@@ -1072,7 +1166,6 @@
 .sets img {
   height: clamp(90px, 14svh, 160px);
 }
-.saveLook,
 .checkout > div {
   display: flex;
   align-items: center;
@@ -1080,9 +1173,59 @@
   gap: 9px;
   flex-direction: row;
 }
-.saveLook select {
-  width: auto;
-  max-width: 57%;
+.pep .saveLook {
+  display: flex;
+  position: relative;
+  height: 46px;
+  min-width: 46px;
+  gap: 2px;
+  justify-content: center;
+  align-items: center;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 10px;
+  font: italic 800 0.94rem/1 var(--serif);
+  border: 1px solid var(--line);
+}
+.pep .saveLook:focus-within {
+  outline: 2px solid var(--mint);
+}
+.pep .saveLook.pending {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.pep .saveLook select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.pep .checkout > div > .btn {
+  padding-inline: 5px;
+  min-width: 0;
+  font-size: clamp(1rem, 4.65vw, 1.32rem);
+}
+.pep .checkout .orb {
+  width: 46px;
+  height: 45px;
+}
+.pep .savedLooks {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.pep .savedLooks h3 {
+  margin-right: auto;
+  font-size: 1.15rem;
+}
+.pep .savedLooks .link {
+  padding: 6px 10px;
+  min-height: 44px;
+  background: var(--surface);
+  border-radius: 10px;
 }
 .checkout {
   bottom: var(--nav);
@@ -1269,11 +1412,6 @@
     grid-template-rows: var(--head) auto minmax(0, 1fr) 24px;
   }
 }
-@media (max-height: 625px) and (max-width: 849px) {
-  .showroom {
-    height: max(305px, calc(100svh - var(--nav) - 159px));
-  }
-}
 @media (max-height: 529px) {
   .pep dialog .stickyPal,
   .pep .shopPage .stickyPal,
@@ -1414,41 +1552,13 @@
 .pep .reportBox:before {
   display: none;
 }
-.pep .reportLink .east {
-  margin: 0;
-  color: var(--gold);
-}
-.pep .training > .spread {
-  gap: 8px;
-  margin-bottom: 14px;
-}
-.pep .training > .spread h2 {
-  white-space: nowrap;
-}
-@media (max-width: 355px) {
-  .pep .training > .spread {
-    gap: 5px;
-  }
-  .pep .training > .spread h2 {
-    font-size: 1.36rem;
-  }
-  .pep .training > .spread .quickLive,
-  .pep .training > .spread .btn.small {
-    padding-inline: 7px;
-    min-height: 40px;
-  }
-}
-.pep .page {
-  padding-top: 12px;
-}
 .pep dialog:has(.restClock) {
   scroll-padding-top: 132px;
 }
 .pep .live .restClock {
   top: 68px;
 }
-.pep .live .btn,
-.pep .training > .spread .btn.small {
+.pep .live .btn {
   font-size: 1rem;
 }
 .pep .sheetHead:has(.btn) .btn {
@@ -1458,19 +1568,167 @@
 .pep .tabs button {
   filter: none;
 }
-.pep .reportLink span:not(.east) {
-  font-weight: 780;
-}
-.pep .reportLink {
-  font-style: italic;
-  min-height: 50px;
-}
-.pep .digest .journalLink {
-  margin: 12px 0 4px;
-}
 .pep .crewStage :is(.takeCrew, .danceCrew) {
   min-height: 42px;
   min-width: 44px;
+}
+.pep .trainingHub {
+  width: 92%;
+  max-width: 1080px;
+  padding-top: 2px;
+}
+.pep .trainingHub > .spread {
+  margin: 0 0 10px;
+  gap: 8px;
+}
+.trainingHub .workoutActions {
+  margin-bottom: 16px;
+}
+.trainingViews {
+  scroll-margin-top: 12px;
+}
+.pep .trainingViews > .tabs {
+  padding: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  margin-bottom: 12px;
+}
+.pep .trainingViews > .tabs button {
+  border-radius: 0;
+  font-size: clamp(1.05rem, 4.65vw, 1.28rem);
+  padding: 0 2px;
+  min-height: 46px;
+  background: transparent;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+}
+.pep .trainingViews > .tabs button[aria-pressed='true'] {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.pep .trainingHub .dates {
+  margin: 2px auto;
+  width: 100%;
+}
+.pep .trainingHub .calendar {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.pep .trainingHub .calendar > div {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto;
+  text-align: center;
+  gap: 4px;
+}
+.pep .trainingHub .calendar button {
+  height: 38px;
+  border-radius: 7px;
+  line-height: 1;
+  font-size: 0.89rem;
+  font-weight: 850;
+  flex-direction: column;
+  gap: 1px;
+  color: #fff;
+}
+.pep .trainingHub .calendar button span {
+  font-size: 0.69rem;
+}
+.pep .trainingHub .calendar button[data-level='0'] {
+  color: var(--muted);
+}
+.pep .trainingHub .calendar button:is([data-level='1'], [data-level='3'], [data-level='4']) {
+  color: var(--deep);
+}
+.pep .trainingHub .calendar button:disabled {
+  border-color: transparent;
+}
+.pep .trainingHub .calendar small {
+  font-size: 0.79rem;
+}
+.pep .trainingHub .dates button,
+.pep .trainingHub .timeRange .tabs button {
+  min-height: 44px;
+}
+.trainingHub .overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+.pep .overview > .reportBox {
+  margin: 0;
+}
+.pep .trainingHub .logbook {
+  max-height: none;
+  overflow: visible;
+  margin-top: 0;
+}
+.pep .trainingDetail {
+  max-width: 740px;
+  margin: auto;
+}
+.trainingDetail > h3 {
+  margin: 18px 0 10px;
+}
+.pep .trainingHub .breakdown button {
+  min-height: 44px;
+}
+@media (min-width: 850px) {
+  .pep .trainingHub {
+    display: grid;
+    grid-template-columns: 1fr minmax(380px, 42%);
+    gap: 16px 24px;
+    align-items: center;
+  }
+  .pep .trainingHub > :is(.spread, .workoutActions) {
+    margin: 0;
+  }
+  .trainingViews {
+    grid-column: 1/-1;
+  }
+  .trainingHub .overview {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .trainingHub .overview .volume {
+    grid-area: 2/1;
+  }
+  .trainingHub .overview .consistency {
+    grid-area: 2/2/4/3;
+  }
+  .trainingHub .timeRange {
+    display: flex;
+    align-items: center;
+    margin: 16px auto;
+    gap: 18px;
+  }
+  .trainingHub .timeRange > * {
+    flex: 1;
+  }
+  .trainingHub .overview > :is(.metrics, .trainingLinks) {
+    align-self: stretch;
+  }
+}
+@media (max-width: 365px) {
+  .pep .trainingLinks button {
+    padding: 10px 8px;
+  }
+  .trainingLinks small {
+    font-size: 0.76rem;
+  }
+  .pep .showroom .roomEntry {
+    width: 48px;
+  }
+  .pep .palName {
+    max-width: calc(94% - 108px);
+  }
+  .pep .palName > div {
+    font-size: 0.88rem;
+    padding-inline: 5px;
+  }
+  .pep .palName .bar {
+    width: 21vw;
+  }
 }
 .pep .toast {
   font-size: 1rem;
@@ -1549,7 +1807,7 @@
 .pep .projection .link {
   color: var(--mint);
   font-size: 0.9rem;
-  min-height: 32px;
+  min-height: 44px;
 }
 .pep .projection small {
   line-height: 1.35;
@@ -1588,8 +1846,8 @@
 .pep .designTile .pickColor {
   position: absolute;
   inset: 3px 3px auto auto;
-  width: 34px;
-  min-height: 34px;
+  width: 40px;
+  min-height: 40px;
   padding: 0;
   border: 0;
   background: #24132dd9;
@@ -1889,6 +2147,21 @@
     height: 54px;
   }
 }
+/* Leave room for the first row's names and prices above the fixed checkout. */
+@media (max-width: 849px) and (min-height: 731px) and (max-height: 900px) {
+  .pep .shopPage .styler {
+    gap: 7px;
+  }
+  .pep .shopPage .styler .tryOn {
+    height: clamp(165px, 100dvh - var(--nav) - var(--head) - 414px, 31svh);
+  }
+  .pep .shopPage .styler .merch {
+    gap: 8px;
+  }
+  .pep .shopPage .styler .tiles img {
+    height: min(10svh, 85px);
+  }
+}
 @media (max-height: 640px) and (min-height: 530px) {
   .pep .styler .colorGrid button {
     gap: 3px;
@@ -1955,7 +2228,7 @@
     min-width: 0;
   }
   .pep .styler .tryOn {
-    height: calc(100% - 46px);
+    height: calc(100% - 54px - var(--safe));
   }
   .pep .styler .chosen {
     padding-top: 6px;
@@ -2037,7 +2310,8 @@
     border-radius: 16px;
   }
   .pep .showroom > .orb {
-    width: 44px;
+    width: 69px;
+    font-size: 0.88rem;
     bottom: 14px;
   }
   .pep .showroom .roomEntry {

@@ -11,6 +11,8 @@ import {
 } from './analytics.js'
 
 export const windows = ['Week', '30 days', '90 days', '365 days']
+export const reportWindows = [...windows, 'Month', 'Year']
+export const calendarWindow = (period) => (period === 0 ? 0 : windows.length - 1 + period)
 export const reportMetrics = [
   measures[1],
   { key: 'effort', unit: 'pts', label: 'Effort load', format: (n) => pretty(n) + ' pts' },
@@ -19,6 +21,7 @@ export const reportMetrics = [
 ]
 export function reportRange(today, windowIndex, offset) {
   if (!windowIndex) return rangeFor(today, 0, offset)
+  if (windowIndex >= windows.length) return rangeFor(today, windowIndex - windows.length + 1, offset)
   const n = [0, 30, 90, 365][windowIndex]
   const until = shift(today, 1 + n * offset),
     from = shift(until, -n)
@@ -85,10 +88,14 @@ export function report(list, range, xp = {}) {
   const days = Math.round((Date.parse(range.until) - Date.parse(range.from)) / 86400000)
   const step = days > 100 ? 14 : days > 31 ? 5 : 1
   const points = []
+  const lastPrior = shift(range.priorEnd, -1)
   for (let i = 0; i < days; i += step) {
     const n = Math.min(i + step, days)
-    const date = shift(range.from, n - 1),
-      prev = shift(range.before, n - 1)
+    const date = shift(range.from, n - 1)
+    // Calendar months and leap years can have different lengths. Both
+    // cumulative lines must end on their own window's closing total.
+    const sameDay = shift(range.before, n - 1)
+    const prev = n === days || sameDay > lastPrior ? lastPrior : sameDay
     const slice = between(data.current, range.from, shift(date, 1))
     const old = between(data.previous, range.before, shift(prev, 1))
     points.push({

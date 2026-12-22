@@ -106,7 +106,7 @@
   isolation: isolate;
   border-radius: 16px;
   container-type: inline-size;
-  height: clamp(210px, 35svh, 395px);
+  height: clamp(205px, min(35svh, 94svh - 479px), 395px);
   background: radial-gradient(
     ellipse at 50% 63%,
     color-mix(in srgb, var(--tone) 68%, #5f354f),
@@ -266,9 +266,11 @@
   padding: 0;
 }
 .storyTimeline .spread {
-  margin-top: -7px;
+  margin-top: 0;
 }
 .pep .storyTimeline button {
+  min-height: 44px;
+  min-width: 44px;
   color: var(--ink);
   font-size: 0.85rem;
   padding: 3px 0;
@@ -349,6 +351,7 @@
   gap: 7px;
 }
 .pep .storyMoves button {
+  min-height: 44px;
   border-radius: 9px;
   padding: 8px 10px;
   background: var(--surface);
@@ -394,15 +397,23 @@
 .story:has(.cardMaker :is(video, img)) .filmStage {
   display: none;
 }
+@media (max-height: 795px) {
+  .pep .story {
+    gap: 9px;
+  }
+}
 @media (max-height: 690px) {
+  .pep dialog:has(.story) .sheetHead {
+    padding-block: 6px;
+  }
   .pep .story {
     gap: 7px;
   }
   .filmStage {
-    height: clamp(142px, calc(94svh - 386px), 204px);
+    height: clamp(138px, calc(94svh - 402px), 204px);
   }
   .filmCaption {
-    min-height: 67px;
+    min-height: 60px;
   }
   .replayPlot svg {
     height: 28px;

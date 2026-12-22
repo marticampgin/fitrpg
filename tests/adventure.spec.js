@@ -9,6 +9,7 @@ test('a branching adventure remembers the choice, the camp view and the return t
   await click(p, 'Moonwell')
   await click(p, 'Set out with Pip')
   await click(p, 'Hum a lullaby')
+  await expect(p.locator('.trailStory')).toContainText('low trill')
   await p.reload()
   await click(p, 'Adventures')
   await expect(p.locator('.trailStory')).toContainText('low trill')
@@ -19,6 +20,9 @@ test('a branching adventure remembers the choice, the camp view and the return t
   await expect(p.locator('.trailStory')).toContainText('silver bell')
   await click(p, 'Return to Pip')
   await click(p, 'Camp at Moonwell')
+  // Wait for the save and the dialog's history traversal before reloading.
+  await expect(p.locator('.camp .horizon.vista2')).toBeVisible()
+  await p.waitForFunction(() => history.state?.sheet === false)
   await p.reload()
   await expect(p.locator('.camp .horizon.vista2')).toBeVisible()
   await p.emulateMedia({ reducedMotion: 'reduce' })

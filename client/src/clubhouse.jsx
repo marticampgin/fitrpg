@@ -336,13 +336,7 @@ function Network({ Person, portraits }) {
   const others = u.contacts.filter((v) => !inside(v))
   return (
     <div className="network">
-      <div className="spread">
-        <h3>{u.clan ? 'Members' : 'Friends'}</h3>
-        <button className="link" onClick={() => open('friends')}>
-          <UserPlus size={17} />
-          {u.clan ? 'Friends' : 'Add friend'}
-        </button>
-      </div>
+      {u.clan && <h3>Club members</h3>}
       {u.contacts.filter(inside).map((v) => (
         <Person key={v.id} v={v} portrait={portraits[portraitOf(v)]} />
       ))}
@@ -409,12 +403,12 @@ export function Clubhouse({ Person, Chat }) {
           </div>
           {crew.length > 2 && (
             <button aria-label="Switch lineup" onClick={() => cycle(start + 1)}>
-              <Shuffle size={18} />
+              <Shuffle size={17} /> Lineup
             </button>
           )}
           {owner && !crew.length && tab !== 1 && (
             <button aria-label="Invite members" onClick={() => open('join')}>
-              <UserPlus size={20} />
+              <UserPlus size={17} /> Invite
             </button>
           )}
           {c && (
@@ -422,12 +416,7 @@ export function Clubhouse({ Person, Chat }) {
               aria-label={owner ? 'Club settings' : 'Membership settings'}
               onClick={() => (owner ? open('team', { page: 'identity' }) : open('join'))}
             >
-              {owner ? <Pencil size={20} /> : <Users size={20} />}
-            </button>
-          )}
-          {!c && (
-            <button aria-label="Find friends" onClick={() => open('friends')}>
-              <UserPlus size={21} />
+              {owner ? <Pencil size={17} /> : <Users size={17} />} {owner ? 'Edit club' : 'Manage'}
             </button>
           )}
         </div>
@@ -455,8 +444,16 @@ export function Clubhouse({ Person, Chat }) {
         )}
       </div>
       <section className="crewRight">
+        <div className="friendActions">
+          <button onClick={() => open('friends')}>
+            <UserPlus size={18} /> Add friend
+          </button>
+          <button onClick={() => open('house', { mode: 'Together' })}>
+            <Image size={18} /> Group photo
+          </button>
+        </div>
         <Tabs
-          options={c ? ['Activity', 'Members', 'Chat'] : ['Activity', 'Friends']}
+          options={c ? ['Activity', 'Members', 'Chat'] : ['Activity', 'My friends']}
           value={tab}
           set={select}
         />
@@ -476,23 +473,6 @@ export function Clubhouse({ Person, Chat }) {
             {c.messages.length === 0 && <p>Start a conversation with your club.</p>}
           </div>
         )}
-        <div className="crewFoot">
-          <button className="link" onClick={() => open('house', { mode: 'Together' })}>
-            <Image size={16} /> Group photo
-          </button>
-          {u.demo ? (
-            <button className="link" onClick={() => open('auth')}>
-              Create account or sign in
-            </button>
-          ) : (
-            tab !== 1 && (
-              <button className="link" onClick={() => open('friends')}>
-                <UserPlus size={16} />
-                Add friend
-              </button>
-            )
-          )}
-        </div>
         {u.demo && tab === 0 && (
           <div className="demoGuides">
             <small>Demo club · Meet {crew[start % crew.length].pal.name}</small>

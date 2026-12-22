@@ -23,25 +23,6 @@ import { MuscleAtlas } from './muscle-atlas'
 import { seriesFor, journalMetrics, observation, dateLabel, spanLabel } from './journal.js'
 import './journal.css'
 
-export function JournalLink({ period = 0, offset = 0 }) {
-  const { open } = useApp()
-  return (
-    <button
-      aria-label="Training journal"
-      className="storyLink journalLink"
-      onClick={() => open('journal', { period, offset })}
-    >
-      <i>
-        <BookHeart size={23} />
-      </i>
-      <span>
-        <strong>Training journal</strong>
-        <small>Trends, muscle map & memories</small>
-      </span>
-      <ChevronRight size={19} />
-    </button>
-  )
-}
 function PeriodBar({ period, offset, range, select }) {
   const label =
     period === 0

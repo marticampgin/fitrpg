@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { entry, shift } from '../client/src/game.js'
 import {
   reportRange,
+  calendarWindow,
   report,
   measured,
   totals,
@@ -32,6 +33,26 @@ test('rolling comparisons cover equal consecutive windows and preserve full tota
     assert.equal(d.now.count, i === 0 ? 1 : 3)
     assert.equal(d.prior.count, i === 0 ? 2 : 0)
     assert.equal(reportRange(today, i + 1, -1).from, range.before)
+  }
+})
+test('calendar reports include the last day of a longer month and compare across leap years', () => {
+  const list = ['2023-12-31', '2024-01-31', '2024-02-29', '2024-03-31', '2024-12-31'].map(
+    (date, i) => ({ ...workout(i, 0), date }),
+  )
+  for (const [period, offset, first, last, prior] of [
+    [1, -11, '2024-02-01', '2024-02-29', '2024-01-31'],
+    [1, -10, '2024-03-01', '2024-03-31', '2024-02-29'],
+    [2, -1, '2024-01-01', '2024-12-31', '2023-12-31'],
+  ]) {
+    const range = reportRange('2025-01-17', calendarWindow(period), offset)
+    const data = report(list, range)
+    const end = data.points.at(-1)
+    assert.equal(range.from, first)
+    assert.equal(end.date, last)
+    assert.equal(end.prev, prior)
+    assert.equal(end.current.time, data.now.time)
+    assert.equal(end.prior.time, data.prior.time)
+    assert.equal(end.prior.count, 1)
   }
 })
 test('effort excludes unknown ratings, award days stay distinct, empty windows stay inspectable', () => {

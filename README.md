@@ -18,7 +18,10 @@ npm run dev
 Open [Pepstep](http://127.0.0.1:5173). The server binds to loopback by default. Change `PORT` or `HOST` in the server environment as needed. Run `npm run build` then `npm start` to serve the compiled client and API together. A static file server alone cannot run the game.
 
 - **Explore** with Riff in a seeded demo. The profile button opens account creation and sign-in. Demo training and purchases stay in the demo.
-- **Meet your pal** by tapping or dragging the character. Tap the name for Growth or Play to feed, rest and practice moves. The shirt button opens Customize. Under Pal you can pick a character, the Pixel arcade, Comic ink or Low-poly 3D finish, and a fixed or training-driven build. The wardrobe supports three saved gear combinations.
+- **Meet your pal** by tapping or dragging the character. Tap the name for Growth or choose Play & care to feed, rest and practice moves. Under Customize → Pal, pick a character, the Pixel arcade, Comic ink or Low-poly 3D finish, and a fixed or training-driven build.
+- **Start a workout** from Home or Training. Choose Train now for a live session or Log workout to record a completed session.
+- **Find a workout** under Training → History. Choose All time and search by exercise or workout name. Opening a workout and going back keeps the search. Records shows all-time bests. Overview and Muscles follow the selected dates.
+- **Save a look** in Customize or Shop. Turn on Owned to browse your items, choose one of three slots under Save, then tap Wear look. Find saved looks at the top of Sets.
 - **See your progress** by tapping Pal growth on Home or opening Play & care → Growth. Scrub previous training days, preview a training discipline or use Show build to compare proportions in shorts. Strength, endurance and agility each shape your pal over time.
 - **Practice a trick** under Play & care. Try logging “3 pull ups” with a fresh pal, play First pull-up on the workout receipt, then choose the move as a favorite under Customize → Pal. Growth → Training preview lets you choose an exercise and preview additional practice days.
 - **Open My room** using the armchair on Home. Try Dribble at the basketball court or Meditate in Kyoto. Choose Together to pose with up to three friends. Save a PNG locally. Visits and badge sharing start turned off. Friends can opt into a seven-day challenge from each other’s profiles.
@@ -94,7 +97,7 @@ Live sessions and their reviews are stored in the current browser's local storag
 
 ### Training report
 
-Open **Training report** from Camp or Training. Check the week to date or a rolling 30, 90 or 365 days. The cumulative chart compares equal spans. Select a point to see the running total and the workouts in that interval. Check the date labels and coverage before interpreting a change.
+Open **Training report** from Home or Training → Overview. The report opens on the selected week, month or year. You can also choose a rolling 30, 90 or 365 days. Training replay keeps the report period. The cumulative chart compares equal spans. Select a point to see the running total and the workouts in that interval. Check the date labels and coverage before interpreting a change.
 
 - **Effort load** adds up minutes multiplied by your own effort rating for each workout with both entries. A 40-minute session rated 6 contributes 240 points. Unrated workouts are omitted from this estimate.
 - **Bests** shows improvements over earlier measured performances. The first entry sets a baseline. Select a record to review the workout.

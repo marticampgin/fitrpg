@@ -129,37 +129,21 @@
   min-height: 0;
   accent-color: var(--mint);
 }
-.pep .roomKey {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  font-size: 0.94rem;
-  min-height: 49px;
-  padding: 6px 12px;
-  width: 100%;
-}
-.roomKey img,
 .actBar img {
   width: 52px;
   height: 36px;
   border-radius: 6px;
   object-fit: cover;
 }
-.roomKey span {
-  color: var(--mint);
-  margin-left: auto;
-}
 .pep .roomEntry {
   position: absolute;
   left: 3%;
   top: calc(var(--head) + 3%);
-  width: 42px;
-  height: 42px;
+  width: 56px;
+  height: 53px;
+  flex-direction: column;
+  font: italic 800 0.94rem/1 var(--serif);
+  gap: 3px;
   z-index: 2;
   border: 2px solid var(--deep);
   border-radius: 12px;
@@ -286,7 +270,6 @@
   .roomSelector button {
     font-size: 0.76rem;
   }
-  .pep .roomKey,
   .pep .roomPrivacy {
     font-size: 0.81rem;
   }

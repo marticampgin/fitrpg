@@ -23,7 +23,7 @@ import {
   Save,
   RotateCcw,
 } from 'lucide-react'
-import { Icon, Button, Tabs, Sheet, Row, Select, Field, useApp } from './ui'
+import { Icon, Button, Tabs, Sheet, Row, Select, Field, useApp, searchKey } from './ui'
 import {
   categories,
   catalog,
@@ -184,7 +184,6 @@ const disciplineIcons = {
   Cardio: Footprints,
   Mobility: Flower2,
 }
-const searchKey = (text) => text.toLowerCase().replace(/[-\s]+/g, '')
 
 function Picker({ add, custom, setCustom }) {
   const [query, search] = useState(''),
@@ -604,15 +603,29 @@ export function Log() {
       )}
       {stage === 'describe' && (
         <>
-          <button className="startLive" onClick={() => open('live')}>
-            <Icon id="art/dumbbell" size={30} />
-            {session ? 'Resume live workout' : 'Start live workout'}
-            {classic ? (
+          {draft && (
+            <Row
+              onClick={() => {
+                if (draft.id) setId(draft.id)
+                setName(draft.name)
+                setDate(draft.date)
+                setMins(draft.mins)
+                setText(draft.text)
+                setNote(draft.note || '')
+                setEffort(draft.effort || null)
+                if (draft.items.length) start(draft.items)
+              }}
+            >
+              Resume unsaved workout
+            </Row>
+          )}
+          {classic && (
+            <button className="startLive" onClick={() => open('live')}>
+              <Icon id="art/dumbbell" size={30} />
+              {session ? 'Resume live workout' : 'Start live workout'}
               <img src="/art/arrow.webp" className="east" width="13" alt="" />
-            ) : (
-              <ChevronRight style={{ marginLeft: 'auto' }} />
-            )}
-          </button>
+            </button>
+          )}
           <Tabs
             options={[
               <>
@@ -627,7 +640,9 @@ export function Log() {
           />
           <div className="dictate">
             <textarea
-              placeholder="Describe your workout…"
+              placeholder={
+                classic ? 'Describe your workout…' : 'Try “12 push-ups and a 3 km run in 18 minutes”'
+              }
               aria-label="Describe your workout"
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -651,24 +666,8 @@ export function Log() {
             {thinking ? 'Reading…' : 'Review workout'}
             <span aria-hidden>›</span>
           </Button>
-          {draft && (
-            <Row
-              onClick={() => {
-                if (draft.id) setId(draft.id)
-                setName(draft.name)
-                setDate(draft.date)
-                setMins(draft.mins)
-                setText(draft.text)
-                setNote(draft.note || '')
-                setEffort(draft.effort || null)
-                if (draft.items.length) start(draft.items)
-              }}
-            >
-              Resume unsaved workout
-            </Row>
-          )}
           <hr />
-          <h3>Routines</h3>
+          <h3>{classic ? 'Routines' : 'Log from a routine'}</h3>
           {u.routines.map((r) => (
             <div className="line routineLine" key={r.name}>
               <Row
@@ -694,6 +693,12 @@ export function Log() {
             <Dices />
             Workout roulette
           </Row>
+          {!classic && (
+            <button className="link" onClick={() => open('live')}>
+              <Dumbbell size={18} />
+              {session ? 'Resume live workout' : 'Start live workout'} <ChevronRight size={16} />
+            </button>
+          )}
         </>
       )}
       {stage === 'pick' && (

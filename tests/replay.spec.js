@@ -117,7 +117,7 @@ test('A previous report opens only its own replay window and returns to the same
   page: p,
 }) => {
   await p.setViewportSize({ width: 320, height: 568 })
-  const log = await p.locator('.juice').boundingBox()
+  const log = await button(p, 'Log workout').boundingBox()
   const nav = await p.locator('.pepNav').boundingBox()
   expect(log.y + log.height).toBeLessThan(nav.y)
   await click(p, 'Training replay')

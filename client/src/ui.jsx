@@ -94,6 +94,7 @@ export function Button({ children, onClick, plain = false, small = false, ...res
     </button>
   )
 }
+export const searchKey = (text) => text.toLowerCase().replace(/[-\s]+/g, '')
 export function Tabs({ options, value, set }) {
   return (
     <div className="tabs">

@@ -279,9 +279,17 @@ export function Social() {
     )
   if (modal.type === 'friends')
     return (
-      <Sheet title="Friends">
+      <Sheet title={classic ? 'Friends' : 'Add friend'}>
         {u.demo ? (
-          <Button onClick={() => open('auth')}>Create account or sign in</Button>
+          <>
+            {!classic && (
+              <p>
+                Sign in to find friends by username and send requests. You can explore the demo club
+                without an account.
+              </p>
+            )}
+            <Button onClick={() => open('auth')}>Create account or sign in</Button>
+          </>
         ) : (
           <>
             <Field label="Username" value={handle} set={setHandle} placeholder="Find a friend" />
@@ -295,6 +303,7 @@ export function Social() {
             >
               Send friend request
             </Button>
+            {!classic && u.friends.length > 0 && <h3>My friends</h3>}
             {u.contacts
               .filter((v) => u.friends.includes(v.id))
               .map((v) => (

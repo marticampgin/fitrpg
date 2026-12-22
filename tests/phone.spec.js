@@ -175,7 +175,7 @@ test('Rotating across the two landscape layouts leaves space for the notch and h
       ).toEqual([])
     }
     await tap(page, 'Home')
-    await clear('.pepBar button,.pepNav button,.showroom .orb,.juice')
+    await clear('.pepBar button,.pepNav button,.showroom .orb,.workoutActions button')
     await tap(page, 'Customize')
     await clear('dialog .sheetHead button,dialog .rack button,dialog .checkout button')
     await tap(panel(page), 'Close')

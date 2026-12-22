@@ -9,13 +9,14 @@ import {
   Armchair,
   Users,
   ShoppingBag,
+  Bookmark,
+  ListFilter,
   Dumbbell,
   Shirt,
   Play,
   UserRound,
   Star,
   Bell,
-  Plus,
   ChevronRight,
   Apple,
   Footprints,
@@ -36,7 +37,6 @@ import {
   CloudMoon,
   Snowflake,
   Bubbles,
-  NotebookText,
   TrendingUp,
   Palette,
   ScanFace,
@@ -88,8 +88,9 @@ import { buildHistory, previewBody } from './build-history'
 import { colorsFor, colorOf, designOf, separateColors } from './palette'
 import { temperament } from './evolution'
 import { spiritFor, signatureFor, isMilestone } from './pal-story'
-import { Journal, JournalLink } from './journal.jsx'
-import { Replay, ReplayLink } from './replay'
+import { Journal } from './journal.jsx'
+import { Replay } from './replay'
+import { TrainingLinks, WorkoutActions } from './workout-links'
 import { useArrival } from './arrival'
 
 const scenes = ['loft', 'city', 'plaza', 'park', 'beach', 'court', 'snow']
@@ -164,7 +165,9 @@ function PalName() {
     <button className="palName" onClick={() => open('growth')} aria-label="My pal and progress">
       <span>
         <strong style={{ fontSize: u.pal.name.length > 9 ? '.68em' : undefined }}>{u.pal.name}</strong>
-        <b>Lv. {p.level}</b>
+        <b>
+          Lv. {p.level} <ChevronRight size={14} />
+        </b>
       </span>
       <div>
         XP {p.xp.toLocaleString()} / {p.target.toLocaleString()}
@@ -216,7 +219,14 @@ function ProgressRows({ short = false }) {
         const reward = nextReward(i, days)
         const target = reward?.days
         return (
-          <button key={label} onClick={() => open('live', { track: i })}>
+          <button
+            key={label}
+            onClick={() =>
+              short
+                ? open('growth', { previewTrack: i, previewDays: reward ? target - days : 14 })
+                : open('live', { track: i })
+            }
+          >
             <i>
               <Icon />
             </i>
@@ -234,7 +244,13 @@ function ProgressRows({ short = false }) {
               </small>
               {!short && reward && <Bar val={days} max={target} />}
             </div>
-            {session ? 'Resume' : <ChevronRight size={18} />}
+            {short ? (
+              <ChevronRight size={18} />
+            ) : (
+              <span className="trainTrack">
+                {session ? 'Resume' : 'Train'} <ChevronRight size={16} />
+              </span>
+            )}
           </button>
         )
       })}
@@ -242,7 +258,7 @@ function ProgressRows({ short = false }) {
   )
 }
 export function ClubHome() {
-  const { u, open, modal, session, notify } = useApp()
+  const { u, open, modal, notify } = useApp()
   const spirit = useMemo(() => spiritFor(u.progress.attributes, temperament(u.workouts)), [u])
   const arrival = useArrival(u, modal, notify)
   const place = roomIn(u.pal.gear)
@@ -255,14 +271,14 @@ export function ClubHome() {
         className="showroom"
       >
         <button className="roomEntry" aria-label="My room" onClick={() => open('house')}>
-          <Armchair />
+          <Armchair /> Room
         </button>
         <button
           className="roomEntry replayKey"
           aria-label="Training replay"
           onClick={() => open('replay')}
         >
-          <Clapperboard />
+          <Clapperboard /> Replay
         </button>
         <PalName />
         <Toy
@@ -274,60 +290,42 @@ export function ClubHome() {
           environment={rooms[place]?.move}
         />
         <button className="orb closetKey" aria-label="Customize" onClick={() => open('studio')}>
-          <Shirt />
+          <Shirt /> Customize
         </button>
         <button className="orb playKey" aria-label="Play and care" onClick={() => open('care')}>
-          <Play fill="currentColor" />
+          <Play fill="currentColor" /> Play & care
         </button>
       </Scape>
       <section className="weekly">
         <WeekStrip />
-        <button className="juice" onClick={() => open(session ? 'live' : 'log')}>
-          {session ? <Play /> : <Plus />}
-          {session ? 'Resume workout' : 'Log workout'}
-        </button>
+        <WorkoutActions />
         <div className="extra">
+          <TrainingLinks />
+          <section>
+            <div className="spread growthTitle">
+              <h3>Next unlocks</h3>
+              <button className="link" onClick={() => open('growth')}>
+                <TrendingUp size={18} /> Pal growth <ChevronRight size={16} />
+              </button>
+            </div>
+            <ProgressRows short />
+          </section>
+          {u.snacks.left > 0 && (
+            <button className="snackLink" onClick={() => open('care')}>
+              <Apple />
+              <strong>Snacks for {u.pal.name}</strong>
+              <span>{u.snacks.left} left</span>
+              <ChevronRight size={18} />
+            </button>
+          )}
           {u.demo && (
             <button className="demoHint" onClick={() => open('auth')}>
-              Demo profile{' '}
+              Demo profile
               <b>
                 Start your own pal <ChevronRight size={17} />
               </b>
             </button>
           )}
-          <button className="snackLink" onClick={() => open('care')}>
-            <Apple />
-            <strong>
-              {u.snacks.left
-                ? u.snacks.left + (u.snacks.left === 1 ? ' snack ready' : ' snacks ready')
-                : weekData(u).dates.includes(u.today)
-                  ? 'Play with ' + u.pal.name
-                  : 'Earn a snack today'}
-            </strong>
-            <ChevronRight size={19} />
-          </button>
-          <ReplayLink />
-          <JournalLink />
-          <button className="roomKey" onClick={() => open('house')}>
-            <img src={'/pals/' + (u.home || 'den') + '.webp'} alt="" />
-            My room<span>{rooms[u.home || 'den'].name}</span>
-            <ChevronRight size={16} />
-          </button>
-          <ProgressRows short />
-          <div className="reportLinks">
-            <button className="demoHint" onClick={() => open('growth')}>
-              <b>
-                <TrendingUp size={19} /> Pal growth
-              </b>
-              <ChevronRight size={16} />
-            </button>
-            <button className="demoHint" onClick={() => open('report')}>
-              <b>
-                <NotebookText size={19} /> Training report
-              </b>
-              <ChevronRight size={16} />
-            </button>
-          </div>
         </div>
       </section>
     </div>
@@ -380,7 +378,7 @@ function Swatch({ color }) {
     />
   )
 }
-function Colors({ gear, target, focus, choose, browse }) {
+function Colors({ gear, target, focus, choose, browse, onlyOwned, showAll }) {
   const { u } = useApp()
   const worn = Object.keys(slots)
     .map((slot) => gear.find((id) => good(id).slot === slot))
@@ -396,6 +394,9 @@ function Colors({ gear, target, focus, choose, browse }) {
       </>
     )
   const active = colorOf(item)
+  const swatches = colorsFor(item).filter(
+    (c) => !onlyOwned || owned(good(c.id), u.closet, u.progress.attributes),
+  )
   return (
     <>
       <div className="swatchTargets" aria-label="Choose a piece">
@@ -410,8 +411,9 @@ function Colors({ gear, target, focus, choose, browse }) {
         <h3>{good(active.base).name}</h3>
         <b aria-live="polite">{active.label}</b>
       </div>
+      {!swatches.length && <NoGear showAll={showAll} />}
       <div className="colorGrid">
-        {colorsFor(item).map((color) => {
+        {swatches.map((color) => {
           const g = good(color.id)
           const has = owned(g, u.closet, u.progress.attributes)
           const on = item === color.id
@@ -451,6 +453,17 @@ function Colors({ gear, target, focus, choose, browse }) {
   )
 }
 
+function NoGear({ showAll }) {
+  return (
+    <div className="noGear">
+      You don’t own anything in this category yet.
+      <button className="link" onClick={showAll}>
+        Show all items <ChevronRight size={16} />
+      </button>
+    </div>
+  )
+}
+
 function Studio({ page = false, intro = false }) {
   const { u, send, close, open, busy, error, notify, go, modal } = useApp()
   const [draft, set] = useScreenState('look', () => ({
@@ -462,8 +475,9 @@ function Studio({ page = false, intro = false }) {
           : separateColors(u.pal.gear),
     })),
     [tab, changeTab] = useScreenState('studioTab', intro || modal?.pal ? 5 : page ? 0 : 1),
-    [save, slot] = useState(null)
+    [save, slot] = useScreenState('saveSlot', null)
   const [act, play] = useState(null)
+  const [onlyOwned, limit] = useScreenState('onlyOwned', false)
   const [filter, filterBy] = useScreenState('studioFilter', '')
   const [preview, setPreview] = useState('loading')
   const spirit = useMemo(() => spiritFor(u.progress.attributes, temperament(u.workouts)), [u])
@@ -491,6 +505,25 @@ function Studio({ page = false, intro = false }) {
   const [target, focus] = useScreenState('target', designOf(modal?.wear))
   const [remember, rememberColors] = useScreenState('colors', {})
   const worn = gear.map(designOf)
+  const hasItem = (id) => owned(good(id), u.closet, u.progress.attributes)
+  const looks =
+    tab === 0 && onlyOwned
+      ? shopLooks.filter(([, ids]) => separateColors(ids).every(hasItem))
+      : shopLooks
+  const items = designs
+    .filter((g) => g.section === tab && (tab !== 1 || !filter || g.slot === filter))
+    .map((g) => {
+      const selected = gear[worn.indexOf(g.id)] || remember[g.id] || g.id
+      const variants = colorsFor(g.id).filter((c) => !onlyOwned || hasItem(c.id))
+      // A paid tint may be previewed even though the base garment is owned.
+      const pick = !onlyOwned || hasItem(selected) ? selected : variants[0]?.id
+      return { g, variants, pick }
+    })
+    .filter((row) => row.pick)
+  function showOwned(value) {
+    limit(value)
+    panel.current.querySelector('.merch').scrollTop = 0
+  }
   const special = outfitMove(gear)
   const available = learned(u.progress.attributes, u.workouts)
   const price = cost(gear, u.closet)
@@ -612,30 +645,42 @@ function Studio({ page = false, intro = false }) {
               </button>
             )}
           </Scape>
-          <div className="chosen">
-            {special && (
+          <div className="gearBar">
+            {tab !== 5 && !editingFace && (
               <button
-                className="specialMove"
-                aria-label={'Preview ' + special.label}
-                onClick={() => play(move(special.key))}
+                className="ownedFilter"
+                aria-label="Owned items only"
+                aria-pressed={onlyOwned}
+                onClick={() => showOwned(!onlyOwned)}
               >
-                <Play size={13} fill="currentColor" /> {special.label}
+                {onlyOwned ? <Check size={16} /> : <ListFilter size={16} />} Owned
               </button>
             )}
-            {gear.map((id) => (
-              <button
-                key={id}
-                aria-label={id === 'plaza' ? good(id).name : 'Remove ' + itemLabel(id)}
-                onClick={() =>
-                  apply(good(id).slot === 'place' ? mix(gear, ['plaza']) : toggle(gear, id))
-                }
-                disabled={id === 'plaza'}
-              >
-                {colorOf(id) && <Swatch color={colorOf(id)} />}
-                {good(designOf(id)).name}
-                {id !== 'plaza' ? ' ×' : ''}
-              </button>
-            ))}
+            <div className="chosen">
+              {special && (
+                <button
+                  className="specialMove"
+                  aria-label={'Preview ' + special.label}
+                  onClick={() => play(move(special.key))}
+                >
+                  <Play size={13} fill="currentColor" /> {special.label}
+                </button>
+              )}
+              {gear.map((id) => (
+                <button
+                  key={id}
+                  aria-label={id === 'plaza' ? good(id).name : 'Remove ' + itemLabel(id)}
+                  onClick={() =>
+                    apply(good(id).slot === 'place' ? mix(gear, ['plaza']) : toggle(gear, id))
+                  }
+                  disabled={id === 'plaza'}
+                >
+                  {colorOf(id) && <Swatch color={colorOf(id)} />}
+                  {good(designOf(id)).name}
+                  {id !== 'plaza' ? ' ×' : ''}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         <div className="rack">
@@ -662,6 +707,8 @@ function Studio({ page = false, intro = false }) {
           <Colors
             gear={gear}
             target={target}
+            onlyOwned={onlyOwned}
+            showAll={() => showOwned(false)}
             focus={focus}
             choose={(id) => apply(mix(gear, [id]), 'color')}
             browse={() => select(1)}
@@ -775,8 +822,22 @@ function Studio({ page = false, intro = false }) {
           </>
         ) : tab === 0 ? (
           <>
+            {u.outfits.some(Boolean) && (
+              <div className="savedLooks">
+                <h3>Saved looks</h3>
+                {u.outfits.map(
+                  (ids, i) =>
+                    ids && (
+                      <button key={i} className="link" onClick={() => apply(ids, 'saved')}>
+                        Wear {i + 1}
+                      </button>
+                    ),
+                )}
+              </div>
+            )}
+            {!looks.length && <NoGear showAll={() => showOwned(false)} />}
             <div className="tiles sets">
-              {shopLooks.map((look) => {
+              {looks.map((look) => {
                 const [label, ids] = look
                 const total = cost(ids, u.closet)
                 const gesture = outfitMove(ids)
@@ -806,7 +867,8 @@ function Studio({ page = false, intro = false }) {
                           </small>
                         )}
                       </>
-                    ) : lock ? (
+                    ) : null}
+                    {lock ? (
                       <small>
                         <Lock size={12} />
                         {tracks[lock.track]} · {u.progress.attributes[lock.track]}/{lock.need}
@@ -819,14 +881,6 @@ function Studio({ page = false, intro = false }) {
                   </button>
                 )
               })}
-            </div>
-            <h3>Saved looks</h3>
-            <div className="line">
-              {u.outfits.map((ids, i) => (
-                <button key={i} className="link" disabled={!ids} onClick={() => apply(ids, 'saved')}>
-                  {ids ? 'Wear ' + (i + 1) : 'Empty ' + (i + 1)}
-                </button>
-              ))}
             </div>
           </>
         ) : (
@@ -842,77 +896,59 @@ function Studio({ page = false, intro = false }) {
                 )}
               </div>
             )}
+            {!items.length && <NoGear showAll={() => showOwned(false)} />}
             <div className="tiles">
-              {designs
-                .filter((g) => g.section === tab && (tab !== 1 || !filter || g.slot === filter))
-                .map((g) => {
-                  const on = worn.includes(g.id)
-                  const variants = colorsFor(g.id)
-                  const pick = gear[worn.indexOf(g.id)] || remember[g.id] || g.id
-                  const choice = good(pick)
-                  const has = owned(choice, u.closet, u.progress.attributes)
-                  return (
-                    <div className="designTile" key={g.id}>
-                      <button aria-pressed={on} onClick={() => apply(toggle(gear, pick))}>
-                        <Thumb id={pick} />
-                        {g.name}
-                        {on && <Check className="tick" size={18} />}
-                        {has ? (
-                          <small>
-                            {variants.length
-                              ? on
-                                ? colorOf(pick).label
-                                : variants.length + ' colors'
-                              : on
-                                ? 'On'
-                                : 'Owned'}
-                          </small>
-                        ) : choice.need ? (
-                          <small>
-                            <Lock size={12} />
-                            {choice.need} {tracks[choice.track]} days
-                          </small>
-                        ) : (
-                          <Coin n={choice.price} />
-                        )}
-                      </button>
-                      {variants.length > 0 && (
-                        <button
-                          className="pickColor"
-                          aria-label={'Colors for ' + g.name}
-                          onClick={() => {
-                            if (!on) apply(mix(gear, [pick]), 'color')
-                            focus(g.id)
-                            select(6)
-                          }}
-                        >
-                          <Palette size={17} />
-                        </button>
+              {items.map(({ g, pick, variants }) => {
+                const on = gear.includes(pick)
+                const choice = good(pick)
+                const has = owned(choice, u.closet, u.progress.attributes)
+                return (
+                  <div className="designTile" key={g.id}>
+                    <button aria-pressed={on} onClick={() => apply(toggle(gear, pick))}>
+                      <Thumb id={pick} />
+                      {g.name}
+                      {on && <Check className="tick" size={18} />}
+                      {has ? (
+                        <small>
+                          {variants.length
+                            ? on
+                              ? colorOf(pick).label
+                              : variants.length + (variants.length === 1 ? ' color' : ' colors')
+                            : on
+                              ? 'On'
+                              : 'Owned'}
+                        </small>
+                      ) : choice.need ? (
+                        <small>
+                          <Lock size={12} />
+                          {choice.need} {tracks[choice.track]} days
+                        </small>
+                      ) : (
+                        <Coin n={choice.price} />
                       )}
-                    </div>
-                  )
-                })}
+                    </button>
+                    {variants.length > 0 && (
+                      <button
+                        className="pickColor"
+                        aria-label={'Colors for ' + g.name}
+                        onClick={() => {
+                          if (!on) apply(mix(gear, [pick]), 'color')
+                          focus(g.id)
+                          select(6)
+                        }}
+                      >
+                        <Palette size={17} />
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
             </div>
             {tab === 2 && <small>Mix accessories across different slots.</small>}
             {tab === 3 && <small>Choose a place and add a sky effect.</small>}
             {tab === 4 && <small>Combine as many effects as you like.</small>}
           </>
         )}
-        <label className="saveLook">
-          Save combination
-          <select
-            aria-label="Save combination"
-            value={save ?? ''}
-            onChange={(e) => slot(e.target.value === '' ? null : +e.target.value)}
-          >
-            <option value="">Wear only</option>
-            {u.outfits.map((o, i) => (
-              <option value={i} key={i}>
-                {o ? 'Replace' : 'Save to'} look {i + 1}
-              </option>
-            ))}
-          </select>
-        </label>
         {price > 0 && (
           <p>
             {gear
@@ -950,6 +986,25 @@ function Studio({ page = false, intro = false }) {
           >
             <RotateCcw size={19} />
           </button>
+          <label
+            className={save === null ? 'saveLook' : 'saveLook pending'}
+            title="Save this outfit when you wear it"
+          >
+            <Bookmark size={18} fill={save === null ? 'none' : 'currentColor'} />
+            {save === null ? 'Save' : 'Look ' + (save + 1)}
+            <select
+              aria-label="Save combination"
+              value={save ?? ''}
+              onChange={(e) => slot(e.target.value === '' ? null : +e.target.value)}
+            >
+              <option value="">Wear only</option>
+              {u.outfits.map((o, i) => (
+                <option value={i} key={i}>
+                  {o ? 'Replace' : 'Save to'} look {i + 1}
+                </option>
+              ))}
+            </select>
+          </label>
           <Button
             disabled={!can || busy || preview === 'loading' || preview === 'portrait'}
             onClick={commit}
@@ -1016,25 +1071,11 @@ function ProfilePanel() {
     <Sheet title="Your profile">
       {u.demo && (
         <>
-          <p>
-            You’re trying a demo. Create your own account to start fresh with a pal and share workouts
-            with friends.
-          </p>
+          <small>Demo profile · Create an account to start fresh with your own pal.</small>
           <Button onClick={() => open('auth')}>Create account or sign in</Button>
         </>
       )}
-      <Row onClick={() => open('studio', { pal: true })}>
-        <Pencil size={20} />
-        Edit {u.pal.name}
-      </Row>
-      <Row onClick={() => open('goal')}>
-        <CalendarDays size={20} />
-        Weekly goal · {u.goal} {u.goal === 1 ? 'day' : 'days'}
-      </Row>
-      <Row onClick={() => open('inbox')}>
-        <Bell size={20} />
-        Notifications · {u.inbox.length}
-      </Row>
+      <h3>Profile & visibility</h3>
       <Field label="Display name" value={name} set={set} maxLength={16} />
       <Select
         label="Status for friends"
@@ -1058,17 +1099,31 @@ function ProfilePanel() {
       >
         Save profile
       </Button>
-      {!u.demo && (
-        <button className="link" onClick={() => send('logout', {}, () => go('Camp'))}>
-          Sign out
-        </button>
-      )}
+      <h3>Preferences</h3>
+      <Row onClick={() => open('studio', { pal: true })}>
+        <Pencil size={20} />
+        Edit pal · {u.pal.name}
+      </Row>
+      <Row onClick={() => open('goal')}>
+        <CalendarDays size={20} />
+        Weekly goal · {u.goal} {u.goal === 1 ? 'day' : 'days'}
+      </Row>
+      <Row onClick={() => open('inbox')}>
+        <Bell size={20} />
+        Notifications · {u.inbox.length}
+      </Row>
+      <h3>App style</h3>
       <small>
         Both styles share your training history and coin balance. Each has a separate wardrobe.
       </small>
       <button className="link" onClick={switchTheme}>
         Switch to Waybound Classic
       </button>
+      {!u.demo && (
+        <button className="link" onClick={() => send('logout', {}, () => go('Camp'))}>
+          Sign out
+        </button>
+      )}
     </Sheet>
   )
 }
@@ -1100,12 +1155,15 @@ function Care() {
   const [action, play] = useState(null)
   const [message, say] = useState('')
   const [growth, more] = useScreenState('growth', modal.type === 'growth')
-  const [track, focus] = useScreenState('track', mood.index < 3 ? mood.index : 0)
-  const [days, project] = useScreenState('days', 0)
+  const [track, focus] = useScreenState(
+    'track',
+    modal.previewTrack ?? (mood.index < 3 ? mood.index : 0),
+  )
+  const [days, project] = useScreenState('days', modal.previewDays ?? 0)
   const history = useMemo(() => buildHistory(u.workouts), [u.workouts])
   const today = history.length - 1
   const [past, rewind] = useScreenState('past', null)
-  const [future, showFuture] = useScreenState('future', false)
+  const [future, showFuture] = useScreenState('future', modal.previewTrack != null)
   const [simple, showBuild] = useScreenState('simple', false)
   const [wearKit, tryKit] = useScreenState('wearKit', false)
   const [exercise, setExercise] = useScreenState('exercise', '')
@@ -1258,6 +1316,23 @@ function Care() {
       </div>
       {!growth ? (
         <>
+          <Button
+            disabled={!left || busy}
+            onClick={() =>
+              send('snack', {}, () =>
+                react(
+                  'eat',
+                  ['Crunch! My favorite.', 'Got a little on my nose.', 'One for me, one for you!'][
+                    shared % 3
+                  ],
+                ),
+              )
+            }
+          >
+            <Apple />
+            Share snack · {left} left
+          </Button>
+          <h3>Play with {name}</h3>
           {evolving && (
             <button className="storyLink" onClick={() => open('replay', { gesture: evolving.key })}>
               <i>
@@ -1352,6 +1427,7 @@ function Care() {
                 )
               })}
           </div>
+          {u.progress.attributes.includes(0) && <small>Tap a lock to see how to learn a move.</small>}
           <div className="spread">
             <h3>Training tricks</h3>
             <b>
@@ -1387,22 +1463,7 @@ function Care() {
               </button>
             ))}
           </div>
-          <Button
-            disabled={!left || busy}
-            onClick={() =>
-              send('snack', {}, () =>
-                react(
-                  'eat',
-                  ['Crunch! My favorite.', 'Got a little on my nose.', 'One for me, one for you!'][
-                    shared % 3
-                  ],
-                ),
-              )
-            }
-          >
-            <Apple />
-            Share snack · {left} left
-          </Button>
+          <h3>Snack rewards</h3>
           {shared >= 3 ? (
             <button className="bondMove" onClick={() => react('spin', 'Look, a full 360!')}>
               <RotateCcw size={20} />
@@ -1417,9 +1478,6 @@ function Care() {
             {shared} shared so far. Earn one per training day and save them for later. {name} stays
             happy on rest days.
           </small>
-          {u.progress.attributes.includes(0) && (
-            <small>Tap a lock to start training and teach {name} a move.</small>
-          )}
         </>
       ) : (
         <>
@@ -1616,6 +1674,7 @@ function Care() {
             <Shirt size={19} /> {builds[u.pal.body.form]} build ·{' '}
             {u.build === 'auto' ? 'Follows training' : 'Fixed'}
           </Row>
+          <h3>Train by discipline</h3>
           <ProgressRows />
           <small>
             Each discipline counts once per day. Earn moves on days 1, 3, 7, 12 and 30, an effect on day

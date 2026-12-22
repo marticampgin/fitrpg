@@ -1,6 +1,6 @@
 import { useScreenState } from './navigation'
 import { useState, useMemo, useRef } from 'react'
-import { Button, Icon, Tabs, Select, weekData, useApp, Bar } from './ui'
+import { Button, Icon, Tabs, Select, weekData, useApp, Bar, searchKey } from './ui'
 import { distinct, shift } from './game'
 import {
   consistency,
@@ -16,7 +16,8 @@ import {
   performance,
   delta,
 } from './analytics'
-import { JournalLink } from './journal.jsx'
+import { CalendarDays, ChevronRight, Search, X } from 'lucide-react'
+import { TrainingLinks, WorkoutActions } from './workout-links'
 import { MuscleAtlas } from './muscle-atlas'
 import { MuscleMap } from './muscle-map'
 import { Trend } from './trend'
@@ -240,7 +241,7 @@ function valueOf(aggregate, key) {
   return aggregate[key]
 }
 function Calendar({ end }) {
-  const { u, open } = useApp()
+  const { u, open, classic } = useApp()
   const stats = useMemo(() => consistency(u.workouts, end, u.goal), [u.workouts, end, u.goal])
   return (
     <section className="reportBox consistency">
@@ -250,7 +251,10 @@ function Calendar({ end }) {
       </div>
       <div className="calendar">
         <div>
-          {['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].map((t, i) => (
+          {(classic
+            ? ['Mon', '', 'Wed', '', 'Fri', '', 'Sun']
+            : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+          ).map((t, i) => (
             <small key={i}>{t}</small>
           ))}
         </div>
@@ -274,7 +278,16 @@ function Calendar({ end }) {
                   aria-label={d.future ? yearDate(d.date) : label}
                   data-level={intensity}
                   onClick={() => open('day', { date: d.date })}
-                />
+                >
+                  {!classic && !d.future && (
+                    <>
+                      {(d.date === stats.from || d.date.endsWith('-01')) && (
+                        <span>{stamp(d.date, { month: 'short' })}</span>
+                      )}
+                      {Number(d.date.slice(-2))}
+                    </>
+                  )}
+                </button>
               )
             })}
           </div>
@@ -424,7 +437,9 @@ export function TrainingView({ History }) {
   const { u, open, send, session, classic } = useApp()
   const [period, setPeriod] = useScreenState('period', 0),
     [offset, setOffset] = useScreenState('offset', 0),
-    [tab, setTab] = useScreenState('tab', 0)
+    [tab, setTab] = useScreenState('tab', classic ? 0 : -1)
+  const [allDates, showAll] = useScreenState('allDates', false)
+  const [query, search] = useScreenState('workoutQuery', '')
   const [filter, setFilter] = useScreenState('filter', ''),
     [index, setIndex] = useScreenState('index', null),
     [key, choose] = useScreenState('key', '')
@@ -436,15 +451,162 @@ export function TrainingView({ History }) {
   }, [u.today, u.workouts, period, offset])
   const { from, to } = data.range
   const metric = measures.find((m) => m.key === key) || measures[data.time || data.previousTime ? 1 : 0]
-  const sessions = filter
-    ? data.current.filter((w) => w.items.some((a) => a.category === filter))
-    : data.current
+  const historyView = !classic && tab === 0
+  const entireHistory = historyView && allDates
+  const workouts = entireHistory ? u.workouts : data.current
+  const term = historyView ? searchKey(query) : ''
+  const sessions =
+    filter || term
+      ? workouts.filter(
+          (w) =>
+            (!filter || w.items.some((a) => a.category === filter)) &&
+            (!term ||
+              searchKey(w.name).includes(term) ||
+              w.items.some((a) => searchKey(a.name).includes(term))),
+        )
+      : workouts
   function move(n, p = period) {
     setOffset(n)
     setPeriod(p)
     setIndex(null)
     setFilter('')
   }
+  const datePicker = (
+    <>
+      <Tabs
+        options={historyView ? [...periods, 'All time'] : periods}
+        value={entireHistory ? periods.length : period}
+        set={(i) => {
+          showAll(i === periods.length)
+          if (i !== periods.length) move(0, i)
+        }}
+      />
+      {!entireHistory && (
+        <div className="dates">
+          <button aria-label="Previous period" onClick={() => move(offset - 1)}>
+            <Icon id="art/arrow" size={17} />
+          </button>
+          <button aria-label="Return to current period" disabled={!offset} onClick={() => move(0)}>
+            <h3>
+              {period === 0 ? dateRange(from, to) : period === 1 ? monthDate(from) : from.slice(0, 4)}
+            </h3>
+          </button>
+          <button
+            className="east"
+            aria-label="Next period"
+            disabled={!offset}
+            onClick={() => move(offset + 1)}
+          >
+            <Icon id="art/arrow" size={17} />
+          </button>
+        </div>
+      )}
+    </>
+  )
+  const charts = (
+    <>
+      <Volume {...{ data, period, index, select: setIndex, metric, choose, History }} />
+      <Mix
+        list={data.current}
+        filter={filter}
+        set={(v) => {
+          showAll(false)
+          search('')
+          setFilter(v)
+          setTab(0)
+          requestAnimationFrame(() =>
+            log.current?.scrollIntoView({ block: classic ? 'nearest' : 'start' }),
+          )
+        }}
+      />
+    </>
+  )
+  const entries = (
+    <section className="reportBox logbook">
+      {tab === 0 ? (
+        <>
+          {filter && (
+            <button className="inspect" onClick={() => setFilter('')}>
+              Sessions with {filter}
+              <Icon id="art/close" size={14} />
+            </button>
+          )}
+          {term && !sessions.length ? (
+            <p role="status">
+              No matching workouts {entireHistory ? 'in your history' : 'in this period'}.
+            </p>
+          ) : (
+            <History list={sessions} />
+          )}
+          {historyView && !entireHistory && !sessions.length && u.workouts.length > 0 && (
+            <button className="link" onClick={() => showAll(true)}>
+              Search all dates <ChevronRight size={16} />
+            </button>
+          )}
+        </>
+      ) : tab === 1 ? (
+        <Records />
+      ) : !classic ? (
+        <MuscleAtlas key={period + from} list={data.current} range={data.range} />
+      ) : (
+        <Muscles data={data} />
+      )}
+    </section>
+  )
+  if (!classic)
+    return (
+      <div className="page wrap training trainingHub">
+        <div className="spread">
+          <h2>Training</h2>
+          <button className="link" onClick={() => open('goal')}>
+            <CalendarDays size={18} /> Goal · {u.goal} {u.goal === 1 ? 'day' : 'days'}/week
+            <ChevronRight size={16} />
+          </button>
+        </div>
+        <WorkoutActions />
+        <section className="trainingViews" ref={log} aria-label="Training views">
+          <Tabs
+            options={['Overview', 'History', 'Records', 'Muscles']}
+            value={tab + 1}
+            set={(i) => {
+              setTab(i - 1)
+              setFilter('')
+            }}
+          />
+          {tab !== 1 && <div className="timeRange">{datePicker}</div>}
+          {tab === -1 ? (
+            <div className="overview">
+              <Summary data={data} />
+              <TrainingLinks period={period} offset={offset} />
+              {charts}
+              <Calendar end={shift(data.range.until, -1)} />
+            </div>
+          ) : (
+            <div className="trainingDetail">
+              {tab === 1 && <h3>All-time records</h3>}
+              {historyView && u.workouts.length > 0 && (
+                <div className="exerciseSearch">
+                  <Search size={20} aria-hidden />
+                  <input
+                    aria-label="Search workout history"
+                    placeholder="Find a workout or exercise"
+                    autoComplete="off"
+                    value={query}
+                    onChange={(e) => search(e.target.value)}
+                  />
+                  {query && (
+                    <button aria-label="Clear search" onClick={() => search('')}>
+                      <X size={18} />
+                    </button>
+                  )}
+                </div>
+              )}
+              {entries}
+            </div>
+          )}
+        </section>
+      </div>
+    )
   return (
     <div className="page wrap training">
       <div className="spread">
@@ -463,51 +625,17 @@ export function TrainingView({ History }) {
       </div>
       <div className="reports">
         <div className="digest">
-          <Tabs options={periods} value={period} set={(i) => move(0, i)} />
-          <div className="dates">
-            <button aria-label="Previous period" onClick={() => move(offset - 1)}>
-              <Icon id="art/arrow" size={17} />
-            </button>
-            <button aria-label="Return to current period" disabled={!offset} onClick={() => move(0)}>
-              <h3>
-                {period === 0 ? dateRange(from, to) : period === 1 ? monthDate(from) : from.slice(0, 4)}
-              </h3>
-            </button>
-            <button
-              className="east"
-              aria-label="Next period"
-              disabled={!offset}
-              onClick={() => move(offset + 1)}
-            >
-              <Icon id="art/arrow" size={17} />
-            </button>
-          </div>
+          {datePicker}
           <Summary data={data} />
-          {!classic && <JournalLink period={period} offset={offset} />}
           <button
             className="reportLink"
             onClick={() => open('report', { offset: period === 0 ? offset : 0 })}
           >
             <Icon id="art/journal" size={24} />
             Training report<span>Bests & comparisons</span>
-            {classic ? (
-              <img src="/art/arrow.webp" width="12" className="east" alt="" />
-            ) : (
-              <span className="east">
-                <Icon id="art/arrow" size={17} />
-              </span>
-            )}
+            <img src="/art/arrow.webp" width="12" className="east" alt="" />
           </button>
-          <Volume {...{ data, period, index, select: setIndex, metric, choose, History }} />
-          <Mix
-            list={data.current}
-            filter={filter}
-            set={(v) => {
-              setFilter(v)
-              setTab(0)
-              requestAnimationFrame(() => log.current?.scrollIntoView({ block: 'nearest' }))
-            }}
-          />
+          {charts}
         </div>
         <div className="trainingLog" ref={log}>
           <Tabs
@@ -518,25 +646,7 @@ export function TrainingView({ History }) {
               setFilter('')
             }}
           />
-          <section className="reportBox logbook">
-            {tab === 0 ? (
-              <>
-                {filter && (
-                  <button className="inspect" onClick={() => setFilter('')}>
-                    Sessions with {filter}
-                    <Icon id="art/close" size={14} />
-                  </button>
-                )}
-                <History list={sessions} />
-              </>
-            ) : tab === 1 ? (
-              <Records />
-            ) : !classic ? (
-              <MuscleAtlas key={period + from} list={data.current} range={data.range} />
-            ) : (
-              <Muscles data={data} />
-            )}
-          </section>
+          {entries}
           <div className="goalLine">
             <div>
               <h3>Weekly goal</h3>

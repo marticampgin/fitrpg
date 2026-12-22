@@ -41,9 +41,15 @@
   width: 44px;
   height: 44px;
 }
-.exercisePicker .exerciseSearch input {
+.exerciseSearch input {
   min-height: 50px;
   padding-inline: 44px;
+}
+.trainingDetail .exerciseSearch {
+  margin: 10px 0;
+}
+.trainingDetail .logbook > .link {
+  min-height: 44px;
 }
 .exerciseFilters {
   display: grid;

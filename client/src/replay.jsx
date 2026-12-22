@@ -20,14 +20,13 @@ import { Sheet, Button, useApp } from './ui'
 import { Toy, move } from './toy-view'
 import { previewBody } from './build-history.js'
 import { story, chapter, memory } from './pal-story.js'
-import { stamp, between, aggregate, shortTime, rangeFor } from './analytics.js'
-import { reportRange, windows } from './report.js'
+import { stamp, between, aggregate, shortTime } from './analytics.js'
+import { reportRange, reportWindows as replayWindows } from './report.js'
 import { tracks, shift } from './game.js'
 import { durations, stillTime } from './pal-motion.js'
 import { CardMaker } from './story-card'
 import './replay.css'
 
-const replayWindows = [...windows, 'Month', 'Year']
 const tones = ['#ff7398', '#66e4ee', '#c6a9ff', '#baff59', '#ffde64']
 const icons = [Dumbbell, Footprints, Flower2]
 const dateLabel = (date) => stamp(date, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -38,7 +37,10 @@ export function ReplayLink({ period = 0, offset = 0 }) {
   const days = new Set(between(u.workouts, range.from, range.until).map((w) => w.date)).size
   if (classic || !days) return null
   return (
-    <button className="storyLink" onClick={() => open('replay', { period, offset })}>
+    <button
+      className="storyLink"
+      onClick={() => open('replay', { period, offset, returnReport: true })}
+    >
       <i>
         <Clapperboard size={23} />
       </i>
@@ -139,13 +141,9 @@ export function Replay() {
   const history = useMemo(() => story(u.workouts), [u.workouts])
   const [period, choose] = useScreenState('period', modal.period ?? -1)
   const [offset, setOffset] = useScreenState('offset', modal.offset || 0)
+  const toJournal = modal.returnJournal || (!modal.returnReport && period > 3)
   const range = useMemo(
-    () =>
-      period === -1
-        ? null
-        : period > 3
-          ? rangeFor(u.today, period - 3, offset)
-          : reportRange(u.today, period, offset),
+    () => (period === -1 ? null : reportRange(u.today, period, offset)),
     [u.today, period, offset],
   )
   const part = useMemo(() => chapter(history, range), [history, range])
@@ -309,7 +307,6 @@ export function Replay() {
                     ))}
                   </div>
                 )}
-                <Timeline history={history} at={at} part={part} go={go} />
                 <div className="storyTransport">
                   <button
                     aria-label="Previous highlight"
@@ -340,6 +337,7 @@ export function Replay() {
                     <SkipForward size={20} fill="currentColor" />
                   </button>
                 </div>
+                <Timeline history={history} at={at} part={part} go={go} />
                 <div className="storyFacts">
                   <span>
                     {day.style.stance}. {u.build !== 'auto' ? 'Your fixed build stays saved. ' : ''}
@@ -467,13 +465,12 @@ export function Replay() {
           <button
             className="link"
             onClick={() =>
-              modal.returnJournal || period > 3
+              toJournal
                 ? open('journal', modal.returnJournal || { period: period - 3, offset })
                 : open('report', { period: Math.max(0, period), offset })
             }
           >
-            {modal.returnJournal || period > 3 ? 'Training journal' : 'Training report'}{' '}
-            <ChevronRight size={18} />
+            {toJournal ? 'Training journal' : 'Training report'} <ChevronRight size={18} />
           </button>
         )}
       </div>

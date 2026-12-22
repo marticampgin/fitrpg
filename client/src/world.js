@@ -2,15 +2,17 @@ import * as T from 'three'
 
 // One colored mesh per lighting group, including window lights and foliage.
 // A deterministic layout keeps architecture still when the wearer changes.
-export function makeRoom(canvas, place, trophies = 0) {
+export function makeRoom(canvas, place, trophies = 0, shared) {
   const scene = new T.Scene()
   const camera = new T.OrthographicCamera(-3, 3, 3, -3, 0.1, 65)
-  const renderer = new T.WebGLRenderer({
-    canvas,
-    antialias: true,
-    alpha: false,
-    powerPreference: 'low-power',
-  })
+  const renderer =
+    shared ??
+    new T.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'low-power',
+    })
   const { sin, cos, PI } = Math
   const pi = PI
   let seed = 17112
@@ -614,8 +616,10 @@ export function makeRoom(canvas, place, trophies = 0) {
     solid.dispose()
     glow.dispose()
     gradient.dispose()
-    renderer.dispose()
-    renderer.forceContextLoss()
+    if (!shared) {
+      renderer.dispose()
+      renderer.forceContextLoss()
+    }
   }
   return { resize, draw, dispose, animated: !!actors.length }
 }

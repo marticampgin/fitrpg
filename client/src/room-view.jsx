@@ -1,26 +1,24 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
+import { useSurface } from './surfaces'
 import { rooms } from './places.js'
 
 export function RoomView({ place, trophies = 0, paused = false }) {
-  const element = useRef(null)
+  const { host: layer, canvas: element, renderer } = useSurface(false)
   const suspended = useRef(paused)
-  useEffect(() => {
+  useLayoutEffect(() => {
     suspended.current = paused
     if (!paused) element.current.dispatchEvent(new Event('resume'))
   }, [paused])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = element.current
+    canvas.setAttribute('aria-hidden', 'true')
     const host = canvas.parentElement
     let destroyed = false,
       dispose
     import('./world.js')
       .then(({ makeRoom }) => {
-        if (
-          destroyed ||
-          !canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'low-power' })
-        )
-          return
-        const model = makeRoom(canvas, place, trophies)
+        if (destroyed || !renderer.current) return
+        const model = makeRoom(canvas, place, trophies, renderer.current)
         let frame,
           last = 0,
           angle = 0,
@@ -105,7 +103,7 @@ export function RoomView({ place, trophies = 0, paused = false }) {
         }
       })
       .catch(() => {
-        canvas.dataset.ready = 'false'
+        if (!destroyed) canvas.dataset.ready = 'false'
       })
     return () => {
       destroyed = true
@@ -115,9 +113,8 @@ export function RoomView({ place, trophies = 0, paused = false }) {
   return (
     <div
       className="roomLayer"
+      ref={layer}
       style={{ backgroundColor: rooms[place].accent, backgroundImage: 'url(/pals/' + place + '.webp)' }}
-    >
-      <canvas ref={element} aria-hidden="true" />
-    </div>
+    />
   )
 }
