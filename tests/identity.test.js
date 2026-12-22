@@ -56,6 +56,46 @@ function setup(t) {
   return { a, b, act, state, log, connect, db }
 }
 
+test('Animal faces persist independently and only the active appearance travels with the pal', (t) => {
+  const { a, b, act, state, connect } = setup(t)
+  const face = { coat: 'tide', eyes: 'leaf', pattern: 'band', mark: 'freckles' }
+  const style = (kind, faces) =>
+    act(a, 'style', { kind, name: 'River', gear: streetLook, price: 0, faces })
+  const coins = state(a).progress.coins
+  style('cat', { cat: face })
+  const second = style('wolf', { wolf: { ...face, mark: 'flash' } })
+  assert.equal(second.pal.features.mark, 'flash')
+  assert.deepEqual(second.faces.cat, face)
+  assert.deepEqual(style('cat').pal.features, face)
+  assert.equal(state(a).progress.coins, coins)
+  assert.throws(() => style('wolf', { wolf: { ...face, eyes: 'constructor' } }))
+  assert.throws(() => style('wolf', { cat: { ...face, extra: true } }))
+  assert.throws(() => style('wolf', { fake: face }))
+  connect()
+  assert.deepEqual(state(b).contacts[0].pal.features, face)
+  assert.ok(!JSON.stringify(state(b)).includes('flash'))
+  assert.deepEqual(state(b).faces, {})
+})
+
+test('Keepsakes are private, idempotent and independent of a pal favorite', (t) => {
+  const { a, b, act, state, log, connect } = setup(t)
+  connect()
+  const id = log(a, 'Squats').workouts[0].id
+  const pin = (keep) => act(a, 'keepsake', { id, keep })
+  assert.throws(() => act(b, 'keepsake', { id, keep: true }))
+  assert.throws(() => pin('yes'))
+  const rev = state(a).revision
+  act(a, 'favorite', { id })
+  assert.throws(() => act(a, 'keepsake', { id, keep: true, revision: rev }))
+  assert.deepEqual(pin(true).keepsakes, [id])
+  assert.deepEqual(pin(true).keepsakes, [id])
+  assert.ok(!JSON.stringify(state(b)).includes(id))
+  assert.deepEqual(pin(false).keepsakes, [])
+  assert.equal(state(a).dragon.favorite, id)
+  pin(true)
+  assert.deepEqual(act(a, 'delete', { id }).keepsakes, [])
+})
+
 test('Room settings preserve inventory and require permission in both directions', (t) => {
   const { a, b, act, state, connect } = setup(t)
   const before = state(a)

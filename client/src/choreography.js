@@ -24,6 +24,9 @@ export const lengths = {
   invert: 4.45,
   box: 3.56,
   record: 2.9,
+  press: 4.22,
+  relay: 3.85,
+  crane: 4.93,
   rally: 3.64,
   stride: 3.18,
   shuffle: 3.87,
@@ -92,6 +95,101 @@ export function accent(mode, t, ease, u, practice = 0) {
   const hip = [-0.07, -0.62, 0.45, -0.54]
   const lift = hold(u, 0.18, 0.36, 0.63, 0.84)
   switch (mode) {
+    case 'press': {
+      // Sink to catch the imaginary bar, then drive it up twice.
+      // Keep the paws outside the ear line through the overhead hold.
+      const rack = hold(u, 0.07, 0.24, 0.78, 0.93)
+      const sink = pop(u, 0.21, 0.112) + pop(u, 0.488, 0.102)
+      const first = hold(u, 0.22, 0.328, 0.371, 0.474)
+      const second = hold(u, 0.49, 0.606, 0.708, 0.816)
+      const raise = first + second
+      const drive = pop(u, 0.27, 0.075) + pop(u, 0.54, 0.075)
+      const arm = (s) => [
+        s * (0.25 + 0.13 * rack + 0.108 * raise),
+        -0.58 + 0.666 * rack + 0.56 * raise + 0.104 * second * practice,
+        0.39 + 0.15 * rack - 0.36 * raise,
+        s * (0.78 + 1.81 * rack + 0.33 * raise),
+      ]
+      hands(arm(-1), arm(1))
+      cue({
+        grip: rack,
+        squeeze: raise,
+        crunch: 0.244 * sink,
+        turnChest: -0.165 * first + 0.225 * second,
+        dip: 0.142 * sink - 0.102 * raise,
+        nod: 0.174 * sink - 0.26 * raise,
+        look: -0.167 * second,
+        ear: -0.18 * drive,
+        tailBeat: 0.142 * sink - 0.157 * raise,
+        close: 0.73 * drive,
+        smile: 0.94 * second,
+      })
+      break
+    }
+    case 'relay': {
+      // Three gathering steps, a high knee and an open hand to pass the baton.
+      const ready = pop(u, 0.145, 0.139)
+      const run = hold(u, 0.124, 0.213, 0.478, 0.578)
+      const step = sin((u - 0.137) * PI * 9.55) * run
+      const reach = hold(u, 0.55, 0.652, 0.719, 0.836)
+      const finish = hold(u, 0.525, 0.636, 0.705, 0.807)
+      const load = pop(u, 0.546, 0.066) + pop(u, 0.826, 0.086)
+      const drive = (s) => [
+        s * (0.27 + 0.115 * run + 0.133 * finish),
+        -0.44 + 0.29 * s * step + (s > 0 ? 0.616 : -0.24) * reach,
+        0.435 + 0.249 * s * step + (s > 0 ? 0.328 : -0.337) * reach,
+        s * (0.69 + 0.561 * run + 0.889 * reach),
+      ]
+      hands(drive(-1), drive(1))
+      cue({
+        stepL: 0.282 * Math.max(0, step) ** 2 + (0.395 + 0.11 * practice) * finish,
+        stepR: 0.282 * Math.max(0, -step) ** 2,
+        leadFoot: -0.235 * step - 0.32 * finish,
+        turnChest: 0.28 * step + 0.381 * reach,
+        weight: 0.079 * step + 0.177 * finish,
+        dip: 0.28 * ready + 0.14 * run + 0.098 * reach,
+        grip: run,
+        crunch: 0.178 * ready + 0.115 * run + 0.133 * load,
+        nod: -0.156 * ready - 0.104 * reach,
+        look: -0.278 * reach,
+        grin: 0.87 * reach,
+        ear: -0.181 * reach,
+        tailBeat: 0.149 * step - 0.18 * reach,
+      })
+      break
+    }
+    case 'crane': {
+      // Transfer the weight first. Keep a little counter-motion in the
+      // wrists and tail until the lifted foot is back on the ground.
+      const settle = hold(u, 0.09, 0.25, 0.782, 0.92)
+      const float = hold(u, 0.216, 0.419, 0.666, 0.81)
+      const wing = hold(u, 0.176, 0.39, 0.704, 0.865)
+      const sway = sin((u - 0.39) * PI * 4) * wing
+      const arm = (s) => [
+        s * (0.236 + (0.541 + 0.071 * practice) * wing),
+        -0.658 + 0.81 * wing + s * (0.23 * float + 0.068 * sway),
+        0.324 - 0.102 * wing + 0.102 * s * sway + (s < 0 ? 0.206 * float : 0),
+        s * (0.58 + 0.942 * wing) + 0.415 * float,
+      ]
+      hands(arm(-1), arm(1))
+      cue({
+        weight: -0.241 * settle,
+        stepR: 0.422 * float,
+        stepWide: -0.154 * float,
+        leadFoot: 0.214 * float,
+        tilt: 0.154 * float + 0.053 * sway,
+        turnChest: 0.165 * wing,
+        look: -0.17 * wing,
+        cock: -0.168 * float,
+        nod: -0.091 * float,
+        close: 0.95 * hold(u, 0.38, 0.46, 0.596, 0.692),
+        smile: 0.758 * float,
+        crunch: 0.118 * (pop(u, 0.175, 0.138) + pop(u, 0.81, 0.127)),
+        tailBeat: -0.33 * settle + 0.086 * sway,
+        ear: -0.108 * float,
+      })
+      break
+    }
     case 'rally': {
       // Gather at the waist, load the shoulders, then hit the two peaks
       // slightly apart. With practice the pal adds a second squeeze.

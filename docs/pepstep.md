@@ -106,11 +106,11 @@ Personal records trigger a victory jump. Newly learned tricks can be replayed ri
 
 The last eight training dates inform posture, gaze, ear movement, tail movement and idle timing. Strength encourages a proud stance, endurance a forward lean, agility a relaxed sway. A tie blends the three. This window contains training dates only, so a break leaves the mood intact. Fixed builds and favorite gestures remain available under **Customize → Pal**. A room can prompt its own activity, such as dribbling on the court. After a wardrobe change the pal can show off the new piece. A visit after 18 hours away gets a welcome. The last visit and the session’s last outfit are kept on this device per account.
 
-| Activity | Day 1 | Day 3 | Summit 90 · Day 5 | Day 7 | Bottoms · Day 10 | Day 12 | Apex shell · Day 14 | Costume color · Day 21 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Strength | Power pose | Victory stars and Salute | Blaze | Rocket wings and Royal bow | Stack cargos in Pit crew | Double flex | Ignition | Plate armor in Regalia |
-| Endurance | Quick feet | Snow flurry and Lookout | Aqua | Club visor and Moon spin | Taper jeans in Pace | Finish line | Relay | Flight suit in Nebula |
-| Agility | Stretch | Pink petals and Sidebeat | Iris | Bloom crown and Sharp finish | Taper jeans in Orbit | Shuffle | Prism | Dinner jacket in Bordeaux |
+| Activity | Day 1 | Day 3 | Summit 90 · Day 5 | Day 7 | Bottoms · Day 10 | Day 12 | Apex shell · Day 14 | Costume color · Day 21 | Master move · Day 30 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Strength | Power pose | Victory stars and Salute | Blaze | Rocket wings and Royal bow | Stack cargos in Pit crew | Double flex | Ignition | Plate armor in Regalia | Sky press |
+| Endurance | Quick feet | Snow flurry and Lookout | Aqua | Club visor and Moon spin | Taper jeans in Pace | Finish line | Relay | Flight suit in Nebula | Relay drive |
+| Agility | Stretch | Pink petals and Sidebeat | Iris | Bloom crown and Sharp finish | Taper jeans in Orbit | Shuffle | Prism | Dinner jacket in Bordeaux | Crane balance |
 
 Tap **Pal growth** beside the training report or open **Play & care → Growth**. Scrub [Build history](../client/src/build-history.js) from the starting silhouette to the last logged date. The model updates in place as you slide. Keep the current outfit for a fair comparison or tap **Show build** to inspect the shoulders and legs in shorts. After a new qualifying workout, Training users can compare Before workout and After workout from the reward screen.
 
@@ -119,6 +119,24 @@ Tap **Pal growth** beside the training report or open **Play & care → Growth**
 **Customize → Pal** lets you choose any of the eight animals. Tops, bottoms and shoes can be swapped independently. **Off duty** is free. **Heavy hitter**, **Slipstream** and **Afterglow** include the pieces earned from each track. Any character can wear any set.
 
 A mixed workout can advance multiple tracks. Repeating the same activity that day adds to training history and analysis. Each track counts the date once. Progress recalculates after edits and deletions. The shop validates the submitted price, available coins, item compatibility, unlocks and account revision on the server. A saved combination recalls gear, places and effects on the current pal. Inventory and saved combinations stay private. Friends see the resulting appearance, including build, even if individual workouts are private.
+
+## Training journal
+
+Open **Training journal** from Home or Training. Training carries its calendar week, month or year into the journal. **Review** compares the automatic build at the start and end with the same outfit. Rotate the model or use the shirt icon to check proportions. **Play recap** uses those dates, including past calendar months and years. Reduced motion opens on the final day. The separate Training report keeps its rolling 30, 90 and 365-day windows.
+
+**Trends** shows eight periods. Tap a bar to see the date range and open that period. A star marks an unfinished period. Prior bars cover whole periods, while the text compares equivalent elapsed dates. A hollow circle means zero. A dash means no history or an unavailable measurement. Average effort uses rated sessions. Effort load adds minutes × effort only when both values exist. These measures describe the log. They cannot establish physiological load, recovery or body composition.
+
+**Muscles** has two views of the same data. The [map](../client/src/muscle-atlas.jsx) and labeled buttons select the same region. Color runs from zero to the period maximum. Exposure counts each exercise name once per workout, with a weight of 1 for a primary region or ½ for a secondary region. Primary days count dates. Legs and glutes share a single lower-body growth credit per date. Tap an exercise to chart recorded values and open the underlying workout. The [comparison](../client/src/journal.js) uses only attempts before the period as a baseline. Lower pace is faster.
+
+**Memories** groups workouts by date across the entire log. The bookmark saves a private workout ID independently of the favorite. Replays always cover the whole day. Deleting a workout removes its bookmark and recalculates the highlights. A saved memory follows edits to the log and shows the current pal and outfit.
+
+## Face, coat and long-term style
+
+Use **Customize → Pal → Face & coat**. Tap the glasses icon to temporarily hide headwear and eyewear. Switch animals to edit several looks, then choose **Wear look** to save. Each animal remembers a coat, iris, pattern and mark. Saved outfit slots continue to hold gear only. Only the active appearance accompanies the public pal. Old saves retain their original colors.
+
+The [palette](../client/src/features.js) is shared with save validation. The [material bindings](../client/src/face-paint.js) distinguish a head material from clothing with the same name. Patterns and marks follow the original mesh coordinates through morphs and skeletal motion. For a new animal, map the head, lids, tail and iris materials and inspect the markings on that animal in a close-up and during movement. Strongly different head proportions may require their own coordinate transform. Static fallback portraits do not render custom pigment.
+
+Recent mood follows up to eight training dates. The [long-term stance](../client/src/pal-story.js) starts after 12 days in one discipline. The leading all-time discipline shapes the pose. A second discipline within 10% gives a mixed stance. Rest does not subtract credit. From day 30 the new signature moves appear in Play & care, favorite moves and replay. Later practice changes the second press, knee height or reach. The [motion studio](http://127.0.0.1:5173/lab.html?view=Angles&motion=crane) can inspect these at any angle. Run `node tools/check-pal-motion.mjs --street --only=press,relay,crane` alongside the dev server to check sampled silhouettes. Also inspect the hands against the tail from multiple angles.
 
 ## Training replay
 

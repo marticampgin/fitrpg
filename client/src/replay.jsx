@@ -19,13 +19,14 @@ import { Sheet, Button, useApp } from './ui'
 import { Toy, move } from './toy-view'
 import { previewBody } from './build-history.js'
 import { story, chapter, memory } from './pal-story.js'
-import { stamp, between, aggregate, shortTime } from './analytics.js'
+import { stamp, between, aggregate, shortTime, rangeFor } from './analytics.js'
 import { reportRange, windows } from './report.js'
 import { tracks, shift } from './game.js'
 import { durations, stillTime } from './pal-motion.js'
 import { CardMaker } from './story-card'
 import './replay.css'
 
+const replayWindows = [...windows, 'Month', 'Year']
 const tones = ['#ff7398', '#66e4ee', '#c6a9ff', '#baff59', '#ffde64']
 const icons = [Dumbbell, Footprints, Flower2]
 const dateLabel = (date) => stamp(date, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -138,15 +139,21 @@ export function Replay() {
   const [period, choose] = useState(modal.period ?? -1)
   const [offset, setOffset] = useState(modal.offset || 0)
   const range = useMemo(
-    () => (period === -1 ? null : reportRange(u.today, period, offset)),
+    () =>
+      period === -1
+        ? null
+        : period > 3
+          ? rangeFor(u.today, period - 3, offset)
+          : reportRange(u.today, period, offset),
     [u.today, period, offset],
   )
   const part = useMemo(() => chapter(history, range), [history, range])
   const { start, end, steps, days, latestBest } = part
-  const [current, select] = useState(modal.at ?? null)
+  const autoplay = !!(modal.autoplay && days && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [current, select] = useState(modal.at ?? (autoplay ? start : null))
   const at = Math.min(end, Math.max(start, current ?? end))
   const day = history[at]
-  const [playing, play] = useState(false)
+  const [playing, play] = useState(autoplay)
   const [simple, strip] = useState(false)
   const [act, perform] = useState(() => (days && at > start ? move(modal.gesture || day.move) : null))
   const [card, showCard] = useState(null)
@@ -217,7 +224,7 @@ export function Replay() {
               }}
             >
               <option value="-1">All time</option>
-              {windows.map((w, i) => (
+              {replayWindows.map((w, i) => (
                 <option value={i} key={w}>
                   {w}
                 </option>
@@ -351,7 +358,7 @@ export function Replay() {
                 </div>
                 <section className="storyTotals">
                   <div className="spread">
-                    <h3>{period < 0 ? 'All time' : windows[period]}</h3>
+                    <h3>{period < 0 ? 'All time' : replayWindows[period]}</h3>
                     <b>
                       {totals.count} {totals.count === 1 ? 'session' : 'sessions'}
                       {totals.time > 0 ? ' · ' + shortTime(totals.time) : ''}
@@ -458,9 +465,14 @@ export function Replay() {
         {!card && (
           <button
             className="link"
-            onClick={() => open('report', { period: Math.max(0, period), offset })}
+            onClick={() =>
+              modal.returnJournal || period > 3
+                ? open('journal', modal.returnJournal || { period: period - 3, offset })
+                : open('report', { period: Math.max(0, period), offset })
+            }
           >
-            Training report <ChevronRight size={18} />
+            {modal.returnJournal || period > 3 ? 'Training journal' : 'Training report'}{' '}
+            <ChevronRight size={18} />
           </button>
         )}
       </div>

@@ -1,4 +1,4 @@
-import { moves, tricks, lines, gates, specialties, signatures } from './closet.js'
+import { moves, tricks, lines, gates, evolvingMoves, signatures } from './closet.js'
 import { tracks, shift } from './game.js'
 import { recordTrail } from './report.js'
 import { focusRegions } from './physique.js'
@@ -12,17 +12,41 @@ const traits = [
   ['Curious', 'Looks around for a first adventure', 'Teach me a move with our first workout!'],
 ]
 
+// The long-term stance survives rest and brief changes of routine.
+// Mixed disciplines within 10% of the leading total share the spotlight.
+export function specialization(attributes) {
+  const high = Math.max(...attributes)
+  if (high < 12) return null
+  const primary = attributes.filter((n) => n >= high * 0.9).length > 1 ? 3 : attributes.indexOf(high)
+  const [title, detail] = [
+    ['Powerhouse', 'Turned shoulders and lifted chin'],
+    ['Pacesetter', 'Forward lean and alert ears'],
+    ['Freestyler', 'Loose shoulders and a long tail sweep'],
+    ['Versatile', 'A mix of all three stances'],
+  ][primary]
+  return { primary, title, detail, amount: 0.35 + (0.65 * (high - 12)) / (high + 32) }
+}
+
 export function spiritFor(attributes, mood) {
   const [trait, stance, quote] = traits[mood.index]
   const lead = mood.index
   const confidence = mood.days ? ((mood.high + 1) / (mood.days + 1)) * (0.4 + (0.6 * mood.days) / 8) : 0
   const tempo = 1 + [0.02, 0.22, -0.17, 0.08, 0][lead] * confidence
   const practice = {}
-  for (const { track, days, key } of specialties) {
+  for (const { track, days, key } of evolvingMoves) {
     const extra = Math.max(0, attributes[track] - days)
     practice[key] = extra / (extra + 24)
   }
-  return { lead, confidence, tempo, practice, trait, stance, quote }
+  return {
+    specialization: specialization(attributes),
+    lead,
+    confidence,
+    tempo,
+    practice,
+    trait,
+    stance,
+    quote,
+  }
 }
 
 // A training day is a calendar date with at least one workout, irrespective
@@ -32,7 +56,8 @@ export const isMilestone = (n) =>
 
 export function signatureFor(track, days) {
   if (track >= 3 || !days) return 'hello'
-  if (days >= specialties[track].days) return specialties[track].key
+  const advanced = evolvingMoves.findLast((m) => m.track === track && days >= m.days)
+  if (advanced) return advanced.key
   if (days >= 3) return signatures[track].key
   return tricks[track]
 }

@@ -13,6 +13,7 @@ import {
   species,
   snacks,
 } from './client/src/closet.js'
+import { validFeatures } from './client/src/features.js'
 import { signature, scenes } from './client/src/techniques.js'
 import { trailState, crossings } from './client/src/trails.js'
 import { companion, scales, canWear } from './client/src/bond.js'
@@ -332,6 +333,8 @@ export function createStore(path) {
       ...profile(u),
       build: u.pal?.build || 'auto',
       closet: u.pal?.closet || [],
+      faces: u.pal?.faces || {},
+      keepsakes: u.keepsakes || [],
       outfits: u.pal?.outfits || [null, null, null],
       snacks: snacks(u, progress),
       dragon: companion(u, progress),
@@ -454,10 +457,22 @@ export function createStore(path) {
           gear.every((id) => owned(good(id), closet, s.progress.attributes)),
           'Train more days to use this item.',
         )
+        const faces = { ...s.faces }
+        if (b.faces !== undefined) {
+          assert(
+            b.faces && typeof b.faces === 'object' && !Array.isArray(b.faces),
+            'Check your pal’s appearance.',
+          )
+          for (const [id, choice] of Object.entries(b.faces)) {
+            assert(Object.hasOwn(species, id) && validFeatures(choice), 'Check your pal’s appearance.')
+            faces[id] = choice
+          }
+        }
         const outfits = [...s.outfits]
         if (save != null) outfits[choose(save, [0, 1, 2])] = gear
         u.pal = {
           ...u.pal,
+          faces,
           build: choose(b.build ?? 'auto', Object.keys(builds)),
           // An unavailable favorite is hidden from the profile until earned again.
           // An unrelated wardrobe edit should preserve that private preference.
@@ -533,6 +548,18 @@ export function createStore(path) {
         if (b.follow === true) delete u.gear.pet
         break
       }
+      case 'keepsake': {
+        current()
+        assert(
+          u.workouts.some((w) => w.id === b.id) && typeof b.keep === 'boolean',
+          'Choose a workout from your history.',
+        )
+        const saved = new Set(u.keepsakes || [])
+        if (b.keep) saved.add(b.id)
+        else saved.delete(b.id)
+        u.keepsakes = [...saved]
+        break
+      }
       case 'favorite':
         assert(
           b.id === null || u.workouts.some((w) => w.id === b.id),
@@ -543,6 +570,7 @@ export function createStore(path) {
       case 'delete':
         current()
         if (u.favorite === b.id) u.favorite = null
+        if (u.keepsakes) u.keepsakes = u.keepsakes.filter((id) => id !== b.id)
         u.workouts = u.workouts.filter((w) => w.id !== b.id)
         break
       case 'routine': {

@@ -15,6 +15,8 @@ import {
   performance,
   delta,
 } from './analytics'
+import { JournalLink } from './journal.jsx'
+import { MuscleAtlas } from './muscle-atlas'
 import { MuscleMap } from './muscle-map'
 import { Trend } from './trend'
 
@@ -480,6 +482,7 @@ export function TrainingView({ History }) {
             </button>
           </div>
           <Summary data={data} />
+          {!classic && <JournalLink period={period} offset={offset} />}
           <button
             className="reportLink"
             onClick={() => open('report', { offset: period === 0 ? offset : 0 })}
@@ -527,6 +530,8 @@ export function TrainingView({ History }) {
               </>
             ) : tab === 1 ? (
               <Records />
+            ) : !classic ? (
+              <MuscleAtlas key={period + from} list={data.current} range={data.range} />
             ) : (
               <Muscles data={data} />
             )}

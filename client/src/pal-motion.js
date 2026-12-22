@@ -31,6 +31,8 @@ function arc(x) {
 
 export const stillTime = (mode) => {
   if (mode === 'jump' || mode === 'spin') return durations[mode] / 2
+  if (mode === 'press') return lengths.press * 0.62
+  if (mode === 'relay') return lengths.relay * 0.67
   if (mode === 'rally') return lengths.rally * 0.63
   if (mode === 'stride') return lengths.stride * 0.568
   if (mode === 'shuffle') return lengths.shuffle * 0.451
@@ -147,7 +149,7 @@ export function sampleMotion(
 
 // Use the last eight training dates to animate a resting character. All
 // offsets yield to authored actions and follow the same chest and head bones.
-export function express(frame, { lead, confidence }, t) {
+export function express(frame, { lead, confidence, specialization }, t) {
   const rest = confidence * (1 - frame.ease) * (1 - frame.nuzzle)
   if (!rest) return frame
   const p = { ...frame }
@@ -157,6 +159,21 @@ export function express(frame, { lead, confidence }, t) {
   const power = rest * (lead === 0 ? 1 : lead === 3 ? 0.53 : 0)
   const quick = rest * (lead === 1 ? 1 : lead === 3 ? 0.53 : 0)
   const loose = rest * (lead === 2 ? 1 : lead === 3 ? 0.53 : 0)
+  if (specialization) {
+    const { primary, amount } = specialization
+    const style = rest * amount
+    const powerStyle = primary === 0 ? style : primary === 3 ? style * 0.6 : 0
+    const runStyle = primary === 1 ? style : primary === 3 ? style * 0.45 : 0
+    const flowStyle = primary === 2 ? style : primary === 3 ? style * 0.7 : 0
+    p.turnChest += 0.125 * powerStyle + 0.142 * flowStyle * sway
+    p.nod -= 0.077 * powerStyle
+    p.dip += 0.086 * runStyle - 0.052 * powerStyle
+    p.weight += 0.065 * flowStyle * sway + 0.044 * runStyle
+    p.tilt += 0.062 * flowStyle * sway
+    p.ear -= 0.145 * runStyle * (0.6 + 0.4 * listen)
+    p.tailBeat += 0.194 * flowStyle * sin(t * 1.89) + 0.089 * runStyle * sin(t * 5.25)
+    p.smile += 0.24 * powerStyle * listen
+  }
   p.dip += -(0.068 - 0.017 * breath) * power + 0.074 * quick + 0.031 * loose * sway
   p.turnChest += 0.139 * power + 0.126 * loose * sway
   p.weight += 0.063 * loose * sway + 0.038 * quick * breath

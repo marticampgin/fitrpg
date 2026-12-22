@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { instantiate } from './skins.js'
+import { furPainter } from './face-paint.js'
 import { bindContours } from './contours.js'
 import { characters, extensions } from './characters.js'
 import { selectedDesigns } from './fashion.js'
@@ -297,6 +298,7 @@ export function streetRig(pivot, look, initialBuild) {
   const [Cocoa, Espresso, Coal, Sand] = profile.fur || []
   const fur = { Cocoa, Espresso, Coal, Sand }
   const swatches = paintFor(outfit)
+  const painter = furPainter(look.kind, profile)
   const paints = new Map()
   const dyes = []
   function applyColors(palette) {
@@ -359,17 +361,20 @@ export function streetRig(pivot, look, initialBuild) {
     // A material with a baked Shade layer needs a different shader from
     // its unpainted counterpart (e.g. brass eyelets vs. glasses).
     // A hat and a sleeve can start on the same swatch and later diverge.
-    const key = [swatches[part] ? part : '', name, color, source.vertexColors].join(':')
+    const role = painter.part(o, name)
+    const key = [swatches[part] ? part : '', name, color, source.vertexColors, role].join(':')
     if (!paints.has(key)) {
       const material = source.clone()
       material.side = T.DoubleSide
       if (color) material.color.set(color)
+      painter.bind(role, material)
       paints.set(key, material)
       if (swatches[part]) dyes.push({ part, material, base: material.color.clone() })
     }
     o.material = paints.get(key)
   })
   applyColors(swatches)
+  painter.update(look.features)
   pivot.add(model)
 
   // Keep only rotation channels authored in Blender. Arm and leg targets
@@ -712,8 +717,9 @@ export function streetRig(pivot, look, initialBuild) {
     pose,
     chestRotation,
     setBuild,
-    recolor(gear) {
+    recolor(gear, features) {
       applyColors(paintFor(separateColors(gear)))
+      painter.update(features)
     },
     get endurance() {
       return has('deck') ? 0 : endurance

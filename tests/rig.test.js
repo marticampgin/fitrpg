@@ -536,7 +536,7 @@ test('Jump has a short flight with a windup, landing compression and a stable re
 test('Evolving specialties keep sleeves, hands and feet continuous at 60 Hz with and without a deck', async (t) => {
   stubShadowCanvas(t)
   const { Quaternion } = await import('three')
-  const { streetLook, specialties } = await import('../client/src/closet.js')
+  const { streetLook, evolvingMoves } = await import('../client/src/closet.js')
   const { buildFor } = await import('../client/src/physique.js')
   const asset = await sourceAsset()
   for (const [kind, gear] of [
@@ -562,7 +562,7 @@ test('Evolving specialties keep sleeves, hands and feet continuous at 60 Hz with
           legs: dates,
         }),
       )
-      for (const { key } of specialties) {
+      for (const { key } of evolvingMoves) {
         const prev = new Map()
         const planted = new Map()
         for (let i = 0; i <= Math.ceil(durations[key] * 60); i++) {
@@ -904,7 +904,21 @@ test('Changing the hat, shell and shoe colors in place preserves the pose and ot
   const start = [body, peak, sole].map((s) => s.color.getHexString())
   toy.pose(1.59, 'run', 0.75)
   const paw = node('PawR').matrixWorld.clone()
+  const iris = slot('Head', 'Iris')
+  const mask = slot('Head', 'Cocoa')
+  const original = [iris, mask].map((m) => m.color.getHexString())
+  toy.recolor(streetLook, { coat: 'frost', eyes: 'leaf', pattern: 'blaze', mark: 'scar' })
+  assert.equal(iris.color.getHexString(), '34aa87')
+  assert.equal(mask.color.getHexString(), '465470')
+  assert.deepEqual(
+    [body, peak, sole].map((s) => s.color.getHexString()),
+    start,
+  )
   toy.recolor(mix(streetLook, ['apex_alpine', 'peak_alpine', 'gum']))
+  assert.deepEqual(
+    [iris, mask].map((m) => m.color.getHexString()),
+    original,
+  )
   assert.notEqual(body.color.getHexString(), start[0])
   assert.notEqual(peak.color.getHexString(), start[1])
   assert.notEqual(sole.color.getHexString(), start[2])

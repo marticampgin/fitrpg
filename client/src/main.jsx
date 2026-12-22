@@ -265,7 +265,9 @@ function App() {
     }[modal?.type] || Profile
   if (
     !classic &&
-    ['intro', 'profile', 'reward', 'studio', 'goal', 'growth', 'care', 'replay'].includes(modal?.type)
+    ['intro', 'profile', 'reward', 'studio', 'goal', 'growth', 'care', 'replay', 'journal'].includes(
+      modal?.type,
+    )
   )
     Panel = PepPanel
   return (

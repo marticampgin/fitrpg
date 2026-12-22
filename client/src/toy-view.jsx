@@ -198,9 +198,9 @@ export function Toy({
   }, [look.body, growth, key, pending, portrait])
   useLayoutEffect(() => {
     if (!model.current?.recolor) return
-    model.current.recolor(look.gear)
+    model.current.recolor(look.gear, look.features)
     ref.current.dispatchEvent(new Event('redraw'))
-  }, [outfit])
+  }, [outfit, look.features])
   useLayoutEffect(() => {
     queued.current = null
     if (action?.view === 'reset') {
@@ -420,6 +420,10 @@ export function Toy({
     <div
       className="petModel"
       data-kind={look.kind}
+      data-coat={look.features?.coat}
+      data-pattern={look.features?.pattern}
+      data-mark={look.features?.mark}
+      data-eyes={look.features?.eyes}
       data-rig={pending ? 'loading' : portrait ? 'portrait' : street && asset ? 'street' : 'classic'}
       data-build={look.body?.form}
       data-growth={

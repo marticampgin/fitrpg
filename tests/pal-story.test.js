@@ -100,7 +100,11 @@ test('Even long highlight reels include the first training day, stay bounded and
   }
   assert.equal(history[365].milestone, true)
   assert.equal(history[700].milestone, true)
-  assert.equal(chapter(history).unlocked.length, 15)
+  assert.equal(chapter(history).unlocked.length, 18)
+  assert.deepEqual(
+    history[30].earned.filter((m) => m.days === 30).map((m) => m.key),
+    ['press', 'relay', 'crane'],
+  )
 })
 
 test('Each specialty tracks further practice in the corresponding discipline, including the reduced motion pose', () => {

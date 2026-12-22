@@ -16,7 +16,13 @@ test('bond memories, tricks, custom scales and private reflections persist', asy
   await p.locator('.memoryPicker button').first().click()
   const name = await p.locator('.pinned strong').innerText()
   await p.locator('.pinned').click()
-  await click(sheet, 'Effort 6 of 10')
+  // Clicking the current score clears it. Exercise an actual edit even on a rated demo log.
+  const effort =
+    (await sheet.getByRole('button', { name: 'Effort 6 of 10' }).getAttribute('aria-pressed')) ===
+    'true'
+      ? 7
+      : 6
+  await click(sheet, 'Effort ' + effort + ' of 10')
   await p.getByLabel('Private note').fill('Blue sky above the hills')
   await click(sheet, 'Save changes')
   await expect(sheet.locator('.history').first()).toBeVisible()
@@ -28,7 +34,7 @@ test('bond memories, tricks, custom scales and private reflections persist', asy
   await click(sheet, 'Memories')
   await expect(p.locator('.pinned')).toContainText('Blue sky above the hills')
   await p.locator('.pinned').click()
-  await expect(sheet.getByRole('button', { name: 'Effort 6 of 10' })).toHaveAttribute(
+  await expect(sheet.getByRole('button', { name: 'Effort ' + effort + ' of 10' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )

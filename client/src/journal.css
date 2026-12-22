@@ -1,0 +1,489 @@
+.pep .logbook:has(.atlas) {
+  max-height: none;
+  overflow: visible;
+  padding-block: 12px;
+}
+.pep .storyLink.journalLink {
+  background: linear-gradient(112deg, #493161, #35203f);
+}
+.journalLink i {
+  background: #ccacff;
+}
+.pep :is(.journal, .atlas, .jMemories, .attempts, .jPanel) {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.pep :is(.journal, .atlas) :is(small, p) {
+  font: 730 0.855rem/1.35 var(--sans);
+  color: var(--muted);
+  margin: 0;
+}
+.pep :is(.journal, .atlas) :is(h3, strong) {
+  margin: 0;
+  font: italic 800 1.35rem/1.13 var(--serif);
+}
+.pep .journalDates {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.pep .journalDates label {
+  position: relative;
+}
+.pep .journalDates label svg {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--mint);
+}
+.pep :is(.journalDates, .trendPanel) select {
+  color: var(--ink);
+  font: italic 800 1.04rem var(--serif);
+  background: var(--surface);
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 5px 8px;
+  box-shadow: none;
+  width: auto;
+  max-width: 68%;
+}
+.pep .journalDates select {
+  padding-left: 29px;
+  max-width: 100%;
+  width: 110px;
+  padding-right: 2px;
+}
+.pep .journalDates button {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  width: 36px;
+  color: var(--mint);
+  flex: none;
+}
+.pep .journalDates button:nth-child(3) {
+  flex: 1;
+  font: 850 0.89rem/1.12 var(--sans);
+  color: var(--ink);
+  opacity: 1;
+}
+.pep .jCover,
+.pep .jPanel,
+.pep .atlasDetail {
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: 16px;
+}
+.pep .jSpot {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  min-height: 218px;
+  background: radial-gradient(
+    ellipse at 86% 74%,
+    #fbae59,
+    #de546b 34%,
+    #9d2656 54%,
+    #501b48 78%,
+    #371b40
+  );
+}
+.jLanes {
+  position: absolute;
+  inset: auto -27% -57% 13%;
+  height: 100%;
+  border: 2px solid #ffcdb783;
+  border-radius: 50%;
+  transform: rotate(-20deg);
+  box-shadow:
+    0 0 0 14px #eb596821,
+    0 0 0 16px #ffcdb777,
+    0 0 0 30px #eb596821,
+    0 0 0 32px #ffcdb76b,
+    0 0 0 46px #eb596821,
+    0 0 0 48px #ffcdb760;
+  z-index: -1;
+}
+.jSpot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(110deg, #3d183c 2%, transparent 55%),
+    repeating-linear-gradient(115deg, transparent 0 24px, #ffe97915 24px 36px);
+  z-index: -1;
+}
+.pep .jSpot .petModel {
+  position: absolute;
+  left: 71%;
+  height: min(68cqw, 100%);
+  bottom: 2%;
+  transform: translateX(-50%);
+}
+.jHeadline {
+  padding: 18px 0 18px 15px;
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  pointer-events: none;
+  max-width: 50%;
+}
+.pep .jHeadline small {
+  font: 900 0.75rem var(--sans);
+  letter-spacing: 0.07em;
+  color: #ffde9e;
+  text-transform: uppercase;
+}
+.pep .jHeadline strong {
+  font: italic 900 clamp(3.2rem, 18cqw, 4.2rem)/1 var(--big);
+  letter-spacing: -0.06em;
+}
+.pep .jHeadline h3 {
+  font-size: clamp(1.2rem, 6.8cqw, 1.58rem);
+  text-transform: uppercase;
+}
+.pep .jHeadline span {
+  font: 850 0.89rem var(--sans);
+}
+.pep .jHeadline button,
+.pep .jShirt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  color: var(--deep);
+  min-height: 40px;
+  padding: 6px 12px;
+  font: italic 800 1.09rem var(--serif);
+  background: var(--mint);
+  box-shadow: 0 3px #24152d;
+  pointer-events: auto;
+  margin: 9px 0 0;
+}
+.pep .jShirt {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  background: var(--deep);
+  color: var(--ink);
+  margin: 0;
+  min-height: 36px;
+  padding: 7px 9px;
+  box-shadow: none;
+}
+.pep .jShirt[aria-pressed='true'] {
+  color: var(--mint);
+}
+.jCompare,
+.jStats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 13px 15px;
+  gap: 10px;
+}
+.pep .jCompare .tabs {
+  width: 44%;
+  min-width: 115px;
+  flex: none;
+  background: var(--deep);
+}
+.pep .jCompare small {
+  overflow-wrap: anywhere;
+}
+.pep .jStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.pep .jStats span {
+  display: grid;
+  gap: 2px;
+  color: #ff87a2;
+  font-size: 0.86rem;
+}
+.pep .jStats span:nth-child(2) {
+  color: #65dfed;
+}
+.pep .jStats span:nth-child(3) {
+  color: #c6a9ff;
+}
+.jStats b {
+  font: italic 800 1.52rem var(--serif);
+  color: var(--ink);
+}
+.jStats em {
+  font-size: 1.04rem;
+  margin-left: 6px;
+  color: var(--mint);
+}
+.pep .jPath summary {
+  padding: 9px 15px 11px;
+  color: var(--mint);
+  font: italic 800 1.05rem var(--serif);
+  cursor: pointer;
+}
+.pep .jPath {
+  border-top: 1px solid var(--line);
+}
+.pep .jCover p {
+  margin: 0 15px 14px;
+}
+.pep .jPanel,
+.pep .atlasDetail {
+  padding: 13px 15px;
+}
+.pep .trendPanel select {
+  background: #24132c;
+}
+.jReading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+.pep .jReading strong {
+  font-size: 1.84rem;
+  color: var(--mint);
+}
+.jReading span {
+  display: grid;
+  text-align: left;
+  font-size: 0.9rem;
+}
+.jPlot {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  background: repeating-linear-gradient(0deg, #ffdab318 0 1px, transparent 1px 25%) 0 0/100% 88px
+    no-repeat;
+}
+.pep .jPlot button {
+  display: grid;
+  color: #a988d7;
+  gap: 4px;
+  padding: 0 2px;
+  font: 800 clamp(0.66rem, 2.95vw, 0.8rem) var(--sans);
+}
+.pep .jPlot button span {
+  color: var(--muted);
+  white-space: nowrap;
+  letter-spacing: -0.04em;
+}
+.jPlot svg {
+  width: 100%;
+  height: 88px;
+}
+.pep .jPlot button[aria-pressed='true'],
+.pep .jPlot button[aria-pressed='true'] span {
+  color: var(--mint);
+}
+.pep .jPlot button[aria-pressed='true'] {
+  background: #15091d77;
+  border-radius: 7px;
+}
+.pep .jHighlights button,
+.pep .jWatch,
+.pep .jPin button,
+.pep .atlasLog {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  color: var(--ink);
+  min-height: 42px;
+  overflow-wrap: anywhere;
+}
+.pep :is(.jHighlights, .jWatch, .jPin, .atlasLog) svg {
+  flex: none;
+  color: var(--mint);
+}
+.pep :is(.jHighlights button, .jWatch) span {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  font: italic 800 1.18rem var(--serif);
+}
+.pep .jDay {
+  gap: 7px;
+  padding-bottom: 7px;
+}
+.pep .jPin {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+.pep .jPin button:first-child {
+  min-width: 0;
+  justify-content: space-between;
+}
+.pep .jPin button:last-child {
+  width: 44px;
+  flex: none;
+  justify-content: flex-end;
+}
+.pep .jPin button[aria-pressed='true'] svg {
+  color: var(--gold);
+}
+.pep .atlasField {
+  background: radial-gradient(ellipse at center, #3a2043, #1b0e23 85%);
+  border-radius: 14px;
+  padding: 12px 0;
+  display: grid;
+  gap: 9px;
+}
+.figures {
+  display: flex;
+  justify-content: center;
+  gap: 7%;
+}
+.figures figure {
+  margin: 0;
+  text-align: center;
+  width: 42%;
+  max-width: 130px;
+}
+.figures svg {
+  display: block;
+  width: 100%;
+  margin-bottom: 5px;
+}
+.figures figcaption {
+  font: italic 800 1.04rem var(--serif);
+}
+.figures path[role='button'] {
+  cursor: pointer;
+}
+.figures path[role='button']:focus-visible {
+  outline: none;
+  stroke: #fff;
+  stroke-width: 3;
+}
+.scaleKey {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font: 850 0.85rem var(--sans);
+}
+.scaleKey i {
+  width: 23px;
+  height: 7px;
+  border-radius: 3px;
+}
+.atlasList {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.pep .atlasList button {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 40px;
+  line-height: 1;
+  font-size: 0.87rem;
+  background: #140b1e99;
+  border-radius: 9px;
+  padding: 7px 10px;
+  color: var(--ink);
+}
+.atlasList i {
+  height: 11px;
+  width: 11px;
+  border-radius: 3px;
+  flex: none;
+}
+.atlasList b,
+.atlasDetail h3 span,
+.pep .atlasLog :is(small, strong) {
+  margin-left: auto;
+}
+.pep .atlasList button[aria-pressed='true'] {
+  color: var(--gold);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.pep .atlasDetail {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: minmax(0, 1fr);
+  background: #35203e;
+}
+.pep .atlasDetail h3 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--gold);
+}
+.atlasDetail h3 span {
+  color: var(--ink);
+  font: 800 0.83rem var(--sans);
+  text-align: right;
+}
+.pep .atlasLog {
+  border-top: 1px solid var(--line);
+}
+.pep .atlasLog small {
+  text-align: right;
+}
+.pep .atlasLog strong {
+  color: var(--mint);
+  font-size: 1.12rem;
+}
+.attemptBests {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+.attemptBests span {
+  display: grid;
+  gap: 3px;
+}
+.attemptBests b {
+  font: italic 800 1.25rem var(--serif);
+  color: var(--mint);
+}
+@media (max-width: 365px) {
+  .pep .journalDates select {
+    width: 98px;
+    padding-left: 24px;
+  }
+  .pep .journalDates label svg {
+    left: 4px;
+  }
+  .pep .journalDates button {
+    width: 32px;
+  }
+  .pep .atlasList button {
+    padding: 5px 7px;
+    gap: 5px;
+    font-size: 0.81rem;
+  }
+  .pep .jHeadline {
+    padding-left: 10px;
+  }
+  .pep .jHeadline button {
+    padding: 6px 9px;
+  }
+  .pep .jPanel,
+  .pep .atlasDetail {
+    padding: 12px 10px;
+  }
+  .pep .jSpot {
+    min-height: 190px;
+  }
+  .pep .jPlot button {
+    padding: 0;
+  }
+}

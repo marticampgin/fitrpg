@@ -39,10 +39,37 @@ export const specialties = [
     detail: 'A bigger arm swing on the beat',
   },
 ].map((s, track) => ({ ...s, track, days: 12 }))
+export const masterMoves = [
+  {
+    key: 'press',
+    label: 'Sky press',
+    reaction: 'Straight up to the clouds.',
+    detail: 'A stronger second press',
+  },
+  {
+    key: 'relay',
+    label: 'Relay drive',
+    reaction: 'Your turn to take the lead!',
+    detail: 'A higher final knee drive',
+  },
+  {
+    key: 'crane',
+    label: 'Crane balance',
+    reaction: 'The trick is in the tail.',
+    detail: 'A wider sweep on one leg',
+  },
+].map((s, track) => ({ ...s, track, days: 30 }))
+export const evolvingMoves = [...specialties, ...masterMoves]
+export function nextReward(track, days) {
+  const gate = gates.findIndex((n) => n > days)
+  const extra = evolvingMoves.find((m) => m.track === track && m.days > days)
+  if (extra && (gate < 0 || extra.days < gates[gate])) return extra
+  return gate < 0 ? null : { days: gates[gate], label: lines[track][gate] }
+}
 export const moves = [
   ...signatures.map((s, track) => ({ ...s, track, days: 3 })),
   ...flourishes.map((s, track) => ({ ...s, track, days: 7 })),
-  ...specialties,
+  ...evolvingMoves,
 ]
 export function learned(attrs, workouts) {
   return moves
@@ -251,6 +278,7 @@ export function palProfile(u, p) {
     finish: pal.finish || (pal.gear ? 'pixel' : 'lowpoly'),
     ...(learned(p.attributes, u.workouts).includes(pal.idle) ? { idle: pal.idle } : {}),
     name: pal.name || 'Riff',
+    ...(pal.faces?.[pal.kind] ? { features: pal.faces[pal.kind] } : {}),
     // Retired species keep their name, purchases and outfit in an editable street rig.
     kind: hasStreetRig(pal.kind) ? pal.kind : 'raccoon',
     gear: (pal.gear || streetLook).filter((id) => owned(good(id), pal.closet || [], p.attributes)),
