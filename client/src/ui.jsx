@@ -139,6 +139,39 @@ export function Field({ label, value, set, ...props }) {
   )
 }
 const sheetControls = 'button,input,textarea,select,a,[tabindex="0"]'
+// A software keyboard can shrink the visible viewport without resizing the
+// layout viewport. Keep the active workout field clear of both sticky bars.
+function fitWorkoutSheet(el) {
+  const view = window.visualViewport
+  if (!view) return
+  let frame
+  function resize() {
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(() => {
+      const open = view.scale === 1 && innerHeight - view.height > 100
+      el.classList.toggle('keyboardOpen', open)
+      if (!open) return
+      el.style.setProperty('--keyboard-top', view.offsetTop + 6 + 'px')
+      el.style.setProperty('--keyboard-space', Math.max(100, view.height - 12) + 'px')
+      const field = document.activeElement
+      if (!el.contains(field) || !field.matches('input,textarea')) return
+      const box = field.getBoundingClientRect()
+      const top = el.querySelector('.sheetHead').getBoundingClientRect().bottom + 8
+      const bottom = el.getBoundingClientRect().bottom - 10
+      if (box.top < top) el.scrollTop += box.top - top
+      else if (box.bottom > bottom) el.scrollTop += Math.min(box.top - top, box.bottom - bottom)
+    })
+  }
+  view.addEventListener('resize', resize)
+  view.addEventListener('scroll', resize)
+  el.addEventListener('focusin', resize)
+  return () => {
+    cancelAnimationFrame(frame)
+    view.removeEventListener('resize', resize)
+    view.removeEventListener('scroll', resize)
+    el.removeEventListener('focusin', resize)
+  }
+}
 export function Sheet({ title, children, action, onBack }) {
   const { close, back, step, canBack, error, busy } = useApp()
   const ref = useRef(null)
@@ -151,6 +184,8 @@ export function Sheet({ title, children, action, onBack }) {
   }, [onBack, step])
   useLayoutEffect(() => {
     const el = ref.current
+    const release =
+      el.querySelector('.exercisePicker, .dictate, .reflection, .live') && fitWorkoutSheet(el)
     const saved = memory.get('sheet')
     const original = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -172,6 +207,7 @@ export function Sheet({ title, children, action, onBack }) {
     const frame = saved && requestAnimationFrame(restore)
     return () => {
       if (frame) cancelAnimationFrame(frame)
+      release?.()
       el.close()
       document.body.style.overflow = original
     }

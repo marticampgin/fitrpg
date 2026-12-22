@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import sharp from 'sharp'
 
 const button = (root, name) => root.getByRole('button', { name, exact: true }).first()
 const click = (root, name) => button(root, name).click()
@@ -206,9 +207,19 @@ test('A slow costume holds the dressed pal and gates checkout until the right pr
   await expect(model).toHaveAttribute('data-rig', 'street')
   await expect(canvas).toHaveAttribute('data-pose', 'oath')
   await expect(p.locator('.checkout .btn')).toBeEnabled()
-  // Reduced motion holds exactly the same bow when the costume is cached.
-  const first = await canvas.screenshot()
+  // The held pose should match pixel for pixel. Compositing the transparent
+  // canvas over the gradient can round an 8-bit channel up or down by one.
+  const frame = async () =>
+    sharp(await canvas.screenshot())
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+  const first = await frame()
   await armor.click()
-  const second = await canvas.screenshot()
-  expect(first.equals(second), 'The cold preview should also face forward').toBe(true)
+  const second = await frame()
+  expect(second.info).toEqual(first.info)
+  expect(
+    first.data.every((v, i) => Math.abs(v - second.data[i]) <= 1),
+    'The cold preview should also face forward',
+  ).toBe(true)
 })

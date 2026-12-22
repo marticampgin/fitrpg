@@ -25,6 +25,7 @@ import './report.css'
 import './evolution.css'
 import './adventure.css'
 import './pep.css'
+import './exercise.css'
 
 const requested = new URLSearchParams(location.search).get('theme')
 let savedTheme

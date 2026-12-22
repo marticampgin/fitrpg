@@ -234,6 +234,11 @@ dialog:has(.live) .sheetHead {
   font: 1.16em var(--serif);
   text-align: center;
 }
+.exerciseSwitch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .moves {
   display: flex;
   position: relative;
@@ -259,8 +264,12 @@ dialog:has(.live) .sheetHead {
   border-color: #e6b964;
   background: #312437;
 }
-.moves button:last-child {
+.appendExercise {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 8px;
   color: var(--mint);
+  font: 1.05rem var(--serif);
 }
 .live h3 {
   overflow-wrap: anywhere;

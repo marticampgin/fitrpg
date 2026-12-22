@@ -79,6 +79,7 @@ export function Toy({
   const ref = useRef(),
     model = useRef(),
     renderer = useRef(),
+    renderSize = useRef(0),
     angle = useRef({ value: facing, target: facing }),
     pan = useRef(null)
   const anim = useRef(null),
@@ -189,10 +190,8 @@ export function Toy({
         look.finish === 'pixel'
           ? pixelGrid(isSkater(look.kind))
           : Math.min(1152, Math.max(384, Math.round(c.clientWidth * Math.max(2, devicePixelRatio))))
-      if (c.width !== size || c.height !== size) {
-        r.setSize(size, size, false)
-        c.dispatchEvent(new Event('redraw'))
-      }
+      renderSize.current = size
+      if (c.width !== size || c.height !== size) c.dispatchEvent(new Event('redraw'))
     }
     const ro = new ResizeObserver(resize)
     ro.observe(c)
@@ -253,7 +252,7 @@ export function Toy({
     if (retained || !model.current) queued.current = action
     else anim.current = action
   }, [action])
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!model.current) return
     const reduce = matchMedia('(prefers-reduced-motion: reduce)')
     const signature = personality(look.kind)
@@ -299,6 +298,13 @@ export function Toy({
     function tick(now) {
       id = null
       if (document.hidden || hidden || exporting || !model.current) return
+      // Resizing clears WebGL. Resize and draw in the same frame so rotation
+      // or a changing Safari toolbar never presents an empty canvas.
+      const size = renderSize.current
+      if (size && (canvas.width !== size || canvas.height !== size)) {
+        renderer.current.setSize(size, size, false)
+        dirty = true
+      }
       if (stillFrame.current) {
         ref.current.dataset.pose = stillFrame.current.kind
         drawFrame(stillFrame.current)
@@ -398,7 +404,9 @@ export function Toy({
     canvas.addEventListener('redraw', wake)
     document.addEventListener('visibilitychange', wake)
     reduce.addEventListener('change', wake)
-    wake()
+    // Paint the first pose before the loading portrait leaves the screen.
+    if (!canvas.dataset.pose) tick(performance.now())
+    else wake()
     return () => {
       cancelAnimationFrame(id)
       view.disconnect()
@@ -408,7 +416,19 @@ export function Toy({
       document.removeEventListener('visibilitychange', wake)
       reduce.removeEventListener('change', wake)
     }
-  }, [key, pending, paused, passive, habit, action, sample, environment, spirit?.tempo, ambientOffset])
+  }, [
+    key,
+    pending,
+    portrait,
+    paused,
+    passive,
+    habit,
+    action,
+    sample,
+    environment,
+    spirit?.tempo,
+    ambientOffset,
+  ])
   const redraw = () => ref.current.dispatchEvent(new Event('redraw'))
   function greet(zone) {
     const cycle = ['hello', personality(look.kind).key, habit, 'jump', 'rest']

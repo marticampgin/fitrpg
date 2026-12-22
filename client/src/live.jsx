@@ -330,20 +330,27 @@ function Running({ pick }) {
           Rest complete
         </div>
       )}
-      <div className="moves" aria-label="Exercises">
-        {s.moves.map((b, i) => (
-          <button
-            key={i}
-            ref={i === s.selected ? selected : null}
-            aria-pressed={i === s.selected}
-            disabled={!!activeLap}
-            onClick={() => update({ selected: i })}
-          >
-            {b.sets.every((r) => r.done) ? '✓ ' : ''}
-            {b.item.name}
-          </button>
-        ))}
-        <button disabled={!!activeLap || total >= 60} onClick={() => pick('add')}>
+      <div className="exerciseSwitch">
+        <div className="moves" aria-label="Exercises">
+          {s.moves.map((b, i) => (
+            <button
+              key={i}
+              ref={i === s.selected ? selected : null}
+              aria-pressed={i === s.selected}
+              disabled={!!activeLap}
+              onClick={() => update({ selected: i })}
+            >
+              {b.sets.every((r) => r.done) ? '✓ ' : ''}
+              {b.item.name}
+            </button>
+          ))}
+        </div>
+        <button
+          className="appendExercise"
+          aria-label="+ Add exercise"
+          disabled={!!activeLap || total >= 60}
+          onClick={() => pick('add')}
+        >
           + Add exercise
         </button>
       </div>
@@ -478,6 +485,7 @@ function Running({ pick }) {
 export function Live({ Picker }) {
   const { session: s, updateSession, u } = useApp()
   const [mode, pick] = useState(null)
+  const [custom, setCustom] = useState(false)
   function scroll() {
     document.querySelector('dialog')?.scrollTo(0, 0)
   }
@@ -492,6 +500,7 @@ export function Live({ Picker }) {
   }
   function add(item) {
     if (!s) {
+      setCustom(false)
       start({ name: '', items: [item] })
       return
     }
@@ -504,6 +513,7 @@ export function Live({ Picker }) {
         return
       updateSession({ ...s, moves: s.moves.map((a, i) => (i === s.selected ? b : a)) })
     } else updateSession({ ...s, moves: [...s.moves, b], selected: s.moves.length })
+    setCustom(false)
     pick(null)
     scroll()
   }
@@ -512,6 +522,7 @@ export function Live({ Picker }) {
       onBack={
         mode
           ? () => {
+              if (custom) return setCustom(false)
               pick(null)
               scroll()
             }
@@ -530,7 +541,7 @@ export function Live({ Picker }) {
       <div className="live stack">
         {mode ? (
           <>
-            <Picker add={add} />
+            <Picker add={add} custom={custom} setCustom={setCustom} />
           </>
         ) : s ? (
           <Running

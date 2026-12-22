@@ -5,12 +5,19 @@ import { collect } from './session'
 import { Live } from './live'
 import { newRecords } from './analytics'
 import { TrainingView } from './digest'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Dices as DiceIcon,
   Mic as MicIcon,
   ChevronRight,
   Trash2,
+  Activity,
+  Dumbbell,
+  Footprints,
+  Flower2,
+  Minus,
+  Search,
+  X,
   Plus,
   Check,
   Save,
@@ -101,7 +108,8 @@ function NumberField({ label, value, set, step = 'any' }) {
       label={label}
       type="number"
       step={step}
-      inputMode="decimal"
+      inputMode={step === '1' ? 'numeric' : 'decimal'}
+      onFocus={(event) => event.target.select()}
       min="0"
       placeholder="0"
       value={value || ''}
@@ -112,10 +120,10 @@ function NumberField({ label, value, set, step = 'any' }) {
 function ExerciseEditor({ a, change, remove }) {
   const put = (key, v) => change({ ...a, [key]: v })
   return (
-    <div className="editor stack">
+    <div className="editor stack" role="group" aria-label={a.name}>
       <div className="spread">
         <h3>{a.name}</h3>
-        <button aria-label={'Remove ' + a.name} onClick={remove}>
+        <button className="removeExercise" aria-label={'Remove ' + a.name} onClick={remove}>
           <Trash2 size={18} />
         </button>
       </div>
@@ -137,13 +145,20 @@ function ExerciseEditor({ a, change, remove }) {
               />
             ))}
           </div>
-          <div className="line">
-            <button className="link" onClick={() => put('reps', [...a.reps, a.reps.at(-1)])}>
+          <div className="line setActions">
+            <button
+              className="link"
+              disabled={a.reps.length >= 60}
+              onClick={() => put('reps', [...a.reps, a.reps.at(-1)])}
+            >
               <Plus size={16} />
               Add set
             </button>
             {a.reps.length > 1 && (
-              <button onClick={() => put('reps', a.reps.slice(0, -1))}>Remove last</button>
+              <button onClick={() => put('reps', a.reps.slice(0, -1))}>
+                <Minus size={16} />
+                Remove last
+              </button>
             )}
           </div>
         </>
@@ -163,29 +178,38 @@ function ExerciseEditor({ a, change, remove }) {
 export function LiveWorkout() {
   return <Live Picker={Picker} />
 }
-function Picker({ add }) {
+const disciplineIcons = {
+  Calisthenics: Activity,
+  Strength: Dumbbell,
+  Cardio: Footprints,
+  Mobility: Flower2,
+}
+const searchKey = (text) => text.toLowerCase().replace(/[-\s]+/g, '')
+
+function Picker({ add, custom, setCustom }) {
   const [query, search] = useState(''),
     [cat, setCat] = useState('All'),
-    [custom, setCustom] = useState(false),
+    [discipline, setDiscipline] = useState('Other'),
     [primary, setP] = useState('Legs'),
     [secondary, setS] = useState('None'),
     [type, setT] = useState('reps')
+  const term = searchKey(query)
+  const results = catalog.filter(
+    (x) => (cat === 'All' || x.category === cat) && searchKey(x.name).includes(term),
+  )
+  const input = useRef(null)
   return (
-    <div className="stack">
-      <Field
-        label={custom ? 'Exercise name' : 'Find exercise'}
-        value={query}
-        set={search}
-        placeholder="Push-ups"
-      />
-      <Select
-        label="Discipline"
-        value={cat}
-        set={setCat}
-        options={custom ? categories : ['All', ...categories]}
-      />
+    <div className="stack exercisePicker">
       {custom ? (
         <>
+          <Field
+            label="Exercise name"
+            value={query}
+            set={search}
+            maxLength={60}
+            placeholder="Exercise name"
+          />
+          <Select label="Discipline" value={discipline} set={setDiscipline} options={categories} />
           <Select
             label="Measurement"
             value={type}
@@ -201,7 +225,7 @@ function Picker({ add }) {
             onClick={() =>
               add({
                 name: query.trim(),
-                category: cat,
+                category: discipline,
                 primary,
                 secondary: secondary === 'None' ? '' : secondary,
                 type,
@@ -217,39 +241,76 @@ function Picker({ add }) {
         </>
       ) : (
         <>
-          <button
-            className="link"
-            onClick={() => {
-              setCustom(true)
-              if (cat === 'All') setCat('Other')
-            }}
-          >
-            <Plus size={16} />
-            Custom exercise
-          </button>
-          <div>
-            {catalog
-              .filter(
-                (x) =>
-                  (cat === 'All' || x.category === cat) &&
-                  x.name
-                    .toLowerCase()
-                    .replace('-', ' ')
-                    .includes(query.toLowerCase().replace('-', ' ')),
-              )
-              .map((x) => (
+          <div className="exerciseSearch">
+            <Search size={20} aria-hidden />
+            <input
+              ref={input}
+              aria-label="Find exercise"
+              placeholder="Find exercise"
+              autoComplete="off"
+              value={query}
+              onChange={(event) => search(event.target.value)}
+            />
+            {query && (
+              <button
+                aria-label="Clear search"
+                onClick={() => {
+                  search('')
+                  input.current.focus()
+                }}
+              >
+                <X size={18} />
+              </button>
+            )}
+          </div>
+          <div className="exerciseFilters">
+            <select aria-label="Discipline" value={cat} onChange={(e) => setCat(e.target.value)}>
+              <option value="All">All disciplines</option>
+              {categories.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+            <button
+              className="link"
+              onClick={() => {
+                setCustom(true)
+                setDiscipline(cat === 'All' ? 'Other' : cat)
+              }}
+            >
+              <Plus size={16} />
+              Custom exercise
+            </button>
+          </div>
+          <div className="exerciseList">
+            {!results.length && (
+              <p role="status">
+                No matching exercises. Try a different search or add a custom exercise.
+              </p>
+            )}
+            {results.map((x) => {
+              const Mark = disciplineIcons[x.category] || Activity
+              return (
                 <button
                   className="pick"
                   key={x.name}
                   onClick={() => {
-                    let a = entry(x.name)
+                    const a = entry(x.name)
                     add({ ...a, reps: a.reps.length ? [0] : [], minutes: 0 })
                   }}
                 >
-                  {x.name}
-                  <small>{x.category}</small>
+                  <span className={'disciplineMark ' + x.category} aria-hidden>
+                    <Mark size={20} />
+                  </span>
+                  <span>
+                    {x.name}
+                    <small>
+                      {x.category} · {x.primary}
+                    </small>
+                  </span>
+                  <Plus size={19} aria-hidden />
                 </button>
-              ))}
+              )
+            })}
           </div>
         </>
       )}
@@ -353,6 +414,20 @@ export function Log() {
     [saved, setSaved] = useState(false),
     [repeat, setRepeat] = useState(false)
   const mic = useRef(null)
+  const [custom, setCustom] = useState(false)
+  const pickerOrigin = useRef(null)
+  const added = useRef(false)
+  useLayoutEffect(() => {
+    if (stage !== 'review') return
+    const sheet = document.querySelector('dialog')
+    if (added.current) {
+      sheet?.querySelectorAll('.editor')[items.length - 1]?.scrollIntoView({ block: 'nearest' })
+      added.current = false
+    } else if (pickerOrigin.current?.stage === 'review' && sheet) {
+      sheet.scrollTop = pickerOrigin.current.scroll
+    }
+    pickerOrigin.current = null
+  }, [stage])
   const key = 'draft-' + u.id
   const [draft, setDraft] = useState(() => {
     try {
@@ -401,6 +476,9 @@ export function Log() {
     open('live', { resume: true })
   }
   function move(s) {
+    if (s === 'pick')
+      pickerOrigin.current = { stage, scroll: document.querySelector('dialog')?.scrollTop || 0 }
+    setCustom(false)
     if (s === 'describe' && items.length) setDraft({ id, items, name, date, mins, text, effort, note })
     setStage(s)
     setError('')
@@ -504,7 +582,7 @@ export function Log() {
     <Sheet
       onBack={
         stage === 'pick'
-          ? () => move(items.length || edit ? 'review' : 'describe')
+          ? () => (custom ? setCustom(false) : move(pickerOrigin.current?.stage || 'describe'))
           : stage === 'roll' || (stage === 'review' && !edit && !modal.items && !modal.live)
             ? () => move('describe')
             : null
@@ -592,7 +670,7 @@ export function Log() {
           <hr />
           <h3>Routines</h3>
           {u.routines.map((r) => (
-            <div className="line" key={r.name}>
+            <div className="line routineLine" key={r.name}>
               <Row
                 onClick={() => {
                   setName(r.name)
@@ -620,7 +698,14 @@ export function Log() {
       )}
       {stage === 'pick' && (
         <>
-          <Picker add={(a) => start([...items, a])} />
+          <Picker
+            custom={custom}
+            setCustom={setCustom}
+            add={(a) => {
+              added.current = items.length > 0
+              start([...items, a])
+            }}
+          />
         </>
       )}
       {stage === 'roll' && <Roulette start={start} />}
@@ -672,6 +757,7 @@ export function Log() {
             <Field type="date" label="Date" max={u.today} value={date} set={setDate} />
             <Field
               type="number"
+              inputMode="numeric"
               min={0}
               label="Total minutes"
               placeholder={String(duration(items))}
@@ -711,10 +797,10 @@ export function Log() {
                 </button>
               ))}
             </div>
-            <div className="spread">
-              <small>Easy</small>
-              <small>Moderate</small>
-              <small>Maximal</small>
+            <div className="spread effortKey">
+              <small>1 Easy</small>
+              <small>5 Moderate</small>
+              <small>10 Maximal</small>
             </div>
             <label>
               Private note
