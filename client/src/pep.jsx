@@ -1615,7 +1615,7 @@ function Care() {
   )
 }
 function Reward() {
-  const { u, modal: m, open, close } = useApp()
+  const { u, modal: m, open, close, go } = useApp()
   const w = u.workouts.find((w) => w.id === m.workoutId)
   const idx = m.gains.findIndex(Boolean)
   const newMoves = hasStreetRig(u.pal.kind)
@@ -1701,6 +1701,17 @@ function Reward() {
           </b>
         )}
       </div>
+      {m.relay && (
+        <button className="actBar relayEarned" onClick={() => go('Clan')}>
+          <Flag size={19} /> +1 relay day{' '}
+          <small>
+            {m.relay.count === m.relay.current.days
+              ? m.relay.current.title + ' unlocked'
+              : m.relay.count + ' / 10 this week'}{' '}
+            <ChevronRight size={16} />
+          </small>
+        </button>
+      )}
       {reveal && (
         <button className="storyLink" onClick={() => open('replay')}>
           <i>

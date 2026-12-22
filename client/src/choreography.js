@@ -24,6 +24,8 @@ export const lengths = {
   invert: 4.45,
   box: 3.56,
   record: 2.9,
+  crowdwave: 3.26,
+  stepout: 4.08,
   press: 4.22,
   relay: 3.85,
   crane: 4.93,
@@ -95,6 +97,73 @@ export function accent(mode, t, ease, u, practice = 0) {
   const hip = [-0.07, -0.62, 0.45, -0.54]
   const lift = hold(u, 0.18, 0.36, 0.63, 0.84)
   switch (mode) {
+    case 'crowdwave': {
+      // The leading wrist starts the ripple. Knees settle before the arms on the return.
+      const rise = hold(u, 0.19, 0.387, 0.604, 0.842)
+      const reach = pop(u, 0.41, 0.122) + 0.76 * pop(u, 0.6, 0.115)
+      const load = pop(u, 0.177, 0.142) + 0.65 * pop(u, 0.81, 0.128)
+      const wave = sin((u - 0.35) * PI * 6) * rise
+      const hand = (s) => {
+        const w = hold(u - 0.043 * s, 0.175, 0.427, 0.62, 0.86)
+        return [
+          s * (0.238 + 0.26 * w + 0.126 * reach) + 0.096 * wave,
+          -0.62 + 1.184 * w + 0.139 * reach,
+          0.335 + 0.181 * load - 0.064 * w,
+          s * (0.725 + 1.972 * w) - 0.196 * wave,
+        ]
+      }
+      hands(hand(-1), hand(1))
+      cue({
+        grin: 0.88 * rise,
+        weight: 0.096 * wave,
+        turnChest: -0.166 * wave,
+        tilt: -0.094 * wave,
+        dip: 0.146 * load - 0.084 * rise,
+        nod: -0.173 * reach + 0.093 * load,
+        look: 0.217 * wave,
+        ear: -0.162 * reach,
+        tailBeat: -0.164 * rise + 0.094 * wave,
+        crunch: 0.182 * load,
+      })
+      break
+    }
+    case 'stepout': {
+      // Two steps on alternating support feet, then a coordinated diagonal point.
+      const left = pop(u, 0.233, 0.123)
+      const right = pop(u, 0.464, 0.122)
+      const step = left - right
+      const set =
+        pop(u, 0.125, 0.095) + pop(u, 0.352, 0.091) + pop(u, 0.574, 0.084) + 0.66 * pop(u, 0.862, 0.081)
+      const swing = hold(u, 0.116, 0.209, 0.483, 0.595)
+      const hit = hold(u, 0.546, 0.683, 0.769, 0.904)
+      const flick = pop(u, 0.692, 0.091)
+      const arm = (s) => [
+        s * (0.246 + 0.116 * swing + (s > 0 ? 0.44 : -0.151) * hit) + 0.11 * step,
+        -0.552 + 0.261 * swing + s * 0.284 * step + (s > 0 ? 1.032 : -0.021) * hit + 0.081 * flick,
+        0.346 + 0.146 * swing + (s < 0 ? 0.132 : -0.167) * hit + 0.084 * step * s,
+        s * (0.707 + 0.527 * swing + (s > 0 ? 1.402 : -0.21) * hit) + 0.594 * step,
+      ]
+      hands(arm(-1), arm(1))
+      cue({
+        stepL: 0.282 * left,
+        stepR: 0.282 * right,
+        stepWide: 0.278 * step,
+        leadFoot: -0.171 * step,
+        turnChest: -0.3 * step + 0.265 * hit,
+        tilt: -0.136 * step + 0.137 * hit,
+        weight: 0.176 * step - 0.11 * hit,
+        crunch: 0.137 * set,
+        dip: 0.124 * set - 0.082 * hit,
+        nod: 0.104 * set - 0.112 * hit,
+        cock: -0.14 * hit,
+        look: -0.22 * hit + 0.216 * step,
+        ear: -0.166 * flick,
+        smile: swing,
+        grin: 0.92 * hit,
+        tailBeat: -0.194 * hit + 0.129 * step,
+      })
+      break
+    }
     case 'press': {
       // Sink to catch the imaginary bar, then drive it up twice.
       // Keep the paws outside the ear line through the overhead hold.

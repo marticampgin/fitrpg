@@ -533,10 +533,11 @@ test('Jump has a short flight with a windup, landing compression and a stable re
   assert.equal(jump(peak + 0.26).spring, 0)
 })
 
-test('Evolving specialties keep sleeves, hands and feet continuous at 60 Hz with and without a deck', async (t) => {
+test('Evolving specialties and crew moves keep sleeves, hands and feet continuous at 60 Hz with and without a deck', async (t) => {
   stubShadowCanvas(t)
   const { Quaternion } = await import('three')
   const { streetLook, evolvingMoves } = await import('../client/src/closet.js')
+  const { relayMoves } = await import('../client/src/club.js')
   const { buildFor } = await import('../client/src/physique.js')
   const asset = await sourceAsset()
   for (const [kind, gear] of [
@@ -562,7 +563,7 @@ test('Evolving specialties keep sleeves, hands and feet continuous at 60 Hz with
           legs: dates,
         }),
       )
-      for (const { key } of evolvingMoves) {
+      for (const { key } of [...evolvingMoves, ...relayMoves.slice(1, 3)]) {
         const prev = new Map()
         const planted = new Map()
         for (let i = 0; i <= Math.ceil(durations[key] * 60); i++) {

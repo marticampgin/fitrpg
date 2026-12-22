@@ -1,4 +1,5 @@
 import { loadRiff } from './riff.js'
+import { relayMoves } from './club.js'
 import { forecasts } from './forecast.js'
 import { entry } from './game.js'
 import { projectFocus, trainingFocus } from './physique.js'
@@ -308,6 +309,7 @@ import { WebGLRenderer } from 'three'
       stretch: 'Stretch',
       ...Object.fromEntries([...skills, ...moves].map((m) => [m.key, m.label])),
     },
+    'Club relay': Object.fromEntries(relayMoves.slice(1, 3).map((m) => [m.key, m.title])),
     'Outfit gestures': Object.fromEntries(runway.map((m) => [m.key, m.label])),
   }
   for (const [name, entries] of Object.entries(groups)) {

@@ -13,6 +13,7 @@ import {
   species,
   snacks,
 } from './client/src/closet.js'
+import { crests as clubCrests, clubColors } from './client/src/club.js'
 import { validFeatures } from './client/src/features.js'
 import { signature, scenes } from './client/src/techniques.js'
 import { trailState, crossings } from './client/src/trails.js'
@@ -155,6 +156,38 @@ function makeUser(handle, zone, demo = false) {
   }
   return u
 }
+// Reactions belong to shared sessions. Identity lists stay inside the
+// account record and are deliberately absent from the returned log.
+function sharedSession(owner, viewer, { id, name, date, minutes, items }) {
+  const fans = Object.hasOwn(owner.flames || {}, id) ? owner.flames[id] : []
+  return { id, name, date, minutes, items, flames: fans.length, lit: fans.includes(viewer.id) }
+}
+function guidePost(user, index, today) {
+  const [name, minutes, changes] = [
+    ['Run', 28, { km: 5, minutes: 28 }],
+    ['Push-ups', 18, { reps: [12, 12, 10] }],
+    ['Yoga', 30, { minutes: 30 }],
+  ][index]
+  const id = 'demo-run-' + index
+  const lit = !!user.guideCheers?.includes(id)
+  return {
+    id,
+    name,
+    minutes,
+    date: shift(today, -index),
+    items: [{ ...entry(name), ...changes }],
+    flames: [2, 1, 1][index] + Number(lit),
+    lit,
+  }
+}
+function forgetFlame(member, id) {
+  if (!member.flames) return
+  for (const [key, fans] of Object.entries(member.flames)) {
+    member.flames[key] = fans.filter((person) => person !== id)
+    if (!member.flames[key].length) delete member.flames[key]
+  }
+}
+
 // Each player has seven local dates beginning when both have agreed.
 // Only capped counts leave the server. No workout IDs or peer dates are sent.
 function duo(u, v) {
@@ -286,7 +319,7 @@ export function createStore(path) {
           .filter((w) => w.shared)
           .sort((a, b) => b.date.localeCompare(a.date))
           .slice(0, 10)
-          .map(({ id, name, date, minutes, items }) => ({ id, name, date, minutes, items })),
+          .map((w) => sharedSession(member, u, w)),
       }
     }
     const { workouts, routines, inbox, goal, friends, revision, zone, demo } = u
@@ -313,8 +346,8 @@ export function createStore(path) {
             finish: 'lowpoly',
             name: ['Lily', 'Fin', 'Boo'][i],
             gear: [
-              ['beach', 'berry', 'shades', 'jam', 'bubbles'],
-              ['court', 'west', 'lime', 'skate', 'sunrays'],
+              ['beach', 'gilet_oat', 'loose', 'gum', 'bubbles'],
+              ['court', 'jersey_night', 'wide_night', 'phones', 'sneaks', 'sunrays'],
               ['snow', 'track', 'phones', 'sneaks', 'glitter', 'dusk'],
             ][i],
           },
@@ -323,7 +356,7 @@ export function createStore(path) {
           hair: ['natural', 'copper', 'black'][i],
           gear: { cape: ['violet', 'crimson', null][i] },
           level: 8 + i,
-          shared: [],
+          shared: [guidePost(u, i, today)],
           titles: ['Trailblazer'],
           title: 'Trailblazer',
           status: 'Guide',
@@ -432,6 +465,7 @@ export function createStore(path) {
           clan: old ? old.clan : u.clan && (!u.joined || date >= u.joined) ? u.clan : null,
         }
         if (old && u.joined && date < u.joined) w.clan = null
+        if (!w.shared && u.flames) delete u.flames[id]
         u.workouts = [w, ...u.workouts.filter((w) => w.id !== id)]
         break
       }
@@ -570,6 +604,7 @@ export function createStore(path) {
       case 'delete':
         current()
         if (u.favorite === b.id) u.favorite = null
+        if (u.flames) delete u.flames[b.id]
         if (u.keepsakes) u.keepsakes = u.keepsakes.filter((id) => id !== b.id)
         u.workouts = u.workouts.filter((w) => w.id !== b.id)
         break
@@ -694,6 +729,38 @@ export function createStore(path) {
         save(v)
         break
       }
+      case 'flame': {
+        current()
+        assert(typeof b.on === 'boolean' && typeof b.id === 'string', 'Choose a shared workout.')
+        const contact = s.contacts.find((v) => v.id === b.uid)
+        assert(
+          contact?.shared.some((w) => w.id === b.id),
+          'This activity is no longer available.',
+          403,
+        )
+        if (u.demo) {
+          const lit = new Set(u.guideCheers)
+          if (b.on) lit.add(b.id)
+          else lit.delete(b.id)
+          u.guideCheers = [...lit]
+          break
+        }
+        const v = target()
+        assert(
+          (v.friends.includes(u.id) && u.friends.includes(v.id)) ||
+            (c && c.members.includes(v.id) && v.clan === c.id),
+          'Connect first.',
+          403,
+        )
+        const fans = new Set(Object.hasOwn(v.flames || {}, b.id) ? v.flames[b.id] : [])
+        if (b.on) fans.add(u.id)
+        else fans.delete(u.id)
+        v.flames ??= {}
+        if (fans.size) v.flames[b.id] = [...fans]
+        else delete v.flames[b.id]
+        save(v)
+        break
+      }
       case 'removeFriend': {
         const v = target()
         u.friends = u.friends.filter((id) => id !== v.id)
@@ -702,6 +769,7 @@ export function createStore(path) {
           [u, v],
           [v, u],
         ]) {
+          if (!c?.members.includes(v.id)) forgetFlame(member, other.id)
           if (member.duos) delete member.duos[other.id]
           member.inbox = member.inbox.filter(
             (n) => n.from !== other.id || !['challenge', 'paired', 'cheer'].includes(n.type),
@@ -763,6 +831,26 @@ export function createStore(path) {
         u.joined = s.today
         break
       }
+      case 'clubStyle':
+        current()
+        assert(c && c.id === b.club, 'Check your current club.')
+        if (!u.demo) owner()
+        assert(
+          typeof b.crest === 'string' &&
+            Object.hasOwn(clubCrests, b.crest) &&
+            typeof b.color === 'string' &&
+            Object.hasOwn(clubColors, b.color),
+          'Choose a club badge and color.',
+        )
+        assert(
+          (c.styleVersion || 0) === b.version,
+          'The club look changed. Refresh before editing.',
+          409,
+        )
+        c.style = { crest: b.crest, color: b.color }
+        c.styleVersion = (c.styleVersion || 0) + 1
+        setClan(c)
+        break
       case 'rename':
         owner()
         c.name = string(b.name, 28)
@@ -776,6 +864,15 @@ export function createStore(path) {
           'The founder must stay while others are members.',
         )
         c.members = c.members.filter((id) => id !== u.id)
+        for (const id of c.members) {
+          if (u.friends.includes(id)) continue
+          forgetFlame(u, id)
+          const peer = get(id)
+          if (peer.flames) {
+            forgetFlame(peer, u.id)
+            save(peer)
+          }
+        }
         if (!c.members.length) run('DELETE FROM clans WHERE id=?', c.id)
         else setClan(c)
         u.clan = null

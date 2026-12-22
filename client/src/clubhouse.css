@@ -1,0 +1,644 @@
+.pep .crewPage {
+  display: grid;
+  width: 94%;
+  max-width: 1120px;
+  margin: 6px auto 30px;
+  gap: 12px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.crewLeft,
+.crewRight,
+.clubIdentity,
+.relaySheet,
+.crewFeed,
+.network,
+.crewExercises {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+.crewTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px;
+}
+.crewTitle > div {
+  flex: 1;
+  min-width: 0;
+  border-left: 1.6px solid #815679;
+  padding-left: 13px;
+}
+.pep .crewTitle h2 {
+  margin: 0;
+  font: italic 900 clamp(1.52rem, 7.15vw, 2.14rem)/1.01 var(--big);
+  letter-spacing: -0.03em;
+}
+.crewTitle span {
+  font-size: 0.98rem;
+}
+.clubCrest {
+  display: block;
+  width: 60px;
+  height: auto;
+}
+.crewTitle button {
+  width: 42px;
+  height: 42px;
+  background: #3a203b;
+  border: 1px solid #694361;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  color: var(--ink);
+  flex: none;
+}
+.crewStage,
+.crestScene {
+  position: relative;
+  overflow: hidden;
+  border-radius: 15px;
+  isolation: isolate;
+  container-type: inline-size;
+  background: #592546;
+  aspect-ratio: 144/83;
+}
+.crewArt,
+.clubPlate,
+.skyBeams,
+.nightLights,
+.starRush,
+.crewBurst {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.clubPlate,
+.skyBeams,
+.nightLights,
+.starRush,
+.crewBurst {
+  pointer-events: none;
+}
+.crewPal {
+  position: absolute;
+  width: 34%;
+  bottom: 10%;
+  left: 33%;
+  height: 86%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 2;
+}
+.pep .crewPal .petModel {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 100%;
+}
+.crewStage[data-count='3'] .slot0,
+.crewStage[data-count='3'] .slot2 {
+  height: 79%;
+  bottom: 16.5%;
+  z-index: 1;
+  left: 5%;
+}
+.crewStage[data-count='3'] .slot2 {
+  left: 61%;
+}
+@container (max-width:350px) {
+  .crewStage[data-count='3'] .slot0,
+  .crewStage[data-count='3'] .slot2 {
+    bottom: 19%;
+    height: 76%;
+  }
+  .crewStage[data-count='3'] .slot1 {
+    height: 83%;
+    bottom: 13%;
+  }
+}
+.crewStage[data-count='2'] .crewPal {
+  bottom: 17%;
+  height: 80%;
+}
+@container (max-width:350px) {
+  .crewStage[data-count='2'] .crewPal {
+    bottom: 19%;
+    height: 76%;
+  }
+}
+.crewStage[data-count='2'] .slot0 {
+  left: 17%;
+}
+.crewStage[data-count='2'] .slot1 {
+  left: 49%;
+}
+.clubPlate,
+.clubCrest {
+  image-rendering: auto;
+}
+.pep .crewPal canvas[role='button'] {
+  clip-path: none;
+}
+.pep .crewStage > button {
+  position: absolute;
+  bottom: 3.6%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 8px;
+  z-index: 4;
+  min-height: clamp(34px, 9cqw, 42px);
+  border: 1.6px solid #200e28;
+  background: #1a1027ec;
+  color: var(--ink);
+  box-shadow: 0 2px #190c21;
+  min-width: 39px;
+}
+.pep .crewStage .takeCrew {
+  left: 2.9%;
+}
+.crewTitle button + button {
+  margin-left: -5px;
+}
+.pep .crewStage .danceCrew {
+  right: 2%;
+  background: var(--mint);
+  color: var(--deep);
+  font: italic 800 clamp(0.84rem, 4cqw, 1.18rem) var(--serif);
+  text-transform: uppercase;
+  padding: 4px 8px;
+}
+.crewBurst {
+  z-index: 3;
+}
+.crewBurst i,
+.nightLights i,
+.skyBeams i,
+.starRush i {
+  position: absolute;
+  display: block;
+}
+.crewBurst i {
+  left: 50%;
+  bottom: 35%;
+  width: 1.5cqw;
+  height: 2.9cqw;
+  opacity: 0;
+  background: var(--signal);
+  animation: relayPop 1.15s var(--wait) ease-out both;
+}
+.crewBurst i:nth-child(3n) {
+  background: #ffdf71;
+}
+.crewBurst i:nth-child(4n) {
+  background: #fb74ae;
+}
+@keyframes relayPop {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  12% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.94;
+    transform: translate(var(--x), var(--y)) rotate(var(--spin));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), 30cqw) rotate(620deg);
+  }
+}
+.nightLights i {
+  width: 0.68cqw;
+  height: 0.91cqw;
+  background: #fff3ec;
+  box-shadow: 0 0 5px white;
+  animation: nightBlink 3.9s infinite ease-in-out;
+}
+@keyframes nightBlink {
+  0%,
+  100%,
+  37% {
+    opacity: 0;
+  }
+  55%,
+  69% {
+    opacity: 0.93;
+  }
+}
+.skyBeams i {
+  left: 12%;
+  width: 13%;
+  height: 72%;
+  bottom: 39%;
+  background: linear-gradient(transparent, #ffe9cd66);
+  clip-path: polygon(0 0, 100% 0, 51% 100%, 49% 100%);
+  transform-origin: center bottom;
+  animation: skyBeam 7s ease-in-out infinite alternate;
+}
+.skyBeams i + i {
+  left: 75%;
+  animation-delay: -7s;
+}
+@keyframes skyBeam {
+  from {
+    transform: rotate(-25deg);
+  }
+  to {
+    transform: rotate(25deg);
+  }
+}
+.starRush i {
+  top: 4%;
+  right: 21%;
+  height: 1.5px;
+  width: 10%;
+  background: linear-gradient(to right, #ffeeb9, transparent);
+  animation: starRush 6s ease-out infinite;
+  transform: rotate(-26deg);
+  opacity: 0;
+}
+.starRush i:nth-child(2) {
+  right: 49%;
+  animation-delay: 2.6s;
+}
+.starRush i:nth-child(3) {
+  right: 9%;
+  animation-delay: 2.83s;
+}
+@keyframes starRush {
+  2% {
+    opacity: 1;
+  }
+  19%,
+  100% {
+    opacity: 0;
+    transform: rotate(-26deg) translateX(-35cqw);
+  }
+}
+.pep :is(.relaySummary, .crewPost, .joinCrew, .crewQuiet, .relayStep) {
+  width: 100%;
+  text-align: left;
+  background: linear-gradient(105deg, #361e38, #301a36);
+  border: 1px solid #66425f;
+  border-radius: 14px;
+  color: var(--ink);
+  overflow: hidden;
+}
+.pep .relaySummary {
+  display: block;
+  padding: 10px 16px;
+}
+.pep .relaySummary :is(h3, strong) {
+  margin: 0;
+  font-size: clamp(1.34rem, 5.6vw, 1.68rem);
+}
+.pep .relaySummary strong {
+  color: var(--mint);
+}
+.relaySummary .spread:last-child {
+  padding-top: 8px;
+  font-size: 0.92rem;
+  border-top: 1px solid #774c6d;
+  gap: 4px;
+}
+.relaySummary .spread:last-child svg {
+  flex: none;
+}
+.relayScale {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 1%;
+  margin: 11px 4px 7px;
+}
+.relayScale span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font: 900 0.77rem/1 var(--sans);
+}
+.relayScale span > i {
+  background: #694068;
+  width: 100%;
+  height: 14px;
+  border-radius: 3px;
+  transform: skew(-27deg);
+  margin-bottom: 3px;
+}
+.relayScale span.lit > i {
+  background: var(--mint);
+}
+.relayScale b {
+  height: 15px;
+  width: 15px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: #ffa914;
+  box-shadow: 0 0 0 1px #ffd45a;
+}
+.crewPage .crewRight > .tabs {
+  border: 1px solid #66425f;
+  margin: 0;
+}
+.crewPostRow,
+.crewFoot,
+.demoGuides,
+.joinCrew,
+.relayStep {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.pep .crewPost {
+  padding: 10px 11px;
+}
+.crewPic {
+  border-radius: 11px;
+  overflow: hidden;
+}
+.crewPostRow .palFace {
+  display: block;
+  background: radial-gradient(#d69670, #6a3b46);
+  border-radius: 10px;
+  width: clamp(60px, 17vw, 72px);
+  height: auto;
+  aspect-ratio: 1;
+  transform-origin: center 25%;
+  transform: scale(1.63);
+}
+.crewPic .palFace.liveFace {
+  transform: none;
+}
+.pep .crewDetails {
+  min-width: 0;
+  display: grid;
+  justify-content: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 2px;
+  text-align: left;
+  flex: 1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  line-height: 1.22;
+}
+.crewDetails > span {
+  font-size: 0.92rem;
+}
+.crewDetails > span small {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.pep .crewDetails > b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: italic 800 1.2rem var(--serif);
+}
+.pep .crewDetails svg {
+  flex: none;
+  color: var(--mint);
+}
+.pep .crewDetails > small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+  margin-left: 25px;
+  font-size: 0.88rem;
+}
+.crewDetails[aria-expanded='true'] > small svg {
+  transform: rotate(180deg);
+}
+.pep .flameCount {
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 5px;
+  flex: none;
+  min-height: 44px;
+  font-weight: 900;
+  border-radius: 10px;
+}
+.pep .flameCount svg {
+  color: #ffa32c;
+}
+.pep .flameCount[aria-pressed='true'] {
+  background: #67334b;
+  color: #ffe45a;
+}
+.flameCount[aria-pressed='true'] svg {
+  animation: litFlame 0.36s ease;
+}
+@keyframes litFlame {
+  50% {
+    transform: scale(1.42) rotate(-12deg);
+  }
+}
+.crewExercises {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  padding: 10px 3px 4px;
+}
+.crewExercises div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pep .crewQuiet,
+.pep .joinCrew {
+  padding: 15px;
+}
+.crewQuiet :is(h3, p) {
+  margin: 4px 0 12px;
+}
+.pep .crewQuiet > svg,
+.pep .joinCrew > svg {
+  color: var(--mint);
+  flex: none;
+}
+.pep :is(.joinCrew, .relayStep) > span {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+.pep :is(.joinCrew, .relayStep) strong {
+  font-size: 1.25rem;
+}
+.crewFoot,
+.demoGuides {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pep .crewPage .link {
+  font-size: 1.03rem;
+  gap: 6px;
+}
+.pep .demoGuides button {
+  color: var(--mint);
+}
+.pep .network :is(h3, .item) {
+  margin: 0;
+}
+.crewChat p,
+.network .item strong {
+  overflow-wrap: anywhere;
+}
+.crewChat .line input {
+  min-width: 0;
+}
+.crestScene {
+  display: grid;
+  place-items: center;
+}
+.crestScene .clubCrest {
+  position: relative;
+  width: 45%;
+  filter: drop-shadow(0 6px 6px #37143287);
+}
+.crestOptions,
+.teamColors {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.teamColors {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.pep :is(.crestOptions, .teamColors) button {
+  font-size: 0.81rem;
+  padding: 9px 0;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 10px;
+}
+.pep :is(.crestOptions, .teamColors) button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--mint);
+  color: var(--mint);
+}
+.teamColors i {
+  height: 29px;
+  width: 29px;
+  border-radius: 50%;
+}
+.clubIdentity h3,
+.relaySheet h3,
+.relaySheet p {
+  margin: 0;
+}
+.pep .relayStep {
+  padding: 10px 12px;
+  border-color: #5b3659;
+}
+.relayStep i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--deep);
+  color: var(--gold);
+  font: italic 800 1.24rem var(--serif);
+}
+.pep .relayStep:disabled,
+.pep .relayStep[data-won='false'] {
+  opacity: 0.8;
+}
+.pep .relayStep:not(:disabled) > svg,
+.relayStep[data-won='true'] i,
+.relayEarned svg {
+  color: var(--mint);
+}
+.relaySheet .spread > b {
+  white-space: nowrap;
+}
+.relaySheet .relayScale {
+  margin-top: 2px;
+}
+.teamPhoto {
+  width: 100%;
+  border-radius: 12px;
+}
+@media (min-width: 850px) {
+  .pep .crewPage {
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    gap: clamp(18px, 3vw, 40px);
+    margin-top: 13px;
+  }
+  .crewLeft {
+    gap: 14px;
+  }
+  .crewTitle span {
+    font-size: 1.02rem;
+  }
+  .crewRight {
+    gap: 14px;
+  }
+  .crewTitle .clubCrest {
+    width: 74px;
+  }
+  .pep .relaySummary {
+    padding: 16px 21px;
+  }
+}
+@media (max-width: 849px) {
+  .pep .crewPage {
+    max-width: 620px;
+  }
+}
+@media (max-width: 357px) {
+  .crewTitle {
+    gap: 7px;
+  }
+  .crewTitle > div {
+    padding-left: 9px;
+  }
+  .pep .crewDetails > small {
+    margin-left: 0;
+  }
+  .crewPostRow {
+    gap: 6px;
+  }
+  .pep .crewPost {
+    padding: 9px 7px;
+  }
+  .pep .relaySummary {
+    padding: 10px 12px;
+  }
+  .pep .teamColors button {
+    font-size: 0.75rem;
+  }
+  .pep .crewStage .danceCrew {
+    font-size: 0.8rem;
+    padding: 3px 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crewStage :is(.skyBeams, .nightLights, .crewBurst, .starRush),
+  .crestScene :is(.skyBeams, .nightLights, .starRush) {
+    display: none;
+  }
+  .flameCount[aria-pressed='true'] svg {
+    animation: none;
+  }
+}

@@ -52,9 +52,9 @@ export function Scape({ gear = starter, children, className = '', trophies = 0 }
   )
 }
 const homeAngle = 0.253
-function faceFront(yaw) {
+function faceFront(yaw, facing) {
   const turn = 2 * Math.PI
-  return homeAngle + Math.round((yaw - homeAngle) / turn) * turn
+  return facing + Math.round((yaw - facing) / turn) * turn
 }
 export const move = (kind) => ({ kind, at: performance.now() })
 export function Toy({
@@ -68,15 +68,25 @@ export function Toy({
   passive = false,
   paused = false,
   interactive = true,
+  facing = homeAngle,
+  ambientOffset,
+  portraitKey,
+  onPortrait,
 }) {
   const ref = useRef(),
     model = useRef(),
     renderer = useRef(),
-    angle = useRef({ value: homeAngle, target: homeAngle }),
+    angle = useRef({ value: facing, target: facing }),
     pan = useRef(null)
   const anim = useRef(null),
     touch = useRef(0)
   const [sample] = useState(playback)
+  const portraitFrame = useRef(null)
+  useLayoutEffect(() => {
+    portraitFrame.current = portraitKey ? onPortrait : null
+    angle.current.target = facing
+    ref.current.dispatchEvent(new Event('redraw'))
+  }, [portraitKey, facing])
   const expression = useRef(spirit)
   const stillFrame = useRef(freeze)
   const morph = useRef(null)
@@ -205,7 +215,7 @@ export function Toy({
     queued.current = null
     if (action?.view === 'reset') {
       pan.current = null
-      angle.current.target = faceFront(angle.current.target)
+      angle.current.target = faceFront(angle.current.target, facing)
       touch.current = 0
     }
     if (!action || action.view === 'reset') {
@@ -220,7 +230,7 @@ export function Toy({
     anim.current = action
     if (action.view !== 'keep') {
       const offset = action.view === 'back' ? Math.PI : 0
-      angle.current.target = faceFront(angle.current.target - offset) + offset
+      angle.current.target = faceFront(angle.current.target - offset, facing) + offset
     }
   }, [action])
   useEffect(() => {
@@ -265,6 +275,7 @@ export function Toy({
         style ? express(frame, style, time) : frame,
       )
     }
+    let photoFrame
     function tick(now) {
       id = null
       if (document.hidden || hidden || exporting || !model.current) return
@@ -298,14 +309,24 @@ export function Toy({
         a.value += (a.target - a.value) * (still ? 1 : 1 - Math.exp(-Math.min(ms, 60) * 0.024))
         const kind = anim.current?.kind || 'idle'
         ref.current.dataset.pose = kind
+        // Offset breathing, gaze and ear twitches without moving the beat of a shared action.
+        const time = still ? 1 : now / 1000 + (ambientOffset ?? 0)
+        const seconds = still ? stillTime(kind) : Math.max(0, elapsed)
+        const portrait = portraitFrame.current && !anim.current
+        const frame = sample(anim.current, now, still, expression.current)
         model.current.pose(
-          still ? 1 : now / 1000,
+          time,
           kind,
-          still ? stillTime(kind) : Math.max(0, elapsed),
+          seconds,
           a.value,
           duration,
-          sample(anim.current, now, still, expression.current),
+          portrait ? { ...frame, photo: true } : frame,
         )
+        if (ambientOffset != null) photoFrame = { time, kind, seconds, yaw: a.value, duration, frame }
+        if (portrait) {
+          portraitFrame.current(canvas)
+          portraitFrame.current = null
+        }
       }
       if (!paused && !still) id = requestAnimationFrame(tick)
     }
@@ -320,7 +341,11 @@ export function Toy({
       const size = canvas.width
       if (look.finish !== 'pixel' && size < 1152) toy.renderer.setSize(1152, 1152, false)
       if (stillFrame.current) drawFrame(stillFrame.current)
-      else toy.redraw()
+      else if (photoFrame) {
+        // Keep the exact pose and intentional winks, even if the shutter caught a blink.
+        const { time, kind, seconds, yaw, duration, frame } = photoFrame
+        toy.pose(time, kind, seconds, yaw, duration, { ...frame, photo: true })
+      } else toy.redraw()
       queueMicrotask(() => {
         if (model.current !== toy) return
         if (canvas.width !== size) toy.renderer.setSize(size, size, false)
@@ -363,13 +388,13 @@ export function Toy({
       document.removeEventListener('visibilitychange', wake)
       reduce.removeEventListener('change', wake)
     }
-  }, [key, pending, paused, passive, habit, action, sample, environment, spirit?.tempo])
+  }, [key, pending, paused, passive, habit, action, sample, environment, spirit?.tempo, ambientOffset])
   const redraw = () => ref.current.dispatchEvent(new Event('redraw'))
   function greet(zone) {
     const cycle = ['hello', personality(look.kind).key, habit, 'jump', 'rest']
     const reaction = street && asset && (zone < 0.37 ? 'nuzzle' : zone > 0.78 ? 'jump' : null)
     anim.current = move(reaction || cycle[touch.current++ % cycle.length])
-    angle.current.target = faceFront(angle.current.target)
+    angle.current.target = faceFront(angle.current.target, facing)
     redraw()
   }
   const props =

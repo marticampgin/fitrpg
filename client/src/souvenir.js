@@ -12,8 +12,17 @@ export async function makePhoto(scene, names, title) {
   const c = out.getContext('2d')
   c.fillStyle = '#21152b'
   c.fillRect(0, 0, out.width, out.height)
-  for (const canvas of scene.querySelectorAll('canvas')) {
-    if (canvas.closest('.roomLayer') && canvas.dataset.ready !== 'true')
+  const layers = [...scene.querySelectorAll('canvas')]
+  // Preserve the near pal's silhouette where three teammates overlap.
+  if (scene.closest('.crewStage[data-count="3"]')) {
+    const depth = (canvas) => Number(canvas.closest('.crewPal.slot1') !== null)
+    layers.sort((a, b) => depth(a) - depth(b))
+  }
+  for (const canvas of layers) {
+    if (
+      (canvas.closest('.roomLayer') || canvas.classList.contains('clubPlate')) &&
+      canvas.dataset.ready !== 'true'
+    )
       throw new Error('The room is still loading.')
     const pos = canvas.getBoundingClientRect()
     canvas.dispatchEvent(new Event('compose'))

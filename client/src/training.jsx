@@ -1,3 +1,4 @@
+import { relayReceipt } from './club.js'
 import { rankFor, formFor } from './evolution'
 import { collect } from './session'
 import { Live } from './live'
@@ -471,6 +472,7 @@ export function Log() {
         }
         open('reward', {
           workoutId: id,
+          relay: relayReceipt(u, next, id),
           snack: next.snacks.left > u.snacks.left,
           trails: next.routes.flatMap((r, i) => (r.available > u.routes[i].available ? [i] : [])),
           level: p.level > u.progress.level,

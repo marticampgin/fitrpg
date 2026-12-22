@@ -54,6 +54,17 @@ Open **My room** on Home. Take a seat in the apartment, lift at the rooftop gym,
 - **Compare builds** shows two pals in the same shorts and shoes. The slider blends starter and current proportions. Only the owner can scrub their actual dated training history. Friends see the resulting appearance, including any chosen fixed build.
 - **Send a cheer** places a move in a friend’s inbox. **Invite to challenge** proposes a seven-day duo. On acceptance each person gets seven local dates, starting with their own current date. Each needs three distinct training days. Only counts up to three are shown, even when someone trains several times on one day. After both windows close, the pair can start again. The Better together badge stays earned. Removing a friend clears the pair and pending invitations.
 
+## Clubhouse
+
+Open **Friends**. The rooftop shows your own pal and up to two clubmates in their current outfits. With no club it shows mutual friends. Shuffle cycles through a larger group. The track is a painted backdrop. A canvas draws the club colors, pennants and lights behind live 3D pals. Founders choose a badge and palette. Changes carry a club ID and style version to keep a stale editor from overwriting someone’s new look. The demo uses its own private club.
+
+- **Weekly relay** counts each member once per training date, Monday through Sunday. A first contribution from a new log this week adds a shortcut to the workout receipt. Three contributions unlock Stadium wave, six unlock Step out and ten unlock Victory jump. The existing reward of 50 coins and 100 XP applies once per contributing member for a winning week. Replaying a move earns nothing.
+- **History** lists previous weeks with contributions. Moves remain available based on the best recorded week. The rooftop uses total contributions from all recorded weeks, with new details at 3, 12, 25, 50 and 100 days. An edit, deletion or a member leaving can change both counts. Rest days never subtract points.
+- **Activity** combines each player’s ten most recent shared sessions across friends and clubmates. Private training contributes to weekly totals without publishing individual sessions. Notes and effort stay private. A flame can be toggled once per viewer per post. Other people see the total and their own selection. Unsharing or deleting clears reactions. Leaving the club or removing a friend clears reactions between the two players when the last connection ends. Try this routine copies only the exercises into a private review. It does not log the session.
+- **Group photos** stay on the device. The saved PNG includes the live rigs and track artwork. Animated overlays such as confetti only appear in the app. Feed portraits reuse an idle frame for each visible pal’s look while Friends is open. Other members use their regular portrait until they appear on stage.
+
+The [relay rules](../client/src/club.js) use the existing club history. Optional style and reaction data live in existing records. No schema migration is required. The [motion studio](http://127.0.0.1:5173/lab.html?view=Angles&motion=crowdwave) includes both moves under Club relay. Inspect timing in Friends as well. The wave travels across the lineup at 265 ms intervals and Step out starts on the same beat. Use `node tools/check-pal-motion.mjs --street --only=crowdwave,stepout` for the frame scan and `npx playwright test tests/club.spec.js` after building for the small-screen and two-account checks.
+
 ## Mixing the street sets
 
 ![Full court, Trail mix and Campus in the game renderer](wardrobe.webp)

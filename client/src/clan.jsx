@@ -1,18 +1,23 @@
 import { FriendActions } from './house'
 import { Scape, Toy } from './toy-view'
-import { Bar } from './ui'
 import { Stage } from './actor'
 import { useState } from 'react'
 import { detail } from './game'
 import { Send, Copy } from 'lucide-react'
 import { Character, Icon, Link, Button, Sheet, Row, Field, Quest, quests, useApp, Motes } from './ui'
 
-function Person({ v }) {
+import { Clubhouse } from './clubhouse'
+
+function Person({ v, portrait }) {
   const { u, open, send, notify, classic } = useApp()
   return (
     <div className="item">
       <button className="line" onClick={() => open('person', { v })}>
-        <Character player={v} portrait />
+        {portrait ? (
+          <img className="palFace" alt="" src={portrait} />
+        ) : (
+          <Character player={v} portrait />
+        )}
         <div>
           <strong>{v.name}</strong>
           <small>
@@ -39,81 +44,43 @@ function Person({ v }) {
   )
 }
 export function Clan() {
-  const { u, send, open, classic, modal } = useApp(),
+  const { u, open, classic } = useApp(),
     c = u.clan
-  const [message, setMessage] = useState('')
+  if (!classic) return <Clubhouse Person={Person} Chat={ClubChat} />
   const isOwner = c?.owner === u.id
   return (
     <div className="wrap page">
       <div className="two clan">
         <section className="stack">
-          {classic ? (
-            <div className="lodge">
-              <Motes />
-              {c?.total >= 5 && (
-                <div className="keeper">
-                  <Icon id={c.wins ? 'owl' : 'fox'} size={62} />
-                </div>
-              )}
-              {c?.total >= 25 && (
-                <div className="spirit">
-                  <Icon id="wisp" size={53} />
-                </div>
-              )}
-            </div>
-          ) : (
-            <Scape
-              className="tryOn"
-              gear={u.pal.gear}
-              trophies={u.medals?.filter((m) => m.earned).length}
-            >
-              <Toy pal={u.pal} paused={!!modal} />
-            </Scape>
-          )}
-          {!classic && (
-            <button className="actBar" onClick={() => open('house', { mode: 'Together' })}>
-              <img src={'/pals/' + (u.home || 'den') + '.webp'} alt="" />
-              Group photo<small>My room</small>
-            </button>
-          )}
+          <div className="lodge">
+            <Motes />
+            {c?.total >= 5 && (
+              <div className="keeper">
+                <Icon id={c.wins ? 'owl' : 'fox'} size={62} />
+              </div>
+            )}
+            {c?.total >= 25 && (
+              <div className="spirit">
+                <Icon id="wisp" size={53} />
+              </div>
+            )}
+          </div>
           <div className="spread">
-            <h2>{c?.name || (classic ? 'Clan hall' : 'Your club')}</h2>
+            <h2>{c?.name || 'Clan hall'}</h2>
             {isOwner && !u.demo && (
-              <button aria-label={classic ? 'Manage clan' : 'Manage club'} onClick={() => open('join')}>
+              <button aria-label="Manage clan" onClick={() => open('join')}>
                 <Icon id="art/pencil" size={22} />
               </button>
             )}
           </div>
           {c ? (
             <>
-              {classic ? (
-                <>
-                  <Quest q={quests(u)[1]} />
-                  <p>
-                    Hall level {1 + Math.floor(c.total / 5)} · {c.total} contributions · {c.wins}{' '}
-                    victories
-                  </p>
-                </>
-              ) : (
-                <>
-                  <div className="spread">
-                    <h3>Weekly team goal</h3>
-                    <b>{c.current} / 10</b>
-                  </div>
-                  <Bar val={c.current} max={10} />
-                  <p>
-                    Every member can add one day to the total each day. Reach ten together for 50 coins
-                    per contributor.
-                  </p>
-                  <small>
-                    {c.total} active days together · {c.wins} weeks won
-                  </small>
-                </>
-              )}
+              <Quest q={quests(u)[1]} />
+              <p>
+                Hall level {1 + Math.floor(c.total / 5)} · {c.total} contributions · {c.wins} victories
+              </p>
               {u.demo ? (
-                <Button onClick={() => open('auth')}>
-                  Create an account to join a {classic ? 'clan' : 'club'}
-                </Button>
+                <Button onClick={() => open('auth')}>Create an account to join a clan</Button>
               ) : isOwner ? (
                 <Row onClick={() => open('join')}>
                   <Copy size={18} />
@@ -126,11 +93,10 @@ export function Clan() {
           ) : (
             <>
               <p>
-                {classic
-                  ? 'Build a lodge with friends. Each training day brings the clan one step closer to defeating the Stonewarden.'
-                  : 'Invite friends to a private club. Combine ten training days in a week, share routines and celebrate together.'}
+                Build a lodge with friends. Each training day brings the clan one step closer to
+                defeating the Stonewarden.
               </p>
-              <Button onClick={() => open('join')}>Create or join a {classic ? 'clan' : 'club'}</Button>
+              <Button onClick={() => open('join')}>Create or join a clan</Button>
             </>
           )}
         </section>
@@ -153,47 +119,54 @@ export function Clan() {
                 <Character player={u} portrait />
                 <div>
                   <strong>{u.name} · You</strong>
-                  <small>{isOwner ? 'Founder' : classic ? u.title : u.pal.name}</small>
+                  <small>{isOwner ? 'Founder' : u.title}</small>
                 </div>
               </div>
             )}
           </div>
-          {c && !u.demo && (
-            <>
-              <h3>{classic ? 'Clan' : 'Club'} chat</h3>
-              <form
-                className="line"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  send('chat', { text: message }, () => setMessage(''))
-                }}
-              >
-                <input
-                  aria-label="Message"
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder={classic ? 'Write to the clan' : 'Write to the club'}
-                  required
-                  maxLength={500}
-                />
-                <Button type="submit" aria-label="Send">
-                  <Send size={18} />
-                </Button>
-              </form>
-              {c.messages.map((m, i) => (
-                <div className="message" key={i}>
-                  <b>{m.name}</b> · <small>{new Date(m.time).toLocaleString()}</small>
-                  <p>{m.text}</p>
-                  {m.items && (
-                    <Link onClick={() => open('log', { items: m.items })}>Try this routine</Link>
-                  )}
-                </div>
-              ))}
-            </>
-          )}
+          {c && !u.demo && <ClubChat />}
         </section>
       </div>
     </div>
+  )
+}
+function ClubChat() {
+  const { u, send, classic, open } = useApp()
+  const c = u.clan
+  const [message, setMessage] = useState('')
+  return (
+    c &&
+    !u.demo && (
+      <>
+        <h3>{classic ? 'Clan' : 'Club'} chat</h3>
+        <form
+          className="line"
+          onSubmit={(e) => {
+            e.preventDefault()
+            send('chat', { text: message }, () => setMessage(''))
+          }}
+        >
+          <input
+            aria-label="Message"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder={classic ? 'Write to the clan' : 'Write to the club'}
+            required
+            maxLength={500}
+          />
+          <Button type="submit" aria-label="Send">
+            <Send size={18} />
+          </Button>
+        </form>
+        {c.messages.map((m, i) => (
+          <div className="message" key={i}>
+            <b>{m.name}</b> · <small>{new Date(m.time).toLocaleString()}</small>
+            <p>{m.text}</p>
+            {m.items && <Link onClick={() => open('log', { items: m.items })}>Try this routine</Link>}
+          </div>
+        ))}
+      </>
+    )
   )
 }
 export function Social() {

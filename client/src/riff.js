@@ -116,7 +116,7 @@ function expressionRig(nodes, profile) {
       const k = side(s)
       const close = Math.max(
         // Keep a spontaneous blink from closing the other eye mid-wink.
-        blinkAt(t + s * 0.004) * (1 - smooth(Nod, 0, 0.68)),
+        motion.photo ? 0 : blinkAt(t + s * 0.004) * (1 - smooth(Nod, 0, 0.68)),
         motion.close,
         s < 0 ? wink : 0,
         smooth(nap, 0.22, 0.93),

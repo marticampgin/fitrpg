@@ -11,6 +11,7 @@ import { LiveChip } from './live'
 import { readSession } from './session'
 import { Training, Log, WorkoutDay, LiveWorkout } from './training'
 import { House } from './house'
+import { ClubPanel } from './clubhouse'
 import { Clan, Social } from './clan'
 import { Collection, Profile, Challenges } from './journey'
 import { ClubHome, PepBar, PepPanel, PepShop } from './pep'
@@ -262,6 +263,7 @@ function App() {
       house: House,
       friends: Social,
       join: Social,
+      team: ClubPanel,
     }[modal?.type] || Profile
   if (
     !classic &&

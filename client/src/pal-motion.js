@@ -31,6 +31,8 @@ function arc(x) {
 
 export const stillTime = (mode) => {
   if (mode === 'jump' || mode === 'spin') return durations[mode] / 2
+  if (mode === 'stepout') return lengths.stepout * 0.695
+  if (mode === 'crowdwave') return lengths.crowdwave * 0.433
   if (mode === 'press') return lengths.press * 0.62
   if (mode === 'relay') return lengths.relay * 0.67
   if (mode === 'rally') return lengths.rally * 0.63
