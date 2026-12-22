@@ -1,3 +1,4 @@
+import { useScreenState } from './navigation'
 import { useMemo, useRef, useState } from 'react'
 import {
   BookHeart,
@@ -74,7 +75,7 @@ function PeriodBar({ period, offset, range, select }) {
 }
 
 function Trends({ data, period, select }) {
-  const [key, setKey] = useState('days'),
+  const [key, setKey] = useScreenState('key', 'days'),
     [inspection, pick] = useState(null)
   const { points, range, previous } = data
   const at = inspection?.range === range ? inspection.index : points.length - 1
@@ -185,7 +186,7 @@ function Trends({ data, period, select }) {
 
 function Review({ history, part, data, settings, select, tab, snapshot, preview }) {
   const { u, open } = useApp()
-  const [simple, strip] = useState(false)
+  const [simple, strip] = useScreenState('simple', false)
   const { before = false, act, growth } = snapshot || {}
   const first = history[part.start],
     last = history[part.end]
@@ -347,8 +348,8 @@ function Review({ history, part, data, settings, select, tab, snapshot, preview 
 
 function Memories({ history, settings }) {
   const { u, send, open, busy } = useApp()
-  const [saved, filter] = useState(settings.saved || 0),
-    [limit, more] = useState(settings.limit || 12)
+  const [saved, filter] = useScreenState('saved', settings.saved || 0),
+    [limit, more] = useScreenState('limit', settings.limit || 12)
   const pins = new Set(u.keepsakes)
   const byDate = new Map()
   for (const workout of u.workouts) {
@@ -430,11 +431,11 @@ function Memories({ history, settings }) {
 export function Journal() {
   const { u, modal } = useApp()
   const journal = useRef(null)
-  const [tab, setTab] = useState(modal.tab || 0),
-    [period, setPeriod] = useState(modal.period || 0),
-    [offset, setOffset] = useState(modal.offset || 0)
+  const [tab, setTab] = useScreenState('tab', modal.tab || 0),
+    [period, setPeriod] = useScreenState('period', modal.period || 0),
+    [offset, setOffset] = useScreenState('offset', modal.offset || 0)
   // Keep the 3D canvas alive when the date range changes.
-  const [snapshot, preview] = useState(null)
+  const [snapshot, preview] = useScreenState('snapshot', null)
   const history = useMemo(() => story(u.workouts), [u.workouts])
   const data = useMemo(
     () => seriesFor(u.workouts, u.today, period, offset),

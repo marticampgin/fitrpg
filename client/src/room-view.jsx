@@ -1,8 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { rooms } from './places.js'
 
-export function RoomView({ place, trophies = 0 }) {
+export function RoomView({ place, trophies = 0, paused = false }) {
   const element = useRef(null)
+  const suspended = useRef(paused)
+  useEffect(() => {
+    suspended.current = paused
+    if (!paused) element.current.dispatchEvent(new Event('resume'))
+  }, [paused])
   useEffect(() => {
     const canvas = element.current
     const host = canvas.parentElement
@@ -25,11 +30,12 @@ export function RoomView({ place, trophies = 0 }) {
         const reduce = matchMedia('(prefers-reduced-motion: reduce)')
         const paint = () => model.draw(clock, angle)
         const refresh = () => {
-          if (frame == null && !document.hidden && visible) frame = requestAnimationFrame(tick)
+          if (frame == null && !document.hidden && visible && !suspended.current)
+            frame = requestAnimationFrame(tick)
         }
         function tick(now) {
           frame = null
-          if (document.hidden || !visible) return
+          if (document.hidden || !visible || suspended.current) return
           const elapsed = Math.min(100, now - last)
           if (elapsed >= 1000 / 26 || !last) {
             if (!reduce.matches) {
@@ -81,6 +87,7 @@ export function RoomView({ place, trophies = 0 }) {
           })
         }
         canvas.addEventListener('compose', capture)
+        canvas.addEventListener('resume', refresh)
         document.addEventListener('visibilitychange', refresh)
         reduce.addEventListener('change', refresh)
         dispose = () => {
@@ -91,6 +98,7 @@ export function RoomView({ place, trophies = 0 }) {
           host.removeEventListener('pointerleave', leave)
           host.removeEventListener('pointerup', leave)
           canvas.removeEventListener('compose', capture)
+          canvas.removeEventListener('resume', refresh)
           document.removeEventListener('visibilitychange', refresh)
           reduce.removeEventListener('change', refresh)
           model.dispose()

@@ -1,3 +1,4 @@
+import { useScreenState } from './navigation'
 import { relayReceipt } from './club.js'
 import { rankFor, formFor } from './evolution'
 import { collect } from './session'
@@ -336,16 +337,16 @@ export function Log() {
   const { u, open, modal, send, request, setError, error, busy, session, updateSession, classic } =
     useApp()
   const { edit } = modal
-  const [id, setId] = useState(() => edit?.id || modal.id || crypto.randomUUID()),
-    [stage, setStage] = useState(edit || modal.items ? 'review' : 'describe')
-  const [text, setText] = useState(''),
-    [name, setName] = useState(edit?.name || modal.name || ''),
-    [items, setItems] = useState(edit?.items || modal.items || []),
-    [date, setDate] = useState(edit?.date || modal.date || u.today),
-    [mins, setMins] = useState(edit?.minutes || modal.mins || 0),
-    [shared, setShared] = useState(edit?.shared || false),
-    [effort, setEffort] = useState(edit?.effort || modal.effort || null),
-    [note, setNote] = useState(edit?.note || modal.note || '')
+  const [id, setId] = useScreenState('id', () => edit?.id || modal.id || crypto.randomUUID()),
+    [stage, setStage] = useScreenState('stage', edit || modal.items ? 'review' : 'describe')
+  const [text, setText] = useScreenState('text', ''),
+    [name, setName] = useScreenState('name', edit?.name || modal.name || ''),
+    [items, setItems] = useScreenState('items', edit?.items || modal.items || []),
+    [date, setDate] = useScreenState('date', edit?.date || modal.date || u.today),
+    [mins, setMins] = useScreenState('mins', edit?.minutes || modal.mins || 0),
+    [shared, setShared] = useScreenState('shared', edit?.shared || false),
+    [effort, setEffort] = useScreenState('effort', edit?.effort || modal.effort || null),
+    [note, setNote] = useScreenState('note', edit?.note || modal.note || '')
   const [listening, setListening] = useState(false),
     [thinking, setThinking] = useState(false),
     [ai, setAi] = useState(false),
@@ -353,7 +354,7 @@ export function Log() {
     [repeat, setRepeat] = useState(false)
   const mic = useRef(null)
   const key = 'draft-' + u.id
-  const [draft] = useState(() => {
+  const [draft, setDraft] = useState(() => {
     try {
       return JSON.parse(sessionStorage.getItem(key))
     } catch {
@@ -362,7 +363,10 @@ export function Log() {
   })
   useEffect(
     () => () => {
-      mic.current?.abort()
+      if (mic.current) {
+        mic.current.onresult = mic.current.onerror = mic.current.onend = null
+        mic.current.abort()
+      }
     },
     [],
   )
@@ -397,6 +401,7 @@ export function Log() {
     open('live', { resume: true })
   }
   function move(s) {
+    if (s === 'describe' && items.length) setDraft({ id, items, name, date, mins, text, effort, note })
     setStage(s)
     setError('')
     document.querySelector('dialog')?.scrollTo(0, 0)
@@ -413,7 +418,7 @@ export function Log() {
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition
     if (!Speech) {
       setError('Use the microphone on your keyboard to dictate here.')
-      document.querySelector('textarea').focus()
+      document.querySelector('dialog .dictate textarea')?.focus()
       return
     }
     let speech = (mic.current = new Speech())
@@ -497,6 +502,13 @@ export function Log() {
   }
   return (
     <Sheet
+      onBack={
+        stage === 'pick'
+          ? () => move(items.length || edit ? 'review' : 'describe')
+          : stage === 'roll' || (stage === 'review' && !edit && !modal.items && !modal.live)
+            ? () => move('describe')
+            : null
+      }
       title={
         stage === 'review'
           ? edit
@@ -608,9 +620,6 @@ export function Log() {
       )}
       {stage === 'pick' && (
         <>
-          <button className="link" onClick={() => move(items.length || edit ? 'review' : 'describe')}>
-            Back
-          </button>
           <Picker add={(a) => start([...items, a])} />
         </>
       )}

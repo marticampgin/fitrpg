@@ -13,12 +13,14 @@ import { good, streetLook as starter, hasStreetRig, isSkater } from './closet'
 import { Heart, Star, Snowflake, Sparkle, Flower } from 'lucide-react'
 
 const particles = { hearts: Heart, stars: Star, petals: Flower, flurry: Snowflake, glitter: Sparkle }
-export function Scape({ gear = starter, children, className = '', trophies = 0 }) {
+export function Scape({ gear = starter, children, className = '', trophies = 0, paused = false }) {
   const place = gear.find((id) => good(id)?.slot === 'place') || 'park'
   const fx = gear.filter((id) => good(id)?.slot === 'fx')
   return (
     <div className={'scape ' + place + ' ' + className} data-place={place}>
-      {rooms[place] && <RoomView key={place + '-' + trophies} place={place} trophies={trophies} />}
+      {rooms[place] && (
+        <RoomView key={place + '-' + trophies} place={place} trophies={trophies} paused={paused} />
+      )}
       <div
         className={
           'weather ' + (gear.includes('dusk') ? 'dusk' : gear.includes('sunrays') ? 'sunrays' : '')
@@ -72,6 +74,7 @@ export function Toy({
   ambientOffset,
   portraitKey,
   onPortrait,
+  onPreview,
 }) {
   const ref = useRef(),
     model = useRef(),
@@ -96,16 +99,31 @@ export function Toy({
     ref.current.dispatchEvent(new Event('redraw'))
   }, [spirit, freeze])
   const [fallback, fail] = useState(false)
-  const look = pal || { kind: 'raccoon', name: 'Riff', gear: starter }
+  const requested = pal || { kind: 'raccoon', name: 'Riff', gear: starter }
   const [loaded, setLoaded] = useState()
+  const files = modelKey(requested.kind, requested.gear)
+  const source = loaded?.files === files ? loaded.asset : cachedSkins(files)
+  const loading = hasStreetRig(requested.kind) && source === undefined && !fallback
+  // Leave the last dressed rig on stage while a new clothing file is in flight.
+  // Never reuse a previous player's look outside the fitting room.
+  const previous = useRef(null)
+  const retained = loading && onPreview && previous.current
+  const look = retained ? retained.look : requested
+  const asset = retained ? retained.asset : source
+  const pending = loading && !retained
   const street = hasStreetRig(look.kind)
-  const files = modelKey(look.kind, look.gear)
-  const asset = loaded?.files === files ? loaded.asset : cachedSkins(files)
-  const pending = street && asset === undefined && !fallback
   const portrait = fallback || (street && asset === null)
+  const state = loading ? 'loading' : portrait ? 'portrait' : street && asset ? 'street' : 'classic'
+  useLayoutEffect(() => {
+    if (onPreview && asset && !loading) previous.current = { look, asset }
+    if (portrait) previous.current = null
+  })
+  useLayoutEffect(() => {
+    onPreview?.(fallback ? 'basic' : state)
+  }, [state, onPreview, fallback])
   const queued = useRef(null)
   useEffect(() => {
-    if (!pending) return
+    if (!loading) return
     let alive = true
     loadSkins(files).then(
       (value) => {
@@ -118,7 +136,7 @@ export function Toy({
     return () => {
       alive = false
     }
-  }, [files, pending])
+  }, [files, loading])
   const outfit = look.gear.join('.')
   // Only rebuild when the cut changes. The deck and halo are separate
   // props outside the Blender material slots, so retain their full IDs.
@@ -226,12 +244,14 @@ export function Toy({
       angle.current.target += Math.PI
       return
     }
-    if (!model.current) queued.current = action
-    anim.current = action
+    // Orient the preview consistently for cold and cached outfits. Queue
+    // only the gesture so its duration starts when the new rig is ready.
     if (action.view !== 'keep') {
       const offset = action.view === 'back' ? Math.PI : 0
       angle.current.target = faceFront(angle.current.target - offset, facing) + offset
     }
+    if (retained || !model.current) queued.current = action
+    else anim.current = action
   }, [action])
   useEffect(() => {
     if (!model.current) return
@@ -449,7 +469,8 @@ export function Toy({
       data-pattern={look.features?.pattern}
       data-mark={look.features?.mark}
       data-eyes={look.features?.eyes}
-      data-rig={pending ? 'loading' : portrait ? 'portrait' : street && asset ? 'street' : 'classic'}
+      data-rig={state}
+      aria-busy={loading}
       data-build={look.body?.form}
       data-growth={
         look.body?.power == null

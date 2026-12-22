@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useScreenState } from './navigation'
 import {
   ArrowRight,
   Award,
@@ -380,11 +381,11 @@ export function Clubhouse({ Person, Chat }) {
   const { u, open, modal } = useApp()
   const c = u.clan,
     owner = c?.owner === u.id
-  const [tab, select] = useState(() =>
+  const [tab, select] = useScreenState('clubTab', () =>
     c || u.shared.length || u.contacts.some((v) => v.shared.length) ? 0 : 1,
   )
   const [replay, setReplay] = useState(null)
-  const [start, cycle] = useState(0)
+  const [start, cycle] = useScreenState('lineup', 0)
   const [portraits, save] = useState({})
   const style = c?.style || originalClub
   const crew = u.contacts.filter((v) => !c || u.demo || c.members.includes(v.id))

@@ -1,3 +1,4 @@
+import { useScreenState } from './navigation'
 import { useState, useEffect, useMemo, useRef, useId } from 'react'
 import {
   Play,
@@ -136,8 +137,8 @@ function Timeline({ history, at, part, go }) {
 export function Replay() {
   const { u, modal, open } = useApp()
   const history = useMemo(() => story(u.workouts), [u.workouts])
-  const [period, choose] = useState(modal.period ?? -1)
-  const [offset, setOffset] = useState(modal.offset || 0)
+  const [period, choose] = useScreenState('period', modal.period ?? -1)
+  const [offset, setOffset] = useScreenState('offset', modal.offset || 0)
   const range = useMemo(
     () =>
       period === -1
@@ -150,11 +151,11 @@ export function Replay() {
   const part = useMemo(() => chapter(history, range), [history, range])
   const { start, end, steps, days, latestBest } = part
   const autoplay = !!(modal.autoplay && days && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const [current, select] = useState(modal.at ?? (autoplay ? start : null))
+  const [current, select] = useScreenState('current', modal.at ?? (autoplay ? start : null))
   const at = Math.min(end, Math.max(start, current ?? end))
   const day = history[at]
   const [playing, play] = useState(autoplay)
-  const [simple, strip] = useState(false)
+  const [simple, strip] = useScreenState('simple', false)
   const [act, perform] = useState(() => (days && at > start ? move(modal.gesture || day.move) : null))
   const [card, showCard] = useState(null)
   const [growth, tween] = useState(null)
@@ -205,7 +206,7 @@ export function Replay() {
   }, [at, playing, steps])
   const title = u.pal.name + '’s replay'
   return (
-    <Sheet title={title}>
+    <Sheet title={title} onBack={card ? () => showCard(null) : null}>
       <div className="story" style={{ '--tone': tone }}>
         <div className="storyPeriod">
           <label>

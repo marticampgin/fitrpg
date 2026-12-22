@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useScreenState } from './navigation'
+import { useMemo } from 'react'
 import { ChevronRight, ChevronLeft } from 'lucide-react'
 import { Tabs, useApp, Select } from './ui'
 import { stamp, pretty } from './analytics.js'
@@ -90,9 +91,10 @@ function Figure({ back, selected, select, colors }) {
 
 function Attempts({ name, range }) {
   const { u, open } = useApp()
-  const [choice, choose] = useState(''),
-    [at, inspect] = useState(null),
-    [page, turn] = useState(0)
+  const id = 'attempts:' + range.from + ':' + range.to + ':' + name
+  const [choice, choose] = useScreenState(id + ':metric', ''),
+    [at, inspect] = useScreenState(id + ':point', null),
+    [page, turn] = useScreenState(id + ':page', 0)
   const options = useMemo(() => exerciseSeries(u.workouts, name, range), [u.workouts, name, range])
   const metric = options.find((m) => m.label === choice) || options[0]
   if (!metric) return <p>No reps, time, distance or weight recorded for this exercise.</p>
@@ -160,9 +162,9 @@ function Attempts({ name, range }) {
 }
 
 export function MuscleAtlas({ list, range }) {
-  const [mode, setMode] = useState(0),
-    [choice, choose] = useState(''),
-    [exercise, show] = useState('')
+  const [mode, setMode] = useScreenState('atlasMode', 0),
+    [choice, choose] = useScreenState('atlasRegion', ''),
+    [exercise, show] = useScreenState('atlasExercise', '')
   const key = mode ? 'days' : 'score'
   const regions = useMemo(() => regionDetails(list).sort((a, b) => b[key] - a[key]), [list, key])
   const top = Math.max(...regions.map((r) => r[key])) || 1

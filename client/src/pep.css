@@ -222,8 +222,26 @@
   border: 0;
 }
 .pep .sheetHead {
-  padding: 18px 0 14px;
+  padding: 14px 0;
   gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--bg);
+}
+.pep dialog {
+  scroll-padding-top: 74px;
+}
+.pep .sheetHead > .sheetBack {
+  color: var(--mint);
+}
+@media (max-width: 360px) {
+  .pep .sheetHead:has(.sheetBack) {
+    gap: 6px;
+  }
+  .pep .sheetHead:has(.sheetBack) h2 {
+    font-size: 1.28rem;
+  }
 }
 .pep .sheetHead h2 {
   font-size: 1.55rem;
@@ -247,6 +265,7 @@
   gap: 14px;
 }
 .pep .toast {
+  pointer-events: none;
   top: auto;
   bottom: calc(var(--nav) + 10px);
   background: #29254d;
@@ -1084,9 +1103,6 @@
 .pep .history strong {
   font-size: 1.16rem;
 }
-.pep .clan .tryOn {
-  height: min(38vh, 330px);
-}
 .pep .clan .item small {
   display: block;
 }
@@ -1235,11 +1251,11 @@
     height: max(305px, calc(100svh - var(--nav) - 159px));
   }
 }
-@media (max-height: 495px) {
-  .pep .stickyPal,
-  .pep dialog:has(.styler, .growthStage) .sheetHead {
-    position: relative;
-    top: 0;
+@media (max-height: 529px) {
+  .pep dialog .stickyPal,
+  .pep .shopPage .stickyPal,
+  .pep .styler .checkout {
+    position: static;
   }
   .pep .tryOn {
     height: 200px;
@@ -1278,16 +1294,49 @@
   border-radius: 50%;
 }
 .pep .liveChip.pixel {
-  bottom: calc(var(--nav) + 10px);
+  position: static;
+  margin-right: auto;
+  min-height: 42px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--ink);
   font-size: 1.15rem;
-  right: 10px;
   background: #1f0d26;
   border: 2px solid var(--mint);
 }
 .pep .liveChip .palFace {
   width: 37px;
   height: 37px;
+}
+@media (max-width: 480px) {
+  .pep .pepBar:has(.liveChip, .alert) {
+    padding-inline: 3%;
+    gap: 6px;
+  }
+  .pep .liveChip.pixel {
+    padding: 5px 9px;
+    gap: 5px;
+  }
+  .pep .liveChip .palFace {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .pepBar:has(.alert) .liveChip.pixel {
+    flex-direction: column;
+    gap: 0;
+    line-height: 1;
+    padding: 3px 6px;
+    font-size: 0.94rem;
+  }
+  .pepBar:has(.alert) .currency {
+    font-size: 0.89rem;
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .pepBar:has(.alert) .pepLogo i {
+    display: none;
+  }
 }
 .pep .liveChip .east,
 .pep :is(.toast, .pick, .error):before {
@@ -1346,11 +1395,33 @@
   gap: 8px;
   margin-bottom: 14px;
 }
+.pep .training > .spread h2 {
+  white-space: nowrap;
+}
+@media (max-width: 355px) {
+  .pep .training > .spread {
+    gap: 5px;
+  }
+  .pep .training > .spread h2 {
+    font-size: 1.36rem;
+  }
+  .pep .training > .spread .quickLive,
+  .pep .training > .spread .btn.small {
+    padding-inline: 7px;
+    min-height: 40px;
+  }
+}
 .pep .page {
   padding-top: 12px;
 }
 .pep .setLine input {
   padding: 4px;
+}
+.pep dialog:has(.restClock) {
+  scroll-padding-top: 132px;
+}
+.pep .live .restClock {
+  top: 68px;
 }
 .pep .live .btn,
 .pep .training > .spread .btn.small {
@@ -1403,7 +1474,6 @@
   background: var(--soft);
   border-color: var(--muted);
 }
-.buildReward,
 .bondMove {
   display: flex;
   align-items: center;
@@ -1778,7 +1848,12 @@
   .pep .styler .chosen {
     padding: 5px 0 0;
   }
-  .pep .styler .tryOn {
+  .pep dialog .styler .tryOn {
+    height: 24svh;
+  }
+}
+@media (max-width: 849px) and (max-height: 730px) and (min-height: 530px) {
+  .pep .shopPage .styler .tryOn {
     height: 24svh;
   }
   .pep dialog:has(.styler) .sheetHead {
@@ -1809,9 +1884,108 @@
     font-size: 0.77rem;
   }
 }
+/* Keep the fitting room usable with a landscape keyboard or a short viewport. */
+@media (max-height: 529px) and (min-width: 560px) {
+  .pep .shopPage h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pep .shopPage .styler,
+  .pep dialog .styler {
+    display: grid;
+    align-items: stretch;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    margin: 0;
+    height: max(215px, calc(100dvh - var(--nav) - var(--head) - 6px));
+  }
+  .pep dialog:has(.styler) {
+    width: min(96vw, 860px);
+    max-width: 96vw;
+  }
+  .pep dialog:has(.styler) .inside {
+    padding-inline: 2%;
+  }
+  .pep dialog:has(.styler) .sheetHead {
+    height: 54px;
+    padding-block: 6px;
+  }
+  .pep dialog .styler {
+    height: max(220px, calc(90dvh - 54px));
+  }
+  .pep .styler .stickyPal {
+    display: contents;
+  }
+  .pep .styler .fitting {
+    position: static;
+    grid-row: 1/4;
+    min-width: 0;
+  }
+  .pep .styler .tryOn {
+    height: calc(100% - 46px);
+  }
+  .pep .styler .chosen {
+    padding-top: 6px;
+  }
+  .pep .styler .rack {
+    margin: 0;
+    position: static;
+  }
+  .pep .styler .merch {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .pep .styler .merch > * {
+    flex: none;
+  }
+  .pep .styler .rack,
+  .pep .styler .checkout,
+  .pep .styler .merch {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .pep .styler .rack button {
+    padding-inline: 3px;
+    font-size: 0.86rem;
+  }
+  .pep .styler .checkout {
+    padding: 2px 0 calc(7px + var(--safe));
+    min-height: 0;
+  }
+  .pep .styler .tiles img {
+    height: 65px;
+  }
+  .pep .styler .tiles button:not(.pickColor) {
+    font-size: 0.83rem;
+  }
+}
+@media (max-height: 730px) and (min-width: 850px) {
+  .pepNav {
+    padding-block: 8px;
+  }
+}
+@media (max-height: 529px) and (max-width: 849px) {
+  :root.pep {
+    --nav: calc(52px + var(--safe));
+    --head: calc(52px + env(safe-area-inset-top, 0px));
+  }
+  .pep .pepNav button {
+    flex-direction: row;
+    gap: 6px;
+  }
+  .pepNav svg {
+    width: 19px;
+    height: 19px;
+  }
+}
 @media (max-height: 540px) {
   .pep dialog:has(.growthStage) {
-    scroll-padding-top: 0;
+    scroll-padding-top: 72px;
   }
   .pep .growthStage {
     position: relative;

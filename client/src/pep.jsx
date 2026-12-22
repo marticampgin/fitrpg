@@ -1,3 +1,4 @@
+import { useScreenState } from './navigation'
 import { useState, useMemo, useRef } from 'react'
 import {
   Home,
@@ -117,15 +118,17 @@ function Coin({ n }) {
     </span>
   )
 }
-export function PepBar() {
+export function PepBar({ children }) {
   const { u, open, go, page } = useApp()
   return (
     <>
       <div className={'pepBar ' + (page === 'Camp' ? 'overlay' : '')}>
-        <button className="pepLogo" onClick={() => go('Camp')}>
-          pepstep
-          <i />
-        </button>
+        {children || (
+          <button className="pepLogo" onClick={() => go('Camp')}>
+            pepstep
+            <i />
+          </button>
+        )}
         <button aria-label="Coin balance and shop" onClick={() => go('Shop')}>
           <Coin n={u.progress.coins} />
         </button>
@@ -245,7 +248,12 @@ export function ClubHome() {
   const place = roomIn(u.pal.gear)
   return (
     <div className="club">
-      <Scape gear={u.pal.gear} trophies={u.medals?.filter((m) => m.earned).length} className="showroom">
+      <Scape
+        paused={!!modal}
+        gear={u.pal.gear}
+        trophies={u.medals?.filter((m) => m.earned).length}
+        className="showroom"
+      >
         <button className="roomEntry" aria-label="My room" onClick={() => open('house')}>
           <Armchair />
         </button>
@@ -445,7 +453,7 @@ function Colors({ gear, target, focus, choose, browse }) {
 
 function Studio({ page = false, intro = false }) {
   const { u, send, close, open, busy, error, notify, go, modal } = useApp()
-  const [draft, set] = useState(() => ({
+  const [draft, set] = useScreenState('look', () => ({
       ...u.pal,
       build: u.build,
       gear:
@@ -453,10 +461,12 @@ function Studio({ page = false, intro = false }) {
           ? mix(separateColors(u.pal.gear), [modal.wear])
           : separateColors(u.pal.gear),
     })),
-    [tab, changeTab] = useState(intro || modal?.pal ? 5 : page ? 0 : 1),
+    [tab, changeTab] = useScreenState('studioTab', intro || modal?.pal ? 5 : page ? 0 : 1),
     [save, slot] = useState(null)
   const [act, play] = useState(null)
-  const [filter, filterBy] = useState('')
+  const [filter, filterBy] = useScreenState('studioFilter', '')
+  const [preview, setPreview] = useState('loading')
+  const spirit = useMemo(() => spiritFor(u.progress.attributes, temperament(u.workouts)), [u])
   const panel = useRef(null)
   function select(index) {
     changeTab(index)
@@ -466,7 +476,7 @@ function Studio({ page = false, intro = false }) {
     else if (window.innerHeight < 530) panel.current.scrollIntoView({ block: 'start' })
   }
   const { gear, kind, name } = draft
-  const [faces, editFaces] = useState(u.faces || {})
+  const [faces, editFaces] = useScreenState('faces', u.faces || {})
   const [uncover, clearFace] = useState(false)
   const [closeUp, zoomFace] = useState(true)
   const editingFace = tab === 7
@@ -478,8 +488,8 @@ function Studio({ page = false, intro = false }) {
         ? gear.filter((id) => !['hat', 'ears', 'eyes'].includes(good(id)?.slot))
         : gear,
   }
-  const [target, focus] = useState(designOf(modal?.wear))
-  const [remember, rememberColors] = useState({})
+  const [target, focus] = useScreenState('target', designOf(modal?.wear))
+  const [remember, rememberColors] = useScreenState('colors', {})
   const worn = gear.map(designOf)
   const special = outfitMove(gear)
   const available = learned(u.progress.attributes, u.workouts)
@@ -554,6 +564,7 @@ function Studio({ page = false, intro = false }) {
       <div className="stickyPal">
         <div className="fitting">
           <Scape
+            paused={page && !!modal}
             gear={gear}
             trophies={u.medals?.filter((m) => m.earned).length}
             className={'tryOn' + (editingFace && closeUp ? ' portraitFit' : '')}
@@ -563,7 +574,8 @@ function Studio({ page = false, intro = false }) {
               passive={editingFace}
               action={act}
               paused={page && !!modal}
-              spirit={spiritFor(u.progress.attributes, temperament(u.workouts))}
+              spirit={spirit}
+              onPreview={setPreview}
             />
             <button
               className="orb turnView"
@@ -938,8 +950,19 @@ function Studio({ page = false, intro = false }) {
           >
             <RotateCcw size={19} />
           </button>
-          <Button disabled={!can || busy} onClick={commit}>
-            {price ? 'Buy & wear · ' + price + ' coins' : intro ? 'Meet ' + name : 'Wear look'}
+          <Button
+            disabled={!can || busy || preview === 'loading' || preview === 'portrait'}
+            onClick={commit}
+          >
+            {preview === 'loading'
+              ? 'Loading look…'
+              : preview === 'portrait'
+                ? '3D preview unavailable'
+                : price
+                  ? 'Buy & wear · ' + price + ' coins'
+                  : intro
+                    ? 'Meet ' + name
+                    : 'Wear look'}
           </Button>
         </div>
       </div>
@@ -951,7 +974,11 @@ function Studio({ page = false, intro = false }) {
       {body}
     </section>
   ) : (
-    <Sheet title={intro ? 'Meet your pal' : 'Customize'} action={<Coin n={u.progress.coins} />}>
+    <Sheet
+      title={intro ? 'Meet your pal' : 'Customize'}
+      action={<Coin n={u.progress.coins} />}
+      onBack={editingFace ? () => select(5) : null}
+    >
       {body}
       {intro && (
         <button className="link" onClick={close}>
@@ -964,8 +991,8 @@ function Studio({ page = false, intro = false }) {
 
 function ProfilePanel() {
   const { u, open, send, go, switchTheme, modal } = useApp()
-  const [name, set] = useState(u.name),
-    [status, change] = useState(u.status)
+  const [name, set] = useScreenState('name', u.name),
+    [status, change] = useScreenState('status', u.status)
   const [goal, choose] = useState(u.goal)
   if (modal.type === 'goal')
     return (
@@ -1072,20 +1099,20 @@ function Care() {
     mood = temperament(u.workouts)
   const [action, play] = useState(null)
   const [message, say] = useState('')
-  const [growth, more] = useState(modal.type === 'growth')
-  const [track, focus] = useState(mood.index < 3 ? mood.index : 0)
-  const [days, project] = useState(0)
+  const [growth, more] = useScreenState('growth', modal.type === 'growth')
+  const [track, focus] = useScreenState('track', mood.index < 3 ? mood.index : 0)
+  const [days, project] = useScreenState('days', 0)
   const history = useMemo(() => buildHistory(u.workouts), [u.workouts])
   const today = history.length - 1
-  const [past, rewind] = useState(null)
-  const [future, showFuture] = useState(false)
-  const [simple, showBuild] = useState(false)
-  const [wearKit, tryKit] = useState(false)
-  const [exercise, setExercise] = useState('')
+  const [past, rewind] = useScreenState('past', null)
+  const [future, showFuture] = useScreenState('future', false)
+  const [simple, showBuild] = useScreenState('simple', false)
+  const [wearKit, tryKit] = useScreenState('wearKit', false)
+  const [exercise, setExercise] = useScreenState('exercise', '')
   const targetExercise = forecasts[track].includes(exercise) ? exercise : forecasts[track][0]
   const preview = forecast(u, track, growth && future ? days : 0, wearKit && !simple, targetExercise)
   const trait = personality(u.pal.kind, u.pal.gear)
-  const skills = mastery(u.workouts)
+  const skills = useMemo(() => mastery(u.workouts), [u.workouts])
   const viewing = growth && future && days > 0
   const at = Math.min(past ?? today, today)
   const selected = history[at]
@@ -1121,7 +1148,10 @@ function Care() {
     }
     play(d ? move(previewMove(i, u.progress.attributes[i] + d)) : null)
   }
-  const workouts = [...u.workouts].sort((a, b) => b.date.localeCompare(a.date))
+  const workouts = useMemo(
+    () => [...u.workouts].sort((a, b) => b.date.localeCompare(a.date)),
+    [u.workouts],
+  )
   const pin = workouts.find((w) => w.id === u.dragon.favorite)
   const latest = workouts[0]
   function react(kind, line) {

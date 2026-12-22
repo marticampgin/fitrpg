@@ -227,7 +227,10 @@ export function House() {
   }
   const here = place === u.home && u.pal.gear.includes(place) && sharing === u.openRoom
   return (
-    <Sheet title={own ? 'My room' : host.pal.name + ' & ' + u.pal.name}>
+    <Sheet
+      title={own ? 'My room' : host.pal.name + ' & ' + u.pal.name}
+      onBack={photo ? () => preview(null) : null}
+    >
       <div className="tabs houseTabs">
         {tabs.map((name) => (
           <button key={name} onClick={() => choose(name)} aria-pressed={mode === name}>

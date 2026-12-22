@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useRef } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef } from 'react'
+import { ScreenMemory } from './navigation'
 import {
   Check,
   Lock,
@@ -137,29 +138,66 @@ export function Field({ label, value, set, ...props }) {
     </label>
   )
 }
-export function Sheet({ title, children, action }) {
-  const { close, error, busy } = useApp()
+const sheetControls = 'button,input,textarea,select,a,[tabindex="0"]'
+export function Sheet({ title, children, action, onBack }) {
+  const { close, back, step, canBack, error, busy } = useApp()
   const ref = useRef(null)
-  useEffect(() => {
+  const memory = useContext(ScreenMemory)
+  useLayoutEffect(() => {
+    step.current = onBack
+    return () => {
+      step.current = null
+    }
+  }, [onBack, step])
+  useLayoutEffect(() => {
+    const el = ref.current
+    const saved = memory.get('sheet')
+    const original = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    el.showModal()
+    const heading = el.querySelector('.sheetHead h2')
+    const target = saved?.index >= 0 ? el.querySelectorAll(sheetControls)[saved.index] : null
+    const focus = target && !target.disabled ? target : heading
+    focus.focus({ preventScroll: true })
+    const restore = () => {
+      el.scrollTop = saved?.scroll || 0
+      if (!target) return
+      const bounds = target.getBoundingClientRect()
+      const box = el.getBoundingClientRect()
+      if (bounds.top < box.top + heading.parentElement.offsetHeight || bounds.bottom > box.bottom)
+        target.scrollIntoView({ block: 'center', behavior: 'instant' })
+    }
+    restore()
+    // WebKit can finish sizing the dialog after its first layout.
+    const frame = saved && requestAnimationFrame(restore)
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      el.close()
+      document.body.style.overflow = original
+    }
+  }, [memory])
+  useLayoutEffect(() => {
     if (error) ref.current?.scrollTo(0, 0)
   }, [error])
-  useEffect(() => {
-    const el = ref.current
-    el.showModal()
-    el.querySelector('.sheetHead h2[tabindex]')?.focus({ preventScroll: true })
-    document.body.style.overflow = 'hidden'
-    return () => {
-      el.close()
-      document.body.style.overflow = ''
-    }
-  }, [])
   return (
     <dialog
       aria-label={title}
       ref={ref}
+      onClickCapture={(e) => {
+        // Tapping a button in WebKit need not focus it. Record the opener
+        // before closing the dialog can reset either focus or scroll.
+        const opener = e.target.closest(sheetControls)
+        if (opener) {
+          const el = e.currentTarget
+          memory.set('sheet', {
+            scroll: el.scrollTop,
+            index: [...el.querySelectorAll(sheetControls)].indexOf(opener),
+          })
+        }
+      }}
       onCancel={(e) => {
         e.preventDefault()
-        close()
+        back()
       }}
       onClick={(e) => {
         if (e.target === ref.current) close()
@@ -167,7 +205,12 @@ export function Sheet({ title, children, action }) {
     >
       <div className="inside">
         <div className="spread sheetHead">
-          <h2 tabIndex={action ? -1 : undefined}>{title}</h2>
+          {(canBack || onBack) && (
+            <button aria-label="Back" className="sheetBack" onClick={back}>
+              <ChevronLeft size={22} aria-hidden />
+            </button>
+          )}
+          <h2 tabIndex={-1}>{title}</h2>
           {action}
           <button aria-label="Close" onClick={close}>
             <Icon id="art/close" size={18} />

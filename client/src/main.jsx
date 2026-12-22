@@ -1,6 +1,7 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
+import { ScreenMemory, useNavigation } from './navigation'
 import { Scenery } from './scenery'
 import { Report } from './report.jsx'
 import { Companion } from './companion'
@@ -125,11 +126,12 @@ function Header() {
 }
 function App() {
   const [u, setU] = useState(null),
-    [page, setPage] = useState('Camp'),
-    [modal, modalSet] = useState(null),
     [error, setError] = useState(''),
     [toast, setToast] = useState(''),
     [busy, setBusy] = useState(false)
+  const navigation = useNavigation(() => setError(''))
+  const { page, panel, close, back, step, canBack } = navigation
+  const modal = panel?.modal
   const [session, setSession] = useState(null)
   function updateSession(next) {
     setSession(next)
@@ -162,21 +164,14 @@ function App() {
     setToast(message)
     timer.current = setTimeout(() => setToast(''), 3200)
   }
-  function close() {
-    modalSet(null)
-    setError('')
-  }
   function open(type, params = {}) {
-    setError('')
     if (type === 'live' && session?.review && !params.resume) {
-      modalSet({ type: 'log', live: true, id: session.id, ...session.review })
-    } else modalSet({ type, ...params })
+      navigation.open({ type: 'log', live: true, id: session.id, ...session.review })
+    } else navigation.open({ type, ...params })
   }
   function go(p) {
     setToast('')
-    setPage(p)
-    close()
-    window.scrollTo(0, 0)
+    navigation.go(p)
   }
   async function send(action, data = {}, after) {
     if (working.current) return
@@ -186,10 +181,12 @@ function App() {
     setError('')
     try {
       const result = await request(action, { revision: u?.revision, account: u?.id, ...data })
-      if (action === 'logout' || action === 'register' || action === 'login')
+      if (action === 'logout' || action === 'register' || action === 'login') {
+        navigation.reset()
         try {
           sessionStorage.removeItem('draft-' + u.id)
         } catch {}
+      }
       setU(result)
       if (after) after(result)
       else close()
@@ -208,14 +205,26 @@ function App() {
   }, [])
   useEffect(() => {
     if (!u || modal) return
+    let checking = false
     async function sync() {
-      if (document.hidden || working.current) return
-      let n = generation.current
+      if (checking || document.hidden || working.current) return
+      checking = true
+      const n = generation.current
       try {
-        let next = await request('state')
-        if (n === generation.current && next.id === u.id) setU(next)
-        else if (n === generation.current) location.reload()
-      } catch {}
+        const next = await request('state')
+        if (n !== generation.current) return
+        if (next.id !== u.id) return location.reload()
+        // Clubmates can change the feed without changing my own revision.
+        // Leave the running scene alone when the whole snapshot is unchanged.
+        setU((previous) =>
+          previous.revision === next.revision && JSON.stringify(previous) === JSON.stringify(next)
+            ? previous
+            : next,
+        )
+      } catch {
+      } finally {
+        checking = false
+      }
     }
     const id = setInterval(sync, 20000)
     window.addEventListener('focus', sync)
@@ -284,6 +293,9 @@ function App() {
         go,
         open,
         close,
+        back,
+        step,
+        canBack,
         modal,
         send,
         request,
@@ -293,12 +305,18 @@ function App() {
         notify,
       }}
     >
-      {classic ? <Header /> : <PepBar />}
-      <main key={page}>
-        <View />
+      {classic ? <Header /> : <PepBar>{session && <LiveChip />}</PepBar>}
+      <main key={u.id + page}>
+        <ScreenMemory.Provider value={navigation.memory}>
+          <View />
+        </ScreenMemory.Provider>
       </main>
-      {session && !modal && <LiveChip />}
-      {modal && <Panel key={modal.type + (modal.repeatId || '')} />}
+      {classic && session && !modal && <LiveChip />}
+      {panel && (
+        <ScreenMemory.Provider key={panel.id} value={panel.memory}>
+          <Panel />
+        </ScreenMemory.Provider>
+      )}
       {toast && (
         <div role="status" className="toast">
           {toast}

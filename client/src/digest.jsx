@@ -1,3 +1,4 @@
+import { useScreenState } from './navigation'
 import { useState, useMemo, useRef } from 'react'
 import { Button, Icon, Tabs, Select, weekData, useApp, Bar } from './ui'
 import { distinct, shift } from './game'
@@ -421,12 +422,12 @@ function Volume({ data, period, index, select, metric, choose, History }) {
 }
 export function TrainingView({ History }) {
   const { u, open, send, session, classic } = useApp()
-  const [period, setPeriod] = useState(0),
-    [offset, setOffset] = useState(0),
-    [tab, setTab] = useState(0)
-  const [filter, setFilter] = useState(''),
-    [index, setIndex] = useState(null),
-    [key, choose] = useState('')
+  const [period, setPeriod] = useScreenState('period', 0),
+    [offset, setOffset] = useScreenState('offset', 0),
+    [tab, setTab] = useScreenState('tab', 0)
+  const [filter, setFilter] = useScreenState('filter', ''),
+    [index, setIndex] = useScreenState('index', null),
+    [key, choose] = useScreenState('key', '')
   const log = useRef(null)
   const data = useMemo(() => {
     const range = rangeFor(u.today, period, offset)

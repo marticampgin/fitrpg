@@ -1,3 +1,4 @@
+import { useScreenState } from './navigation'
 import { useMemo, useState } from 'react'
 import { useApp, Sheet, Icon, Tabs, Link } from './ui'
 import { Drake } from './drake'
@@ -55,8 +56,8 @@ function MetricPair({ metric, a, b, partial = false }) {
 function Comparison({ source }) {
   const { u, open } = useApp()
   const list = useMemo(() => [...u.workouts].sort((a, b) => b.date.localeCompare(a.date)), [u.workouts])
-  const [left, setLeft] = useState(source || list[0]?.id),
-    [right, setRight] = useState('')
+  const [left, setLeft] = useScreenState('left', source || list[0]?.id),
+    [right, setRight] = useScreenState('right', '')
   if (list.length < 2) return <p>Save two workouts to compare their exercises, times and records.</p>
   const a = list.find((w) => w.id === left) || list[0]
   const b = list.find((w) => w.id === right && w !== a) || matchSession(a, list)
@@ -143,7 +144,7 @@ function Comparison({ source }) {
 }
 function Records({ data }) {
   const { open } = useApp()
-  const [limit, more] = useState(8)
+  const [limit, more] = useScreenState('limit', 8)
   if (!data.records.length)
     return (
       <p>
@@ -263,7 +264,7 @@ function Load({ data }) {
 
 function Overview({ data, setTab }) {
   const { u, classic } = useApp()
-  const [metricKey, choose] = useState('time'),
+  const [metricKey, choose] = useScreenState('metricKey', 'time'),
     [index, select] = useState(null)
   const metric = reportMetrics.find((m) => m.key === metricKey)
   const points = data.points.map((p) => ({
@@ -405,9 +406,9 @@ function Overview({ data, setTab }) {
 }
 export function Report() {
   const { u, modal } = useApp()
-  const [period, choose] = useState(modal.period || 0),
-    [offset, move] = useState(modal.offset || 0),
-    [tab, setTab] = useState(modal.compare ? 2 : 0)
+  const [period, choose] = useScreenState('period', modal.period || 0),
+    [offset, move] = useScreenState('offset', modal.offset || 0),
+    [tab, setTab] = useScreenState('tab', modal.compare ? 2 : 0)
   const data = useMemo(
     () => report(u.workouts, reportRange(u.today, period, offset), u.progress.xpByDay),
     [u, period, offset],

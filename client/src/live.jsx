@@ -509,6 +509,14 @@ export function Live({ Picker }) {
   }
   return (
     <Sheet
+      onBack={
+        mode
+          ? () => {
+              pick(null)
+              scroll()
+            }
+          : null
+      }
       title={
         mode
           ? mode === 'swap'
@@ -522,9 +530,6 @@ export function Live({ Picker }) {
       <div className="live stack">
         {mode ? (
           <>
-            <button className="link" onClick={() => pick(null)}>
-              Back
-            </button>
             <Picker add={add} />
           </>
         ) : s ? (

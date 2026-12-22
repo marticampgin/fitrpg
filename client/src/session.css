@@ -48,7 +48,7 @@
   color: var(--mint);
   font-size: 1.19em;
 }
-body:has(.liveChip) main {
+:root:not(.pep) body:has(.liveChip) main {
   padding-bottom: 5em;
 }
 .live .restClock {
